@@ -1,0 +1,374 @@
+import 'i_named_content.dart';
+import 'object.dart';
+import 'path.dart';
+import 'search_result.dart';
+
+class Container extends InkObject implements INamedContent {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  @override
+  String name = "";
+
+  final List<InkObject> _content = [];
+  final Map<String, INamedContent> namedContent = {};
+
+  bool visitsShouldBeCounted = false;
+  bool turnIndexShouldBeCounted = false;
+  bool countingAtStartOnly = false;
+
+  Path? _pathToFirstLeafContent;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  List<InkObject> get content => _content;
+  set content(List<InkObject> value) => addContentList(value);
+
+  Map<String, InkObject>? get namedOnlyContent {
+    Map<String, InkObject>? namedOnlyContentDict = {};
+    for (final kvPair in namedContent.entries) {
+      namedOnlyContentDict[kvPair.key] = kvPair.value as InkObject;
+    }
+
+    for (var c in content) {
+      final named = c is INamedContent ? c as INamedContent : null;
+      if (named != null && named.hasValidName) {
+        namedOnlyContentDict.remove(named.name);
+      }
+    }
+
+    if (namedOnlyContentDict.isEmpty) {
+      namedOnlyContentDict = null;
+    }
+
+    return namedOnlyContentDict;
+  }
+
+  set namedOnlyContent(Map<String, InkObject>? value) {
+    final existingNamedOnly = namedOnlyContent;
+    if (existingNamedOnly != null) {
+      for (final kvPair in existingNamedOnly.entries) {
+        namedContent.remove(kvPair.key);
+      }
+    }
+
+    if (value == null) {
+      return;
+    }
+
+    for (final kvPair in value.entries) {
+      final named =
+          kvPair.value is INamedContent ? kvPair.value as INamedContent : null;
+      if (named != null) {
+        addToNamedContentOnly(named);
+      }
+    }
+  }
+
+  int get countFlags {
+    int flags = 0;
+    if (visitsShouldBeCounted) {
+      flags |= _intForCountFlagsValue(CountFlags.visits);
+    }
+    if (turnIndexShouldBeCounted) {
+      flags |= _intForCountFlagsValue(CountFlags.turns);
+    }
+    if (countingAtStartOnly) {
+      flags |= _intForCountFlagsValue(CountFlags.countStartOnly);
+    }
+
+    // If we're only storing CountStartOnly, it serves no purpose,
+    // since it's dependent on the other two to be used at all.
+    // (e.g. for setting the fact that *if* a gather or choice's
+    // content is counted, then is should only be counter at the start)
+    // So this is just an optimisation for storage.
+    if (flags == _intForCountFlagsValue(CountFlags.countStartOnly)) {
+      flags = 0;
+    }
+
+    return flags;
+  }
+
+  set countFlags(int value) {
+    if ((value & _intForCountFlagsValue(CountFlags.visits)) > 0) {
+      visitsShouldBeCounted = true;
+    }
+    if ((value & _intForCountFlagsValue(CountFlags.turns)) > 0) {
+      turnIndexShouldBeCounted = true;
+    }
+    if ((value & _intForCountFlagsValue(CountFlags.countStartOnly)) > 0) {
+      countingAtStartOnly = true;
+    }
+  }
+
+  @override
+  bool get hasValidName => name.isNotEmpty;
+
+  Path get pathToFirstLeafContent {
+    _pathToFirstLeafContent ??=
+        path.pathByAppendingPath(internalPathToFirstLeafContent);
+
+    return _pathToFirstLeafContent!;
+  }
+
+  Path get internalPathToFirstLeafContent {
+    final List<PathComponent> components = [];
+    Container? container = this;
+    while (container != null) {
+      if (container.content.isNotEmpty) {
+        components.add(PathComponent.fromIndex(0));
+        container = container.content.first is Container
+            ? container.content.first as Container
+            : null;
+      } else {
+        container = null;
+      }
+    }
+    return Path.fromComponents(components);
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
+
+  void addContentObj(
+    InkObject contentObj,
+  ) {
+    content.add(contentObj);
+
+    if (contentObj.parent != null) {
+      throw Exception("content is already in ${contentObj.parent!}");
+    }
+
+    contentObj.parent = this;
+
+    tryAddNamedContent(contentObj);
+  }
+
+  void addContentList(
+    List<InkObject> contentList,
+  ) {
+    for (final c in contentList) {
+      addContentObj(c);
+    }
+  }
+
+  void insertContent(
+    InkObject contentObj,
+    int index,
+  ) {
+    content.insert(index, contentObj);
+
+    if (contentObj.parent != null) {
+      throw Exception("content is already in ${contentObj.parent!}");
+    }
+
+    contentObj.parent = this;
+
+    tryAddNamedContent(contentObj);
+  }
+
+  void tryAddNamedContent(
+    InkObject contentObj,
+  ) {
+    final namedContentObj =
+        contentObj is INamedContent ? contentObj as INamedContent : null;
+    if (namedContentObj != null && namedContentObj.hasValidName) {
+      addToNamedContentOnly(namedContentObj);
+    }
+  }
+
+  void addToNamedContentOnly(
+    INamedContent namedContentObj,
+  ) {
+    assert(namedContentObj is InkObject,
+        "Can only add InkObjects to a Runtime.Container");
+    final runtimeObj = namedContentObj as InkObject;
+    runtimeObj.parent = this;
+
+    namedContent[namedContentObj.name] = namedContentObj;
+  }
+
+  void addContentsOfContainer(
+    Container otherContainer,
+  ) {
+    content.addAll(otherContainer.content);
+    for (final obj in otherContainer.content) {
+      obj.parent = this;
+      tryAddNamedContent(obj);
+    }
+  }
+
+  SearchResult contentAtPath(
+    Path path, [
+    int partialPathStart = 0,
+    int partialPathLength = -1,
+  ]) {
+    if (partialPathLength == -1) {
+      partialPathLength = path.componentCount;
+    }
+
+    final result = SearchResult();
+    result.approximate = false;
+
+    Container? currentContainer = this;
+    InkObject currentObj = this;
+
+    for (var i = partialPathStart; i < partialPathLength; i++) {
+      final comp = path.getComponent(i);
+
+      // Path component was wrong type
+      if (currentContainer == null) {
+        result.approximate = true;
+        break;
+      }
+
+      final foundObj = currentContainer._contentWithPathComponent(comp);
+
+      // Couldn't resolve entire path?
+      if (foundObj == null) {
+        result.approximate = true;
+        break;
+      }
+
+      currentObj = foundObj;
+      currentContainer = foundObj is Container ? foundObj : null;
+    }
+
+    result.obj = currentObj;
+
+    return result;
+  }
+
+  void buildStringOfHierarchy(
+    StringBuffer sb,
+    int indentation,
+    InkObject pointedObj,
+  ) {
+    void appendIndentation() {
+      const int spacesPerIndent = 4;
+      for (var i = 0; i < spacesPerIndent * indentation; i++) {
+        sb.write(" ");
+      }
+    }
+
+    appendIndentation();
+    sb.write("[");
+
+    if (hasValidName) {
+      sb.write(" ($name)");
+    }
+
+    if (this == pointedObj) {
+      sb.write("  <---");
+    }
+
+    sb.write("\n");
+
+    indentation++;
+
+    for (int i = 0; i < content.length; i++) {
+      final obj = content[i];
+
+      if (obj is Container) {
+        final Container container = obj;
+
+        container.buildStringOfHierarchy(sb, indentation, pointedObj);
+      } else {
+        appendIndentation();
+        if (obj is StringValue) {
+          sb.write("\"");
+          sb.write(obj.toString().replaceAll("\n", "\\n"));
+          sb.write("\"");
+        } else {
+          sb.write(obj.toString());
+        }
+      }
+
+      if (i != content.length - 1) {
+        sb.write(",");
+      }
+
+      if (obj is! Container && obj == pointedObj) {
+        sb.write("  <---");
+      }
+
+      sb.write("\n");
+    }
+
+    final Map<String, INamedContent> onlyNamed = {};
+
+    for (final objKV in namedContent.entries) {
+      if (content.contains(objKV.value as InkObject)) {
+        continue;
+      } else {
+        onlyNamed[objKV.key] = objKV.value;
+      }
+    }
+
+    if (onlyNamed.isNotEmpty) {
+      appendIndentation();
+      sb.writeln("-- named: --");
+
+      for (final objKV in onlyNamed.entries) {
+        assert(objKV.value is Container, "Can only print out named Containers");
+        final container = objKV.value as Container;
+        container.buildStringOfHierarchy(sb, indentation, pointedObj);
+
+        sb.write("\n");
+      }
+    }
+
+    indentation--;
+
+    appendIndentation();
+    sb.write("]");
+  }
+
+  //----------------------------
+  // PRIVATE METHODS
+
+  InkObject? _contentWithPathComponent(
+    PathComponent component,
+  ) {
+    if (component.isIndex) {
+      if (component.index >= 0 && component.index < content.length) {
+        return content[component.index];
+      }
+
+      // When path is out of range, quietly return nil
+      // (useful as we step/increment forwards through content)
+      else {
+        return null;
+      }
+    } else if (component.isParent) {
+      return parent;
+    } else {
+      final foundContent = namedContent[component.name];
+      if (foundContent != null && foundContent is InkObject) {
+        return foundContent as InkObject;
+      } else {
+        return null;
+      }
+    }
+  }
+
+  int _intForCountFlagsValue(
+    CountFlags enumValue,
+  ) {
+    switch (enumValue) {
+      case CountFlags.visits:
+        return 1;
+      case CountFlags.turns:
+        return 2;
+      case CountFlags.countStartOnly:
+        return 4;
+    }
+  }
+}
+
+enum CountFlags {
+  visits, // = 1,
+  turns, // = 2,
+  countStartOnly, // = 4
+}

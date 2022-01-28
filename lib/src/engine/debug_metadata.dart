@@ -14,9 +14,9 @@ class DebugMetadata {
   //----------------------------
   // PUBLIC METHODS
 
-  // Currently only used in VariableReference in order to
-  // merge the debug metadata of a Path.Of.Indentifiers into
-  // one single range.
+  /// Currently only used in VariableReference in order to
+  /// merge the debug metadata of a Path.Of.Indentifiers into
+  /// one single range.
   DebugMetadata merge(DebugMetadata dm) {
     final newDebugMetadata = DebugMetadata();
 
