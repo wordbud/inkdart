@@ -2,6 +2,7 @@ import 'i_named_content.dart';
 import 'object.dart';
 import 'path.dart';
 import 'search_result.dart';
+import 'value.dart';
 
 class Container extends InkObject implements INamedContent {
   //----------------------------
