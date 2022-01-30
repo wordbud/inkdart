@@ -1,5 +1,6 @@
 import 'package:characters/characters.dart';
 
+import 'ink_list.dart';
 import 'object.dart';
 import 'path.dart';
 import 'story_exception.dart';
