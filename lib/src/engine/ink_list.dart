@@ -135,30 +135,36 @@ class InkList extends DelegatingMap<InkListItem, int> {
   InkList() : super({});
 
   /// Create a new ink list that contains the same contents as another list.
-  InkList.fromOtherList(InkList otherList,) : super(otherList) {
+  InkList.fromOtherList(
+    InkList otherList,
+  ) : super(otherList) {
     _originNames.addAll(otherList.originNames);
     if (otherList.origins != null) {
       origins = List<ListDefinition>.from(otherList.origins!);
     }
   }
 
-    /// Create a new empty ink list that's intended to hold items from a particular origin
-    /// list definition. The origin Story is needed in order to be able to look up that definition.
-    InkList.emptyFromSingleOrigin(String singleOriginListName, Story originStory,)
-    {
-        setInitialOriginName(singleOriginListName);
+  /// Create a new empty ink list that's intended to hold items from a particular origin
+  /// list definition. The origin Story is needed in order to be able to look up that definition.
+  InkList.emptyFromSingleOrigin(
+    String singleOriginListName,
+    Story originStory,
+  ) : super({}) {
+    setInitialOriginName(singleOriginListName);
 
-        ListDefinition def;
-        if (originStory.listDefinitions.TryListGetDefinition (singleOriginListName, out def))
-            origins = new List<ListDefinition> { def };
-        else
-            throw new System.Exception ("InkList origin could not be found in story when constructing new list: " + singleOriginListName);
+    final ListDefinition? def =
+        originStory.listDefinitions.tryListGetDefinition(singleOriginListName);
+    if (def != null) {
+      origins = [def];
+    } else {
+      throw Exception(
+          "InkList origin could not be found in story when constructing new list: $singleOriginListName");
     }
+  }
 
-//     InkList (KeyValuePair<InkListItem, int> singleElement)
-//     {
-//         Add (singleElement.Key, singleElement.Value);
-// }
+  InkList.fromSingleElement(
+    MapEntry<InkListItem, int> singleElement,
+  ) : super({singleElement.key: singleElement.value});
 
 // /// Converts a string to an ink list and returns for use in the story.
 // /// <returns>InkList created from string list item</returns>
@@ -238,18 +244,21 @@ class InkList extends DelegatingMap<InkListItem, int> {
 //         return false;
 //     }
 
-    void setInitialOriginName (String initialOriginName,)
-    {
-      _originNames.clear();
-        _originNames.add(initialOriginName);
-    }
+  void setInitialOriginName(
+    String initialOriginName,
+  ) {
+    _originNames.clear();
+    _originNames.add(initialOriginName);
+  }
 
-    void setInitialOriginNames (List<String>? initialOriginNames,)
-    {
-            _originNames.clear();
-        if (initialOriginNames != null)
-     {   _originNames.addAll(initialOriginNames);}
+  void setInitialOriginNames(
+    List<String>? initialOriginNames,
+  ) {
+    _originNames.clear();
+    if (initialOriginNames != null) {
+      _originNames.addAll(initialOriginNames);
     }
+  }
 
 //     /// The inverse of the list, equivalent to calling LIST_INVERSE(list) in ink
 //     InkList inverse {

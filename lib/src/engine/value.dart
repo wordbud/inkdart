@@ -25,7 +25,7 @@ abstract class AbstractValue extends InkObject {
     } else if (val is Path) {
       return DivertTargetValue(val);
     } else if (val is InkList) {
-      return ListValue(val);
+      return ListValue.fromInkList(val);
     }
 
     return null;
@@ -274,6 +274,24 @@ class ListValue extends Value<InkList> {
   @override
   bool get isTruthy => value.isNotEmpty;
 
+  ListValue() : super(InkList());
+
+  ListValue.fromInkList(InkList list) : super(InkList.fromOtherList(list));
+
+  ListValue.fromInkListItem(InkListItem singleItem, int singleValue)
+      : super(InkList.fromSingleElement(MapEntry(singleItem, singleValue)));
+
+  static void retainListOriginsForAssignment(
+      InkObject oldValue, InkObject newValue) {
+    final oldList = oldValue is ListValue ? oldValue : null;
+    final newList = newValue is ListValue ? newValue : null;
+
+    // When assigning the emtpy list, try to retain any initial origin names
+    if (oldList != null && newList != null && newList.value.isEmpty) {
+      newList.value.setInitialOriginNames(oldList.value.originNames);
+    }
+  }
+
   @override
   Value cast(ValueType newType) {
     if (newType == ValueType.intType) {
@@ -281,14 +299,14 @@ class ListValue extends Value<InkList> {
       if (max.key.isNull) {
         return IntValue(0);
       } else {
-        return IntValue(max.Value);
+        return IntValue(max.value);
       }
     } else if (newType == ValueType.floatType) {
       final max = value.maxItem;
       if (max.key.isNull) {
         return FloatValue(0.0);
       } else {
-        return FloatValue(max.value);
+        return FloatValue(max.value.toDouble());
       }
     } else if (newType == ValueType.stringType) {
       final max = value.maxItem;
@@ -307,29 +325,6 @@ class ListValue extends Value<InkList> {
 
     throw _badCastException(newType);
   }
-
-//     ListValue () :
-//         value = InkList(),
-// super(null);
-
-//     ListValue.fromInkList(InkList list) :
-//         value = InkList (list),
-// super (null);
-
-//     ListValue.fromInkListItem (InkListItem singleItem, int singleValue) :
-//         value = InkList {
-//             {singleItem, singleValue}},
-//     super(null);
-
-//     static void retainListOriginsForAssignment (InkObject oldValue, InkObject newValue)
-//     {
-//         final oldList = oldValue as ListValue;
-//         final newList = newValue as ListValue;
-
-//         // When assigning the emtpy list, try to retain any initial origin names
-//         if (oldList && newList && newList.value.count == 0)
-//             {newList.value.SetInitialOriginNames (oldList.value.originNames);}
-//     }
 }
 
 // Order is significant for type coersion.
