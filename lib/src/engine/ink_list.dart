@@ -1,7 +1,9 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 
+import 'object.dart';
 import 'list_definition.dart';
+import 'value.dart';
 
 /// The underlying type for a list item in ink. It stores the original list definition
 /// name as well as the item name, but without the value of the item. When the value is
@@ -128,6 +130,57 @@ class InkList extends DelegatingMap<InkListItem, int> {
     return _originNames;
   }
 
+  /// The inverse of the list, equivalent to calling LIST_INVERSE(list) in ink
+  InkList get inverse {
+    final list = InkList();
+    if (origins != null) {
+      for (final origin in origins!) {
+        for (final itemAndValue in origin.items.entries) {
+          if (!containsKey(itemAndValue.key)) {
+            list[itemAndValue.key] = itemAndValue.value;
+          }
+        }
+      }
+    }
+    return list;
+  }
+
+  /// The list of all items from the original list definition, equivalent to calling
+  /// LIST_ALL(list) in ink.
+  InkList get all {
+    final list = InkList();
+    if (origins != null) {
+      for (final origin in origins!) {
+        list.addAll(origin.items);
+      }
+    }
+    return list;
+  }
+
+  List<MapEntry<InkListItem, int>> get orderedItems {
+    final List<MapEntry<InkListItem, int>> ordered = [];
+    ordered.addAll(entries);
+    ordered.sort((x, y) {
+      // Ensure consistent ordering of mixed lists.
+      if (x.value == y.value) {
+        return x.key.originName!.compareTo(y.key.originName!);
+      } else {
+        return x.value.compareTo(y.value);
+      }
+    });
+    return ordered;
+  }
+
+  /// Return the hashcode for this object, used for comparisons and inserting into dictionaries.
+  @override
+  int get hashCode {
+    int ownHash = 0;
+    for (final kv in entries) {
+      ownHash += kv.key.hashCode;
+    }
+    return ownHash;
+  }
+
   //----------------------------
   // CONSTRUCTORS
 
@@ -166,83 +219,101 @@ class InkList extends DelegatingMap<InkListItem, int> {
     MapEntry<InkListItem, int> singleElement,
   ) : super({singleElement.key: singleElement.value});
 
-// /// Converts a string to an ink list and returns for use in the story.
-// /// <returns>InkList created from string list item</returns>
-// /// <param name="itemKey">Item key.</param>
-// /// <param name="originStory">Origin story.</param>
-// static InkList FromString(string myListItem, Story originStory) {
-//   var listValue = originStory.listDefinitions.FindSingleItemListWithName (myListItem);
-//   if (listValue)
-//     return new InkList (listValue.value);
-//   else
-//             throw new System.Exception ("Could not find the InkListItem from the string '" + myListItem + "' to create an InkList because it doesn't exist in the original list definition in ink.");
-// }
+  /// Converts a string to an ink list and returns for use in the story.
+  /// Returns InkList created from string list item.
+  static InkList fromString(
+    String myListItem,
+    Story originStory,
+  ) {
+    final ListValue? listValue =
+        originStory.listDefinitions.findSingleItemListWithName(myListItem);
+    if (listValue != null) {
+      return InkList.fromOtherList(listValue.value);
+    } else {
+      throw Exception(
+        "Could not find the InkListItem from the string '$myListItem' "
+        "to create an InkList because it doesn't exist in the original list definition in ink.",
+      );
+    }
+  }
 
   //----------------------------
   // PUBLIC METHODS
 
-//     /// Adds the given item to the ink list. Note that the item must come from a list definition that
-//     /// is already "known" to this list, so that the item's value can be looked up. By "known", we mean
-//     /// that it already has items in it from that source, or it did at one point - it can't be a
-//     /// completely fresh empty list, or a list that only contains items from a different list definition.
-//     void AddItem (InkListItem item)
-//     {
-//         if (item.originName == null) {
-//             AddItem (item.itemName);
-//             return;
-//         }
+  /// Adds the given item to the ink list. Note that the item must come from a list definition that
+  /// is already "known" to this list, so that the item's value can be looked up. By "known", we mean
+  /// that it already has items in it from that source, or it did at one point - it can't be a
+  /// completely fresh empty list, or a list that only contains items from a different list definition.
+  void addItem(
+    InkListItem item,
+  ) {
+    if (item.originName == null) {
+      addItemName(item.itemName!);
+      return;
+    }
 
-//         foreach (var origin in origins) {
-//             if (origin.name == item.originName) {
-//                 int intVal;
-//                 if (origin.TryGetValueForItem (item, out intVal)) {
-//                     this [item] = intVal;
-//                     return;
-//                 } else {
-//                     throw new System.Exception ("Could not add the item " + item + " to this list because it doesn't exist in the original list definition in ink.");
-//                 }
-//             }
-//         }
+    for (final origin in origins!) {
+      if (origin.name == item.originName) {
+        final int? intVal = origin.tryGetValueForItem(item);
+        if (intVal != null) {
+          this[item] = intVal;
+          return;
+        } else {
+          throw Exception("Could not add the item $item "
+              "to this list because it doesn't exist in the original list definition in ink.");
+        }
+      }
+    }
 
-//         throw new System.Exception ("Failed to add item to list because the item was from a new list definition that wasn't previously known to this list. Only items from previously known lists can be used, so that the int value can be found.");
-//     }
+    throw Exception(
+        "Failed to add item to list because the item was from a new list definition that "
+        "wasn't previously known to this list. Only items from previously known lists can be used, "
+        "so that the int value can be found.");
+  }
 
-//     /// Adds the given item to the ink list, attempting to find the origin list definition that it belongs to.
-//     /// The item must therefore come from a list definition that is already "known" to this list, so that the
-//     /// item's value can be looked up. By "known", we mean that it already has items in it from that source, or
-//     /// it did at one point - it can't be a completely fresh empty list, or a list that only contains items from
-//     /// a different list definition.
-//     void AddItem (string itemName)
-//     {
-//         ListDefinition foundListDef = null;
+  /// Adds the given item to the ink list, attempting to find the origin list definition that it belongs to.
+  /// The item must therefore come from a list definition that is already "known" to this list, so that the
+  /// item's value can be looked up. By "known", we mean that it already has items in it from that source, or
+  /// it did at one point - it can't be a completely fresh empty list, or a list that only contains items from
+  /// a different list definition.
+  void addItemName(
+    String itemName,
+  ) {
+    ListDefinition? foundListDef;
 
-//         foreach (var origin in origins) {
-//             if (origin.ContainsItemWithName (itemName)) {
-//                 if (foundListDef != null) {
-//                     throw new System.Exception ("Could not add the item " + itemName + " to this list because it could come from either " + origin.name + " or " + foundListDef.name);
-//                 } else {
-//                     foundListDef = origin;
-//                 }
-//             }
-//         }
+    for (final origin in origins!) {
+      if (origin.containsItemWithName(itemName)) {
+        if (foundListDef != null) {
+          throw Exception(
+            "Could not add the item $itemName to this list because it could come from "
+            "either ${origin.name} or ${foundListDef.name}",
+          );
+        } else {
+          foundListDef = origin;
+        }
+      }
+    }
 
-//         if (foundListDef == null)
-//             throw new System.Exception ("Could not add the item " + itemName + " to this list because it isn't known to any list definitions previously associated with this list.");
+    if (foundListDef == null) {
+      throw Exception(
+          "Could not add the item $itemName to this list because it isn't known to any list definitions previously associated with this list.");
+    }
 
-//         var item = new InkListItem (foundListDef.name, itemName);
-//         var itemVal = foundListDef.ValueForItem(item);
-//         this [item] = itemVal;
-//     }
+    final item = InkListItem(foundListDef.name, itemName);
+    final itemVal = foundListDef.valueForItem(item);
+    this[item] = itemVal;
+  }
 
-//     /// Returns true if this ink list contains an item with the given short name
-//     /// (ignoring the original list where it was defined).
-//     bool ContainsItemNamed (string itemName)
-//     {
-//         foreach (var itemWithValue in this) {
-//             if (itemWithValue.Key.itemName == itemName) return true;
-//         }
-//         return false;
-//     }
+  /// Returns true if this ink list contains an item with the given short name
+  /// (ignoring the original list where it was defined).
+  bool containsItemNamed(
+    String itemName,
+  ) {
+    for (final itemWithValue in entries) {
+      if (itemWithValue.key.itemName == itemName) return true;
+    }
+    return false;
+  }
 
   void setInitialOriginName(
     String initialOriginName,
@@ -260,269 +331,221 @@ class InkList extends DelegatingMap<InkListItem, int> {
     }
   }
 
-//     /// The inverse of the list, equivalent to calling LIST_INVERSE(list) in ink
-//     InkList inverse {
-//         get {
-//             var list = new InkList ();
-//             if (origins != null) {
-//                 foreach (var origin in origins) {
-//                     foreach (var itemAndValue in origin.items) {
-//                         if (!this.ContainsKey (itemAndValue.Key))
-//                             list.Add (itemAndValue.Key, itemAndValue.Value);
-//                     }
-//                 }
+  /// Returns a new list that is the combination of the current list and one that's
+  /// passed in. Equivalent to calling (list1 + list2) in ink.
+  InkList union(
+    InkList otherList,
+  ) {
+    final union = InkList.fromOtherList(this);
+    union.addAll(otherList);
+    return union;
+  }
 
-//             }
-//             return list;
-//         }
-//     }
+  /// Returns a new list that is the intersection of the current list with another
+  /// list that's passed in - i.e. a list of the items that are shared between the
+  /// two other lists. Equivalent to calling (list1 ^ list2) in ink.
+  InkList intersect(
+    InkList otherList,
+  ) {
+    final intersection = InkList();
+    for (final kv in entries) {
+      if (otherList.containsKey(kv.key)) {
+        intersection[kv.key] = kv.value;
+      }
+    }
+    return intersection;
+  }
 
-//     /// The list of all items from the original list definition, equivalent to calling
-//     /// LIST_ALL(list) in ink.
-//     InkList all {
-//         get {
-//             var list = new InkList ();
-//             if (origins != null) {
-//                 foreach (var origin in origins) {
-//                     foreach (var itemAndValue in origin.items)
-//                         list[itemAndValue.Key] = itemAndValue.Value;
-//                 }
-//             }
-//             return list;
-//         }
-//     }
+  /// Fast test for the existence of any intersection between the current list and another
+  bool hasIntersection(
+    InkList otherList,
+  ) {
+    for (final kv in entries) {
+      if (otherList.containsKey(kv.key)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
-//     /// Returns a new list that is the combination of the current list and one that's
-//     /// passed in. Equivalent to calling (list1 + list2) in ink.
-//     InkList Union (InkList otherList)
-//     {
-//         var union = new InkList (this);
-//         foreach (var kv in otherList) {
-//             union [kv.Key] = kv.Value;
-//         }
-//         return union;
-//     }
+  /// Returns a new list that's the same as the current one, except with the given items
+  /// removed that are in the passed in list. Equivalent to calling (list1 - list2) in ink.
+  InkList without(
+    InkList listToRemove,
+  ) {
+    final result = InkList.fromOtherList(this);
+    for (final kv in listToRemove.entries) {
+      result.remove(kv.key);
+    }
+    return result;
+  }
 
-//     /// Returns a new list that is the intersection of the current list with another
-//     /// list that's passed in - i.e. a list of the items that are shared between the
-//     /// two other lists. Equivalent to calling (list1 ^ list2) in ink.
-//     InkList Intersect (InkList otherList)
-//     {
-//         var intersection = new InkList ();
-//         foreach (var kv in this) {
-//             if (otherList.ContainsKey (kv.Key))
-//                 intersection.Add (kv.Key, kv.Value);
-//         }
-//         return intersection;
-//     }
+  /// Returns true if the current list contains all the items that are in the list that
+  /// is passed in. Equivalent to calling (list1 ? list2) in ink.
+  bool containsAllItems(
+    InkList otherList,
+  ) {
+    for (final kv in otherList.entries) {
+      if (!containsKey(kv.key)) {
+        return false;
+      }
+    }
+    return true;
+  }
 
-//     /// Fast test for the existence of any intersection between the current list and another
-//     bool HasIntersection(InkList otherList)
-//     {
-//         foreach (var kv in this)
-//         {
-//             if (otherList.ContainsKey(kv.Key))
-//                 return true;
-//         }
-//         return false;
-//     }
+  /// Returns true if the current list contains an item matching the given name.
+  bool containsItemName(
+    String listItemName,
+  ) {
+    for (final kv in entries) {
+      if (kv.key.itemName == listItemName) {
+        return true;
+      }
+    }
+    return false;
+  }
 
-//     /// Returns a new list that's the same as the current one, except with the given items
-//     /// removed that are in the passed in list. Equivalent to calling (list1 - list2) in ink.
-//     /// <param name="listToRemove">List to remove.</param>
-//     InkList Without (InkList listToRemove)
-//     {
-//         var result = new InkList (this);
-//         foreach (var kv in listToRemove)
-//             result.Remove (kv.Key);
-//         return result;
-//     }
+  /// Returns true if all the item values in the current list are greater than all the
+  /// item values in the passed in list. Equivalent to calling (list1 > list2) in ink.
+  bool greaterThan(
+    InkList otherList,
+  ) {
+    if (isEmpty) return false;
+    if (otherList.isEmpty) return true;
 
-//     /// Returns true if the current list contains all the items that are in the list that
-//     /// is passed in. Equivalent to calling (list1 ? list2) in ink.
-//     /// <param name="otherList">Other list.</param>
-//     bool Contains (InkList otherList)
-//     {
-//         foreach (var kv in otherList) {
-//             if (!this.ContainsKey (kv.Key)) return false;
-//         }
-//         return true;
-//     }
-//     /// Returns true if the current list contains an item matching the given name.
-//     /// <param name="otherList">Other list.</param>
-//     bool Contains(string listItemName)
-//     {
-//         foreach (var kv in this)
-//         {
-//             if (kv.Key.itemName == listItemName) return true;
-//         }
-//         return false;
-//     }
+    // All greater
+    return minItem.value > otherList.maxItem.value;
+  }
 
-//     /// Returns true if all the item values in the current list are greater than all the
-//     /// item values in the passed in list. Equivalent to calling (list1 > list2) in ink.
-//     bool GreaterThan (InkList otherList)
-//     {
-//         if (Count == 0) return false;
-//         if (otherList.Count == 0) return true;
+  /// Returns true if the item values in the current list overlap or are all greater than
+  /// the item values in the passed in list. None of the item values in the current list must
+  /// fall below the item values in the passed in list. Equivalent to (list1 >= list2) in ink,
+  /// or LIST_MIN(list1) >= LIST_MIN(list2) &amp;&amp; LIST_MAX(list1) >= LIST_MAX(list2).
+  bool greaterThanOrEquals(
+    InkList otherList,
+  ) {
+    if (isEmpty) return false;
+    if (otherList.isEmpty) return true;
 
-//         // All greater
-//         return minItem.Value > otherList.maxItem.Value;
-//     }
+    return minItem.value >= otherList.minItem.value &&
+        maxItem.value >= otherList.maxItem.value;
+  }
 
-//     /// Returns true if the item values in the current list overlap or are all greater than
-//     /// the item values in the passed in list. None of the item values in the current list must
-//     /// fall below the item values in the passed in list. Equivalent to (list1 >= list2) in ink,
-//     /// or LIST_MIN(list1) >= LIST_MIN(list2) &amp;&amp; LIST_MAX(list1) >= LIST_MAX(list2).
-//     bool GreaterThanOrEquals (InkList otherList)
-//     {
-//         if (Count == 0) return false;
-//         if (otherList.Count == 0) return true;
+  /// Returns true if all the item values in the current list are less than all the
+  /// item values in the passed in list. Equivalent to calling (list1 &lt; list2) in ink.
+  bool lessThan(
+    InkList otherList,
+  ) {
+    if (otherList.isEmpty) return false;
+    if (isEmpty) return true;
 
-//         return minItem.Value >= otherList.minItem.Value
-//             && maxItem.Value >= otherList.maxItem.Value;
-//     }
+    return maxItem.value < otherList.minItem.value;
+  }
 
-//     /// Returns true if all the item values in the current list are less than all the
-//     /// item values in the passed in list. Equivalent to calling (list1 &lt; list2) in ink.
-//     bool LessThan (InkList otherList)
-//     {
-//         if (otherList.Count == 0) return false;
-//         if (Count == 0) return true;
+  /// Returns true if the item values in the current list overlap or are all less than
+  /// the item values in the passed in list. None of the item values in the current list must
+  /// go above the item values in the passed in list. Equivalent to (list1 &lt;= list2) in ink,
+  /// or LIST_MAX(list1) &lt;= LIST_MAX(list2) &amp;&amp; LIST_MIN(list1) &lt;= LIST_MIN(list2).
+  bool lessThanOrEquals(
+    InkList otherList,
+  ) {
+    if (otherList.isEmpty) return false;
+    if (isEmpty) return true;
 
-//         return maxItem.Value < otherList.minItem.Value;
-//     }
+    return maxItem.value <= otherList.maxItem.value &&
+        minItem.value <= otherList.minItem.value;
+  }
 
-//     /// Returns true if the item values in the current list overlap or are all less than
-//     /// the item values in the passed in list. None of the item values in the current list must
-//     /// go above the item values in the passed in list. Equivalent to (list1 &lt;= list2) in ink,
-//     /// or LIST_MAX(list1) &lt;= LIST_MAX(list2) &amp;&amp; LIST_MIN(list1) &lt;= LIST_MIN(list2).
-//     bool LessThanOrEquals (InkList otherList)
-//     {
-//         if (otherList.Count == 0) return false;
-//         if (Count == 0) return true;
+  InkList maxAsList() {
+    if (isNotEmpty) {
+      return InkList.fromSingleElement(maxItem);
+    } else {
+      return InkList();
+    }
+  }
 
-//         return maxItem.Value <= otherList.maxItem.Value
-//             && minItem.Value <= otherList.minItem.Value;
-//     }
+  InkList minAsList() {
+    if (isNotEmpty) {
+      return InkList.fromSingleElement(minItem);
+    } else {
+      return InkList();
+    }
+  }
 
-//     InkList MaxAsList ()
-//     {
-//         if (Count > 0)
-//             return new InkList (maxItem);
-//         else
-//             return new InkList ();
-//     }
+  /// Returns a sublist with the elements given the minimum and maxmimum bounds.
+  /// The bounds can either be ints which are indices into the entire (sorted) list,
+  /// or they can be InkLists themselves. These are intended to be single-item lists so
+  /// you can specify the upper and lower bounds. If you pass in multi-item lists, it'll
+  /// use the minimum and maximum items in those lists respectively.
+  /// WARNING: Calling this method requires a full sort of all the elements in the list.
+  InkList listWithSubRange(
+    InkObject minBound,
+    InkObject maxBound,
+  ) {
+    if (isEmpty) return InkList();
 
-//     InkList MinAsList ()
-//     {
-//         if (Count > 0)
-//             return new InkList (minItem);
-//         else
-//             return new InkList ();
-//     }
+    final ordered = orderedItems;
 
-//     /// Returns a sublist with the elements given the minimum and maxmimum bounds.
-//     /// The bounds can either be ints which are indices into the entire (sorted) list,
-//     /// or they can be InkLists themselves. These are intended to be single-item lists so
-//     /// you can specify the upper and lower bounds. If you pass in multi-item lists, it'll
-//     /// use the minimum and maximum items in those lists respectively.
-//     /// WARNING: Calling this method requires a full sort of all the elements in the list.
-//     InkList ListWithSubRange(object minBound, object maxBound)
-//     {
-//         if (this.Count == 0) return new InkList();
+    int minValue = 0;
+    int maxValue = 1 << 63;
 
-//         var ordered = orderedItems;
+    if (minBound is int) {
+      minValue = minBound as int;
+    } else {
+      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
+        minValue = (minBound as InkList).minItem.value;
+      }
+    }
 
-//         int minValue = 0;
-//         int maxValue = int.MaxValue;
+    if (maxBound is int) {
+      maxValue = maxBound as int;
+    } else {
+      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
+        maxValue = (maxBound as InkList).maxItem.value;
+      }
+    }
 
-//         if (minBound is int)
-//         {
-//             minValue = (int)minBound;
-//         }
+    final subList = InkList();
+    subList.setInitialOriginNames(originNames);
+    for (final item in ordered) {
+      if (item.value >= minValue && item.value <= maxValue) {
+        subList[item.key] = item.value;
+      }
+    }
 
-//         else
-//         {
-//             if( minBound is InkList && ((InkList)minBound).Count > 0 )
-//                 minValue = ((InkList)minBound).minItem.Value;
-//         }
+    return subList;
+  }
 
-//         if (maxBound is int)
-//             maxValue = (int)maxBound;
-//         else
-//         {
-//             if (minBound is InkList && ((InkList)minBound).Count > 0)
-//                 maxValue = ((InkList)maxBound).maxItem.Value;
-//         }
+  /// Returns true if the passed object is also an ink list that contains
+  /// the same items as the current list, false otherwise.
+  @override
+  bool operator ==(Object other) {
+    var otherRawList = other as InkList;
+    if (otherRawList.length != length) return false;
 
-//         var subList = new InkList();
-//         subList.SetInitialOriginNames(originNames);
-//         foreach(var item in ordered) {
-//             if( item.Value >= minValue && item.Value <= maxValue ) {
-//                 subList.Add(item.Key, item.Value);
-//             }
-//         }
+    for (final kv in entries) {
+      if (!otherRawList.containsKey(kv.key)) {
+        return false;
+      }
+    }
 
-//         return subList;
-//     }
+    return true;
+  }
 
-//     /// Returns true if the passed object is also an ink list that contains
-//     /// the same items as the current list, false otherwise.
-//     override bool Equals (object other)
-//     {
-//         var otherRawList = other as InkList;
-//         if (otherRawList == null) return false;
-//         if (otherRawList.Count != Count) return false;
+  /// Returns a string in the form "a, b, c" with the names of the items in the list, without
+  /// the origin list definition names. Equivalent to writing {list} in ink.
+  @override
+  String toString() {
+    var ordered = orderedItems;
 
-//         foreach (var kv in this) {
-//             if (!otherRawList.ContainsKey (kv.Key))
-//                 return false;
-//         }
+    var sb = StringBuffer();
+    for (var i = 0; i < ordered.length; i++) {
+      if (i > 0) sb.write(", ");
 
-//         return true;
-//     }
+      final item = ordered[i].key;
+      sb.write(item.itemName);
+    }
 
-//     /// Return the hashcode for this object, used for comparisons and inserting into dictionaries.
-//     override int GetHashCode ()
-//     {
-//         int ownHash = 0;
-//         foreach (var kv in this)
-//             ownHash += kv.Key.GetHashCode ();
-//         return ownHash;
-//     }
-
-//     List<KeyValuePair<InkListItem, int>> orderedItems {
-//         get {
-//             var ordered = new List<KeyValuePair<InkListItem, int>>();
-//             ordered.AddRange(this);
-//             ordered.Sort((x, y) => {
-//                 // Ensure consistent ordering of mixed lists.
-//                 if( x.Value == y.Value ) {
-//                     return x.Key.originName.CompareTo(y.Key.originName);
-//                 } else {
-//                     return x.Value.CompareTo(y.Value);
-//                 }
-//             });
-//             return ordered;
-//         }
-//     }
-
-//     /// Returns a string in the form "a, b, c" with the names of the items in the list, without
-//     /// the origin list definition names. Equivalent to writing {list} in ink.
-//     override string ToString ()
-//     {
-//         var ordered = orderedItems;
-
-//         var sb = new StringBuilder ();
-//         for (int i = 0; i < ordered.Count; i++) {
-//             if (i > 0)
-//                 sb.Append (", ");
-
-//             var item = ordered [i].Key;
-//             sb.Append (item.itemName);
-//         }
-
-//         return sb.ToString ();
-//     }
+    return sb.toString();
+  }
 }
