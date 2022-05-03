@@ -385,6 +385,10 @@ class InkList extends DelegatingMap<InkListItem, int> {
   bool containsAllItems(
     InkList otherList,
   ) {
+    if (otherList.isEmpty || isEmpty) {
+      return false;
+    }
+
     for (final kv in otherList.entries) {
       if (!containsKey(kv.key)) {
         return false;
