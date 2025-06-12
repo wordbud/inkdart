@@ -1,65 +1,60 @@
-/// A component of a path
-class PathComponent {
-  final int index;
-  final String? name;
-  final bool isParent;
+/// Represents a path in the ink runtime hierarchy
+class Path {
+  final List<Component> components;
+  final bool isRelative;
 
-  PathComponent(this.index, {this.name, this.isParent = false});
+  Path(this.components, {this.isRelative = false});
 
-  bool get isIndex => !isParent && name == null;
+  Path.empty() : components = [], isRelative = false;
 
-  @override
-  String toString() {
-    if (isIndex) {
-      return index.toString();
-    } else {
-      return name!;
-    }
+  int get length => components.length;
+
+  Component getComponent(int index) => components[index];
+
+  Path get tail {
+    if (components.isEmpty) return Path.empty();
+    final tailComps = components.sublist(1);
+    return Path(tailComps, isRelative: isRelative);
+  }
+
+  String get componentsString {
+    if (components.isEmpty) return "";
+    return components.map((c) => c.toString()).join(".");
+  }
+
+  Path pathByAppendingPath(Path pathToAppend) {
+    final newComps = List<Component>.from(components);
+    newComps.addAll(pathToAppend.components);
+    return Path(newComps, isRelative: isRelative);
   }
 }
 
-/// A path to a specific object in the story
-class Path {
-  final String components;
+/// Represents a component in a Path
+class Component {
+  final String name;
+  final int? index;
+  final bool isParent;
 
-  Path(this.components);
+  Component(this.name) : index = null, isParent = false;
+  Component.index(this.index) : name = "", isParent = false;
+  Component.parent() : name = "^", index = null, isParent = true;
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is Path && other.components == components;
+    return other is Component &&
+        other.name == name &&
+        other.index == index &&
+        other.isParent == isParent;
   }
 
   @override
-  int get hashCode => components.hashCode;
-
-  Path pathByAppendingPath(Path pathToAppend) {
-    var newComponents = List<String>.from(components.split('.'))
-      ..addAll(pathToAppend.components.split('.'));
-    return Path(newComponents.join('.'));
-  }
-
-  Path pathByAppendingComponent(String component) {
-    var newComponents = List<String>.from(components.split('.'))
-      ..add(component);
-    return Path(newComponents.join('.'));
-  }
-
-  Path get tail {
-    if (components.length >= 2) {
-      var tailComps = components.split('.').sublist(1);
-      return Path(tailComps.join('.'));
-    } else {
-      return Path('');
-    }
-  }
+  int get hashCode => Object.hash(name, index, isParent);
 
   @override
-  String toString() => components;
-
-  int get length => components.split('.').length;
-
-  String getComponent(int index) {
-    return components.split('.')[index];
+  String toString() {
+    if (isParent) return "^";
+    if (index != null) return index.toString();
+    return name;
   }
 }
