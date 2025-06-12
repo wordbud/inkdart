@@ -1,5 +1,3 @@
-import 'object.dart';
-
 class ControlCommand extends Object {
   final CommandType commandType;
 

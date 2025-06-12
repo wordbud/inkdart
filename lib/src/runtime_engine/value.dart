@@ -1,6 +1,6 @@
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/ink_list.dart';
-import 'package:inkdart/src/runtime_engine/story_exception.dart';
+import 'path.dart';
+import 'ink_list.dart';
+import 'story_exception.dart';
 
 // Order is significant for type coercion.
 // If types aren't directly compatible for an operation,

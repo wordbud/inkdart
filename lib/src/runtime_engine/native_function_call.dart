@@ -1,14 +1,12 @@
 import 'dart:math' as math;
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/value.dart';
-import 'package:inkdart/src/runtime_engine/list_value.dart';
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/story_exception.dart';
-import 'package:inkdart/src/runtime_engine/value_type.dart';
-import 'package:inkdart/src/runtime_engine/ink_list.dart';
-import 'package:inkdart/src/runtime_engine/list_definition.dart';
+import 'object.dart';
+import 'value.dart';
+import 'path.dart';
+import 'story_exception.dart';
+import 'ink_list.dart';
+import 'list_definition.dart';
 
-class NativeFunctionCall extends Object {
+class NativeFunctionCall extends RuntimeObject {
   static const String add = '+';
   static const String subtract = '-';
   static const String divide = '/';

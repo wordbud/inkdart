@@ -1,5 +1,4 @@
-import 'package:inkdart/src/runtime_engine/container.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
+import 'container.dart';
 
 class StatePatch {
   late Map<String, Object> _globals;

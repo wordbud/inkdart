@@ -1,17 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:inkdart/src/runtime_engine/container.dart';
-import 'package:inkdart/src/runtime_engine/choice.dart';
-import 'package:inkdart/src/runtime_engine/story_state.dart';
-import 'package:inkdart/src/runtime_engine/variables_state.dart';
-import 'package:inkdart/src/runtime_engine/list_definitions_origin.dart';
-import 'package:inkdart/src/runtime_engine/list_definition.dart';
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/pointer.dart';
-import 'package:inkdart/src/runtime_engine/search_result.dart';
-import 'package:inkdart/src/runtime_engine/profiler.dart';
+import 'container.dart';
+import 'choice.dart';
+import 'story_state.dart';
+import 'variables_state.dart';
+import 'list_definitions_origin.dart';
+import 'list_definition.dart';
+import 'path.dart';
+import 'pointer.dart';
+import 'search_result.dart';
+import 'profiler.dart';
 
 class Story {
   static const int inkVersionCurrent = 21;

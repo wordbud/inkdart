@@ -1,10 +1,9 @@
 import 'dart:collection';
-import 'package:inkdart/src/runtime_engine/pointer.dart';
-import 'package:inkdart/src/runtime_engine/story.dart';
-import 'package:inkdart/src/runtime_engine/push_pop.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/engine/json.dart';
+import 'pointer.dart';
+import 'story.dart';
+import 'push_pop.dart';
+import 'object.dart';
+import 'path.dart';
 
 class CallStackElement {
   Pointer currentPointer;

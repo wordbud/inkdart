@@ -1,6 +1,5 @@
 import 'container.dart';
 import 'path.dart';
-import 'object.dart';
 
 /// Internal structure used to point to a particular / current point in the story.
 /// Where Path is a set of components that make content fully addressable, this is

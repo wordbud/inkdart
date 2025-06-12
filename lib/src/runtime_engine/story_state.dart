@@ -2,25 +2,22 @@ import 'dart:collection';
 import 'dart:math';
 import 'dart:convert';
 
-import 'package:inkdart/src/runtime_engine/story.dart';
-import 'package:inkdart/src/runtime_engine/flow.dart';
-import 'package:inkdart/src/runtime_engine/pointer.dart';
-import 'package:inkdart/src/runtime_engine/call_stack.dart';
-import 'package:inkdart/src/runtime_engine/variables_state.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/choice.dart';
-import 'package:inkdart/src/runtime_engine/container.dart';
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/state_patch.dart';
-import 'package:inkdart/src/runtime_engine/value.dart';
-import 'package:inkdart/src/runtime_engine/control_command.dart';
-import 'package:inkdart/src/runtime_engine/glue.dart';
-import 'package:inkdart/src/runtime_engine/string_value.dart';
-import 'package:inkdart/src/runtime_engine/list_value.dart';
-import 'package:inkdart/src/runtime_engine/tag.dart';
-import 'package:inkdart/src/runtime_engine/list_definition.dart';
-import 'package:inkdart/src/runtime_engine/push_pop_type.dart';
-import 'package:inkdart/src/runtime_engine/ink_list.dart';
+import 'story.dart';
+import 'flow.dart';
+import 'pointer.dart';
+import 'call_stack.dart';
+import 'variables_state.dart';
+import 'object.dart';
+import 'choice.dart';
+import 'container.dart';
+import 'path.dart';
+import 'state_patch.dart';
+import 'value.dart';
+import 'control_command.dart';
+import 'glue.dart';
+import 'tag.dart';
+import 'list_definition.dart';
+import 'ink_list.dart';
 
 /// All story state information is included in the StoryState class,
 /// including global variables, read counts, the pointer to the current

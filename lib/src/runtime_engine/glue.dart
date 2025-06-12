@@ -1,7 +1,7 @@
 import 'object.dart';
 
 /// Represents a glue object in the Ink runtime
-class Glue extends Object {
+class Glue extends RuntimeObject {
   Glue();
 
   @override

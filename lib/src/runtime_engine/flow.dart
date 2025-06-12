@@ -1,8 +1,7 @@
-import 'package:inkdart/src/runtime_engine/call_stack.dart';
-import 'package:inkdart/src/runtime_engine/choice.dart';
-import 'package:inkdart/src/runtime_engine/story.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/engine/json.dart';
+import 'call_stack.dart';
+import 'choice.dart';
+import 'story.dart';
+import 'object.dart';
 
 class Flow {
   final String name;

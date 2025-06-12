@@ -1,5 +1,4 @@
 import 'path.dart';
-import 'thread.dart';
 
 /// A generated Choice from the story.
 /// A single ChoicePoint in the Story could potentially generate

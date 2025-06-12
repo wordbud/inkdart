@@ -1,19 +1,21 @@
 import 'dart:convert';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/container.dart';
-import 'package:inkdart/src/runtime_engine/divert.dart';
-import 'package:inkdart/src/runtime_engine/choice_point.dart';
-import 'package:inkdart/src/runtime_engine/value.dart';
-import 'package:inkdart/src/runtime_engine/glue.dart';
-import 'package:inkdart/src/runtime_engine/control_command.dart';
-import 'package:inkdart/src/runtime_engine/native_function_call.dart';
-import 'package:inkdart/src/runtime_engine/variable_reference.dart';
-import 'package:inkdart/src/runtime_engine/variable_assignment.dart';
-import 'package:inkdart/src/runtime_engine/void.dart';
-import 'package:inkdart/src/runtime_engine/tag.dart';
-import 'package:inkdart/src/runtime_engine/choice.dart';
-import 'package:inkdart/src/runtime_engine/list_value.dart';
-import 'package:inkdart/src/runtime_engine/list_definitions_origin.dart';
+import 'ink_list.dart';
+import 'list_definition.dart';
+import 'object.dart';
+import 'container.dart';
+import 'divert.dart';
+import 'choice_point.dart';
+import 'push_pop.dart';
+import 'value.dart';
+import 'glue.dart';
+import 'control_command.dart';
+import 'native_function_call.dart';
+import 'variable_reference.dart';
+import 'variable_assignment.dart';
+import 'void.dart';
+import 'tag.dart';
+import 'choice.dart';
+import 'list_definitions_origin.dart';
 
 class Json {
   static List<T> jArrayToRuntimeObjList<T extends Object>(

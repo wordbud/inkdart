@@ -1,9 +1,9 @@
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/pointer.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/container.dart';
-import 'package:inkdart/src/runtime_engine/push_pop.dart';
-import 'package:inkdart/src/runtime_engine/search_result.dart';
+import 'path.dart';
+import 'pointer.dart';
+import 'object.dart';
+import 'container.dart';
+import 'push_pop.dart';
+import 'search_result.dart';
 
 /// Represents a divert in the ink story, which can redirect the flow of execution
 /// to another part of the story.

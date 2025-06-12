@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 /// Simple custom JSON serialisation implementation that takes JSON-able collections
 /// and converts to and from JSON text.
 class SimpleJson {

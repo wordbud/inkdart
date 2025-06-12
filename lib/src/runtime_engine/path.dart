@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 /// Immutable component of a path, either a name or an index
 class PathComponent {
   final int index;

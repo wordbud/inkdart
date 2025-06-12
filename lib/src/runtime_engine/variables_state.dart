@@ -1,14 +1,12 @@
 import 'dart:collection';
-import 'package:inkdart/src/runtime_engine/call_stack.dart';
-import 'package:inkdart/src/runtime_engine/list_definitions_origin.dart';
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/state_patch.dart';
-import 'package:inkdart/src/runtime_engine/story_exception.dart';
-import 'package:inkdart/src/runtime_engine/value.dart';
-import 'package:inkdart/src/runtime_engine/variable_assignment.dart';
-import 'package:inkdart/src/runtime_engine/variable_pointer.dart';
-import 'package:inkdart/src/runtime_engine/list_value.dart';
-import 'package:inkdart/src/runtime_engine/simple_json.dart';
+import 'call_stack.dart';
+import 'list_definitions_origin.dart';
+import 'object.dart';
+import 'state_patch.dart';
+import 'story_exception.dart';
+import 'value.dart';
+import 'variable_assignment.dart';
+import 'simple_json.dart';
 
 /// Encompasses all the global variables in an ink Story, and
 /// allows binding of a VariableChanged event so that that game

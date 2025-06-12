@@ -1,6 +1,5 @@
-import 'package:inkdart/src/runtime_engine/list_definition.dart';
-import 'package:inkdart/src/runtime_engine/list_value.dart' as list_value;
-import 'package:inkdart/src/runtime_engine/ink_list.dart';
+import 'list_definition.dart';
+import 'ink_list.dart';
 
 class ListDefinitionsOrigin {
   final Map<String, ListDefinition> _lists;

@@ -1,6 +1,6 @@
-import 'package:inkdart/src/runtime_engine/object.dart';
-import 'package:inkdart/src/runtime_engine/path.dart';
-import 'package:inkdart/src/runtime_engine/container.dart';
+import 'object.dart';
+import 'path.dart';
+import 'container.dart';
 
 class VariableReference extends RuntimeObject {
   // Normal named variable
