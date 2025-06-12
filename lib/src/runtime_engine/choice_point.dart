@@ -5,8 +5,20 @@ import 'object.dart';
 /// The ChoicePoint represents the point within the Story where
 /// a Choice instance gets generated. The distinction is made
 /// because the text of the Choice can be dynamically generated.
-class ChoicePoint extends Object {
+class ChoicePoint extends RuntimeObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   Path? _pathOnChoice;
+
+  bool hasCondition = false;
+  bool hasStartContent = false;
+  bool hasChoiceOnlyContent = false;
+  bool onceOnly = false;
+  bool isInvisibleDefault = false;
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   Path? get pathOnChoice {
     // Resolve any relative paths to global ones as we come across them
@@ -24,24 +36,16 @@ class ChoicePoint extends Object {
   }
 
   Container? get choiceTarget {
-    return resolvePath(_pathOnChoice)?.container;
+    return resolvePath(_pathOnChoice!).container;
   }
 
-  String? get pathStringOnChoice {
-    return compactPathString(pathOnChoice);
+  String get pathStringOnChoice {
+    return compactPathString(pathOnChoice!);
   }
 
-  set pathStringOnChoice(String? value) {
-    if (value != null) {
-      pathOnChoice = Path.fromString(value);
-    }
+  set pathStringOnChoice(String value) {
+    pathOnChoice = Path.fromComponentsString(value);
   }
-
-  bool hasCondition = false;
-  bool hasStartContent = false;
-  bool hasChoiceOnlyContent = false;
-  bool onceOnly = false;
-  bool isInvisibleDefault = false;
 
   int get flags {
     int flags = 0;
@@ -61,9 +65,15 @@ class ChoicePoint extends Object {
     onceOnly = (value & 16) > 0;
   }
 
+  //----------------------------
+  // CONSTRUCTORS
+
   ChoicePoint({bool? onceOnly}) {
     this.onceOnly = onceOnly ?? true;
   }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   String toString() {
@@ -76,131 +86,4 @@ class ChoicePoint extends Object {
 
     return 'Choice: -> $targetString';
   }
-
-  SearchResult? resolvePath(Path? path) {
-    if (path == null) return null;
-
-    if (path.isRelative) {
-      var nearestContainer = this as Container?;
-      if (nearestContainer == null) {
-        if (parent == null) {
-          throw Exception(
-            "Can't resolve relative path because we don't have a parent",
-          );
-        }
-        nearestContainer = parent as Container?;
-        if (nearestContainer == null) {
-          throw Exception("Expected parent to be a container");
-        }
-        if (!path.components.first.isParent) {
-          throw Exception("Expected first component to be parent");
-        }
-        path = path.tail;
-      }
-      var result = nearestContainer.contentAtPath(path);
-      return result != null
-          ? SearchResult(obj: result, container: nearestContainer)
-          : null;
-    } else {
-      var root = rootContentContainer;
-      if (root == null) return null;
-      var result = root.contentAtPath(path);
-      return result != null ? SearchResult(obj: result, container: root) : null;
-    }
-  }
-
-  String? compactPathString(Path? otherPath) {
-    if (otherPath == null) return null;
-
-    String? globalPathStr;
-    String? relativePathStr;
-
-    if (otherPath.isRelative) {
-      relativePathStr = otherPath.componentsString;
-      globalPathStr = path.pathByAppendingPath(otherPath).componentsString;
-    } else {
-      var relativePath = convertPathToRelative(otherPath);
-      relativePathStr = relativePath.componentsString;
-      globalPathStr = otherPath.componentsString;
-    }
-
-    if (relativePathStr.length < globalPathStr.length) {
-      return relativePathStr;
-    } else {
-      return globalPathStr;
-    }
-  }
-
-  Path convertPathToRelative(Path globalPath) {
-    var ownPath = path;
-    var minPathLength = globalPath.components.length < ownPath.components.length
-        ? globalPath.components.length
-        : ownPath.components.length;
-    var lastSharedPathCompIndex = -1;
-
-    for (var i = 0; i < minPathLength; i++) {
-      var ownComp = ownPath.components[i];
-      var otherComp = globalPath.components[i];
-
-      if (ownComp.index == otherComp.index && ownComp.name == otherComp.name) {
-        lastSharedPathCompIndex = i;
-      } else {
-        break;
-      }
-    }
-
-    if (lastSharedPathCompIndex == -1) {
-      return globalPath;
-    }
-
-    var numUpwardsMoves =
-        (ownPath.components.length - 1) - lastSharedPathCompIndex;
-    var newPathComps = <PathComponent>[];
-
-    for (var up = 0; up < numUpwardsMoves; up++) {
-      newPathComps.add(PathComponent.named('^'));
-    }
-
-    for (
-      var down = lastSharedPathCompIndex + 1;
-      down < globalPath.components.length;
-      down++
-    ) {
-      newPathComps.add(globalPath.components[down]);
-    }
-
-    return Path(newPathComps, isRelative: true);
-  }
-
-  int? debugLineNumberOfPath(Path? path) {
-    if (path == null) return null;
-
-    var root = rootContentContainer;
-    if (root != null) {
-      var targetContent = root.contentAtPath(path);
-      if (targetContent != null) {
-        var dm = targetContent.debugMetadata;
-        if (dm != null) {
-          return dm.startLineNumber;
-        }
-      }
-    }
-    return null;
-  }
-
-  Container? get rootContentContainer {
-    var ancestor = parent;
-    while (ancestor?.parent != null) {
-      ancestor = ancestor?.parent;
-    }
-    return ancestor is Container ? ancestor : null;
-  }
-}
-
-class SearchResult {
-  final Object? obj;
-  final Container? container;
-  final bool approximate;
-
-  SearchResult({this.obj, this.container, this.approximate = false});
 }
