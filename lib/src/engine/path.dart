@@ -1,12 +1,12 @@
+/// A component of a path
 class PathComponent {
-  final int? index;
+  final int index;
   final String? name;
-  final bool isIndex;
+  final bool isParent;
 
-  PathComponent(this.index) : name = null, isIndex = true;
-  PathComponent.named(this.name) : index = null, isIndex = false;
+  PathComponent(this.index, {this.name, this.isParent = false});
 
-  bool get isParent => name == '^';
+  bool get isIndex => !isParent && name == null;
 
   @override
   String toString() {
@@ -18,6 +18,7 @@ class PathComponent {
   }
 }
 
+/// A path to a specific object in the story
 class Path {
   final List<PathComponent> components;
   final bool isRelative;
@@ -60,4 +61,10 @@ class Path {
 
   @override
   String toString() => componentsString;
+
+  int get length => components.length;
+
+  PathComponent getComponent(int index) {
+    return components[index];
+  }
 }

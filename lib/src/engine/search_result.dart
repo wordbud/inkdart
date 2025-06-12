@@ -1,9 +1,7 @@
 import 'object.dart';
 
+/// Result of a search operation in the story
 class SearchResult {
-  final Object? obj;
-  final Container? container;
-  final bool approximate;
-
-  SearchResult(this.obj, this.container, {this.approximate = false});
+  RuntimeObject? obj;
+  bool approximate = false;
 }

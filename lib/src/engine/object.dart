@@ -15,6 +15,25 @@ class DebugMetadata {
   });
 }
 
+/// Base class for all runtime objects in the Ink engine
+class RuntimeObject {
+  RuntimeObject? parent;
+  Path? _path;
+
+  Path get path {
+    if (_path == null) {
+      if (parent == null) {
+        _path = Path([]);
+      } else {
+        _path = parent!.path.pathByAppendingPath(Path([PathComponent(0)]));
+      }
+    }
+    return _path!;
+  }
+
+  bool get hasValidName => false;
+}
+
 abstract class Object {
   Object? parent;
   Path? _path;
