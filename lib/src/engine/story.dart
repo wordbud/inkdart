@@ -1,11 +1,14 @@
 import 'path.dart';
 import 'pointer.dart';
 import 'container.dart';
+import 'list_definitions.dart';
+import 'search_result.dart';
 
 class Story {
   Container rootContentContainer;
+  final ListDefinitions listDefinitions;
 
-  Story(this.rootContentContainer);
+  Story(this.rootContentContainer, this.listDefinitions);
 
   SearchResult contentAtPath(Path path) {
     return rootContentContainer.contentAtPath(path);
@@ -27,11 +30,11 @@ class Story {
         path,
         partialPathLength: pathLengthToUse,
       );
-      p.container = result.container;
+      p.container = result.obj as Container?;
       p.index = path.components.last.index!;
     } else {
       result = rootContentContainer.contentAtPath(path);
-      p.container = result.container;
+      p.container = result.obj as Container?;
       p.index = -1;
     }
 
@@ -42,7 +45,7 @@ class Story {
       );
     } else if (result.approximate) {
       print(
-        "Warning: Failed to find content at path '${path.toString()}', so it was approximated to: '${result.obj.path}'.",
+        "Warning: Failed to find content at path '${path.toString()}', so it was approximated to: '${(result.obj as Container).path}'.",
       );
     }
 
