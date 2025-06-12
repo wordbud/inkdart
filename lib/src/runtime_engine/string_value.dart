@@ -1,4 +1,4 @@
-import 'package:inkdart/src/engine/object.dart';
+import 'package:inkdart/src/runtime_engine/object.dart';
 
 /// A string value in the story
 class StringValue extends RuntimeObject {

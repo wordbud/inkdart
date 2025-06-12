@@ -1,4 +1,4 @@
-import 'package:inkdart/src/engine/object.dart';
+import 'package:inkdart/src/runtime_engine/object.dart';
 
 class VariableAssignment extends Object {
   final String variableName;

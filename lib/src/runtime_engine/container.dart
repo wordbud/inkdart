@@ -1,9 +1,9 @@
 import 'dart:collection';
-import 'package:inkdart/src/engine/object.dart';
-import 'package:inkdart/src/engine/path.dart';
-import 'package:inkdart/src/engine/search_result.dart';
-import 'package:inkdart/src/engine/i_named_content.dart';
-import 'package:inkdart/src/engine/string_value.dart';
+import 'package:inkdart/src/runtime_engine/object.dart';
+import 'package:inkdart/src/runtime_engine/path.dart';
+import 'package:inkdart/src/runtime_engine/search_result.dart';
+import 'package:inkdart/src/runtime_engine/i_named_content.dart';
+import 'package:inkdart/src/runtime_engine/string_value.dart';
 
 /// A container that can hold other objects and named content
 class Container extends RuntimeObject implements INamedContent {

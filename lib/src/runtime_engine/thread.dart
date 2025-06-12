@@ -2,7 +2,7 @@ import 'call_stack.dart';
 import 'pointer.dart';
 import 'path.dart';
 import 'story.dart';
-import 'json.dart';
+import '../engine/json.dart';
 import 'simple_json.dart';
 import 'push_pop.dart';
 

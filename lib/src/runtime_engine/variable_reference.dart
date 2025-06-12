@@ -1,4 +1,4 @@
-import 'package:inkdart/src/engine/object.dart';
+import 'package:inkdart/src/runtime_engine/object.dart';
 
 class VariableReference extends Object {
   final String? name;

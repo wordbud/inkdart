@@ -1,7 +1,7 @@
-import 'package:inkdart/src/engine/container.dart';
-import 'package:inkdart/src/engine/debug_metadata.dart';
-import 'package:inkdart/src/engine/path.dart';
-import 'package:inkdart/src/engine/search_result.dart';
+import 'package:inkdart/src/runtime_engine/container.dart';
+import 'package:inkdart/src/runtime_engine/debug_metadata.dart';
+import 'package:inkdart/src/runtime_engine/path.dart';
+import 'package:inkdart/src/runtime_engine/search_result.dart';
 
 /// Base class for all ink runtime content.
 class RuntimeObject {
