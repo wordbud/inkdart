@@ -1,7 +1,19 @@
-import 'package:inkdart/src/runtime_engine/object.dart';
+import 'object.dart';
 
-class Tag extends Object {
+/// New version of tags is dynamic - it constructs the tags
+/// at runtime based on BeginTag and EndTag control commands.
+/// Plain text that's in the output stream is turned into tags
+/// when you do story.currentTags.
+/// The only place this is used is when flattening tags down
+/// to string in advance, during dynamic string generation if
+/// there's a tag embedded in it.
+class Tag extends RuntimeObject {
   final String text;
 
   Tag(this.text);
+
+  @override
+  String toString() {
+    return '# $text';
+  }
 }
