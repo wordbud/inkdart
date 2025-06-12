@@ -1,5 +1,5 @@
-import 'package:inkdart/src/runtime_engine/object.dart';
+import 'object.dart';
 
-class Void extends Object {
+class Void extends RuntimeObject {
   Void();
 }
