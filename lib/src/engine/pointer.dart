@@ -1,30 +1,18 @@
-import 'package:inkdart/src/engine/container.dart';
-import 'package:inkdart/src/engine/path.dart';
-import 'package:inkdart/src/engine/object.dart';
+import 'container.dart';
+import 'path.dart';
+import 'object.dart';
 
+/// Internal structure used to point to a particular / current point in the story.
+/// Where Path is a set of components that make content fully addressable, this is
+/// a reference to the current container, and the index of the current piece of
+/// content within that container. This scheme makes it as fast and efficient as
+/// possible to increment the pointer (move the story forwards) in a way that's as
+/// native to the internal engine as possible.
 class Pointer {
   Container? container;
   int index;
 
-  Pointer({this.container, this.index = -1});
-
-  static Pointer startOf(Container container) {
-    return Pointer(container: container, index: 0);
-  }
-
-  static Pointer get null_ => Pointer();
-
-  bool get isNull => container == null;
-
-  Path? get path {
-    if (isNull) return null;
-
-    if (index >= 0) {
-      return container!.path.pathByAppendingComponent(PathComponent(index));
-    } else {
-      return container!.path;
-    }
-  }
+  Pointer(this.container, this.index);
 
   Object? resolve() {
     if (index < 0) return container;
@@ -34,9 +22,32 @@ class Pointer {
     return container!.content[index];
   }
 
+  bool get isNull => container == null;
+
+  Path? get path {
+    if (isNull) return null;
+
+    if (index >= 0) {
+      return container!.path.pathByAppendingComponent(
+        PathComponent.index(index),
+      );
+    } else {
+      return container!.path;
+    }
+  }
+
   @override
   String toString() {
-    if (container == null) return "Ink Pointer (null)";
-    return "Ink Pointer -> ${container!.path} -- index $index";
+    if (container == null) {
+      return "Ink Pointer (null)";
+    }
+
+    return "Ink Pointer -> ${container!.path.toString()} -- index $index";
   }
+
+  static Pointer startOf(Container container) {
+    return Pointer(container, 0);
+  }
+
+  static final Pointer nullPointer = Pointer(null, -1);
 }
