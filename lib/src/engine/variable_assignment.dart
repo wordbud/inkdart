@@ -1,0 +1,9 @@
+import 'package:inkdart/src/engine/object.dart';
+
+class VariableAssignment extends Object {
+  final String variableName;
+  final bool isNewDeclaration;
+  bool isGlobal = false;
+
+  VariableAssignment(this.variableName, this.isNewDeclaration);
+}

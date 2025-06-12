@@ -20,42 +20,33 @@ class PathComponent {
 
 /// A path to a specific object in the story
 class Path {
-  final List<PathComponent> components;
-  final bool isRelative;
+  final List<String> components;
+  final String componentsString;
 
-  Path(this.components, {this.isRelative = false});
-  Path.fromString(String pathString)
-    : this(
-        pathString
-            .split('.')
-            .map(
-              (c) => c.startsWith('[') && c.endsWith(']')
-                  ? PathComponent(int.parse(c.substring(1, c.length - 1)))
-                  : PathComponent.named(c),
-            )
-            .toList(),
-      );
+  Path(String pathString)
+    : components = pathString.split('.'),
+      componentsString = pathString;
 
-  String get componentsString => components.map((c) => c.toString()).join('.');
+  Path.fromString(String pathString) : this(pathString);
 
   Path pathByAppendingPath(Path pathToAppend) {
-    var newComponents = List<PathComponent>.from(components);
+    var newComponents = List<String>.from(components);
     newComponents.addAll(pathToAppend.components);
-    return Path(newComponents, isRelative: isRelative);
+    return Path(newComponents.join('.'));
   }
 
-  Path pathByAppendingComponent(PathComponent component) {
-    var newComponents = List<PathComponent>.from(components);
+  Path pathByAppendingComponent(String component) {
+    var newComponents = List<String>.from(components);
     newComponents.add(component);
-    return Path(newComponents, isRelative: isRelative);
+    return Path(newComponents.join('.'));
   }
 
   Path get tail {
     if (components.length >= 2) {
       var tailComps = components.sublist(1);
-      return Path(tailComps, isRelative: isRelative);
+      return Path(tailComps.join('.'));
     } else {
-      return Path([], isRelative: true);
+      return Path('');
     }
   }
 
@@ -64,7 +55,7 @@ class Path {
 
   int get length => components.length;
 
-  PathComponent getComponent(int index) {
+  String getComponent(int index) {
     return components[index];
   }
 }
