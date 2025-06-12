@@ -1,21 +1,20 @@
+import 'call_stack.dart';
+import 'object.dart';
 import 'path.dart';
 
 /// A generated Choice from the story.
 /// A single ChoicePoint in the Story could potentially generate
 /// different Choices dynamically dependent on state, so they're
 /// separated.
-class Choice {
+class Choice extends RuntimeObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   /// The main text to presented to the player for this Choice.
   String? text;
 
-  /// The target path that the Story should be diverted to if
-  /// this Choice is chosen.
-  String get pathStringOnChoice => targetPath.toString();
-  set pathStringOnChoice(String value) {
-    targetPath = Path.fromString(value);
-  }
-
-  /// Get the path to the original choice point - where was this choice defined in the story?
+  /// Get the path to the original choice point - where was this choice defined
+  /// in the story?
   /// A dot separated path into the story data.
   String? sourcePath;
 
@@ -25,14 +24,25 @@ class Choice {
 
   Path? targetPath;
 
-  Thread? threadAtGeneration;
+  CallStackThread? threadAtGeneration;
   int? originalThreadIndex;
 
   bool isInvisibleDefault = false;
 
   List<String>? tags;
 
-  Choice();
+  //----------------------------
+  // GETTERS & SETTERS
+
+  /// The target path that the Story should be diverted to if
+  /// this Choice is chosen.
+  String get pathStringOnChoice => targetPath.toString();
+  set pathStringOnChoice(String value) {
+    targetPath = Path.fromComponentsString(value);
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   Choice clone() {
     final copy = Choice();
