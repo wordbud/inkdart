@@ -1,7 +1,7 @@
 import 'package:inkdart/src/engine/object.dart';
 import 'package:inkdart/src/engine/path.dart';
 
-class Container extends Object {
+class Container extends Object implements INamedContent {
   List<Object> content = [];
   Map<String, Object> namedContent = {};
   @override
@@ -10,10 +10,15 @@ class Container extends Object {
   }
 
   late Path path;
+  @override
+  String name = '';
 
   Container() {
     path = Path([]);
   }
+
+  @override
+  bool get hasValidName => name.isNotEmpty;
 
   void addContent(Object obj) {
     content.add(obj);
@@ -43,7 +48,11 @@ class Container extends Object {
           throw Exception("Failed to find content at path $path");
         }
         currentObj = currentContainer.content[comp.index!];
-        currentContainer = currentObj is Container ? currentObj : null;
+        if (currentObj is Container) {
+          currentContainer = currentObj;
+        } else {
+          currentContainer = null;
+        }
       } else {
         if (currentContainer == null) {
           throw Exception("Failed to find content at path $path");
@@ -52,7 +61,11 @@ class Container extends Object {
           throw Exception("Failed to find content at path $path");
         }
         currentObj = currentContainer.namedContent[comp.name]!;
-        currentContainer = currentObj is Container ? currentObj : null;
+        if (currentObj is Container) {
+          currentContainer = currentObj;
+        } else {
+          currentContainer = null;
+        }
       }
     }
 
@@ -62,4 +75,5 @@ class Container extends Object {
 
 abstract class INamedContent {
   String get name;
+  bool get hasValidName => name.isNotEmpty;
 }
