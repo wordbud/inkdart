@@ -6,6 +6,8 @@ class PathComponent {
   PathComponent(this.index) : name = null, isIndex = true;
   PathComponent.named(this.name) : index = null, isIndex = false;
 
+  bool get isParent => name == '^';
+
   @override
   String toString() {
     if (isIndex) {
@@ -35,10 +37,25 @@ class Path {
 
   String get componentsString => components.map((c) => c.toString()).join('.');
 
+  Path pathByAppendingPath(Path pathToAppend) {
+    var newComponents = List<PathComponent>.from(components);
+    newComponents.addAll(pathToAppend.components);
+    return Path(newComponents, isRelative: isRelative);
+  }
+
   Path pathByAppendingComponent(PathComponent component) {
     var newComponents = List<PathComponent>.from(components);
     newComponents.add(component);
     return Path(newComponents, isRelative: isRelative);
+  }
+
+  Path get tail {
+    if (components.length >= 2) {
+      var tailComps = components.sublist(1);
+      return Path(tailComps, isRelative: isRelative);
+    } else {
+      return Path([], isRelative: true);
+    }
   }
 
   @override

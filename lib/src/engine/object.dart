@@ -1,9 +1,39 @@
 import 'path.dart';
 import 'container.dart';
 
+class DebugMetadata {
+  final int startLineNumber;
+  final int endLineNumber;
+  final String? fileName;
+  final String? sourceName;
+
+  DebugMetadata({
+    required this.startLineNumber,
+    required this.endLineNumber,
+    this.fileName,
+    this.sourceName,
+  });
+}
+
 abstract class Object {
   Object? parent;
   Path? _path;
+  DebugMetadata? _debugMetadata;
+
+  DebugMetadata? get debugMetadata {
+    if (_debugMetadata == null) {
+      if (parent != null) {
+        return parent!.debugMetadata;
+      }
+    }
+    return _debugMetadata;
+  }
+
+  set debugMetadata(DebugMetadata? value) {
+    _debugMetadata = value;
+  }
+
+  DebugMetadata? get ownDebugMetadata => _debugMetadata;
 
   Path get path {
     if (_path == null) {
