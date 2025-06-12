@@ -1,45 +1,50 @@
 import 'ink_list.dart';
 
-/// Represents a list definition in ink, which is a collection of items with associated integer values.
+/// Represents a list definition in the Ink runtime.
 class ListDefinition {
-  /// The name of this list definition.
-  final String name;
+  final String _name;
+  final Map<String, int> _itemNameToValues;
+  Map<InkListItem, int>? _items;
 
-  /// The items in this list definition, mapping from InkListItem to integer value.
-  final Map<InkListItem, int> items;
+  ListDefinition(this._name, this._itemNameToValues);
 
-  /// Create a new list definition with the given name and items.
-  ListDefinition(this.name, this.items);
+  String get name => _name;
 
-  /// Try to get the value for an item in this list definition.
-  /// Returns true if the item was found, false otherwise.
-  /// The value is returned in the [out] parameter.
-  bool tryGetValueForItem(InkListItem item, {int? out}) {
-    final value = items[item];
-    if (value != null) {
-      out = value;
-      return true;
-    }
-    return false;
-  }
-
-  /// Get the value for an item in this list definition.
-  /// Throws an exception if the item is not found.
-  int valueForItem(InkListItem item) {
-    final value = items[item];
-    if (value == null) {
-      throw Exception('Item $item not found in list definition $name');
-    }
-    return value;
-  }
-
-  /// Check if this list definition contains an item with the given name.
-  bool containsItemWithName(String itemName) {
-    for (var item in items.keys) {
-      if (item.itemName == itemName) {
-        return true;
+  Map<InkListItem, int> get items {
+    if (_items == null) {
+      _items = {};
+      for (var entry in _itemNameToValues.entries) {
+        var item = InkListItem(name, entry.key);
+        _items![item] = entry.value;
       }
     }
-    return false;
+    return _items!;
+  }
+
+  int valueForItem(InkListItem item) {
+    return _itemNameToValues[item.itemName] ?? 0;
+  }
+
+  bool containsItem(InkListItem item) {
+    if (item.originName != name) return false;
+    return _itemNameToValues.containsKey(item.itemName);
+  }
+
+  bool containsItemWithName(String itemName) {
+    return _itemNameToValues.containsKey(itemName);
+  }
+
+  (InkListItem, bool) tryGetItemWithValue(int val) {
+    for (var entry in _itemNameToValues.entries) {
+      if (entry.value == val) {
+        return (InkListItem(name, entry.key), true);
+      }
+    }
+    return (InkListItem.nullItem, false);
+  }
+
+  (int?, bool) tryGetValueForItem(InkListItem item) {
+    final value = _itemNameToValues[item.itemName];
+    return (value, value != null);
   }
 }
