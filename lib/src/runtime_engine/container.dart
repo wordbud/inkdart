@@ -1,14 +1,18 @@
+import 'i_named_content.dart';
 import 'object.dart';
 import 'path.dart';
 import 'search_result.dart';
-import 'i_named_content.dart';
+import 'value.dart';
 
-/// A container that can hold other objects and named content
 class Container extends RuntimeObject implements INamedContent {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   @override
-  String? name;
+  String name = "";
+
   final List<RuntimeObject> _content = [];
-  Map<String, INamedContent> namedContent = {};
+  final Map<String, INamedContent> namedContent = {};
 
   bool visitsShouldBeCounted = false;
   bool turnIndexShouldBeCounted = false;
@@ -16,29 +20,30 @@ class Container extends RuntimeObject implements INamedContent {
 
   Path? _pathToFirstLeafContent;
 
-  Container() {
-    namedContent = {};
-  }
+  //----------------------------
+  // GETTERS & SETTERS
 
   List<RuntimeObject> get content => _content;
-  set content(List<RuntimeObject> value) {
-    addContentList(value);
-  }
+  set content(List<RuntimeObject> value) => addContentList(value);
 
   Map<String, RuntimeObject>? get namedOnlyContent {
-    final namedOnlyContentDict = <String, RuntimeObject>{};
-
+    Map<String, RuntimeObject>? namedOnlyContentDict = {};
     for (final kvPair in namedContent.entries) {
       namedOnlyContentDict[kvPair.key] = kvPair.value as RuntimeObject;
     }
 
-    for (final c in content) {
-      if (c is INamedContent && c.hasValidName) {
-        namedOnlyContentDict.remove((c as INamedContent).name);
+    for (var c in content) {
+      final named = c is INamedContent ? c as INamedContent : null;
+      if (named != null && named.hasValidName) {
+        namedOnlyContentDict.remove(named.name);
       }
     }
 
-    return namedOnlyContentDict.isEmpty ? null : namedOnlyContentDict;
+    if (namedOnlyContentDict.isEmpty) {
+      namedOnlyContentDict = null;
+    }
+
+    return namedOnlyContentDict;
   }
 
   set namedOnlyContent(Map<String, RuntimeObject>? value) {
@@ -49,23 +54,38 @@ class Container extends RuntimeObject implements INamedContent {
       }
     }
 
-    if (value == null) return;
+    if (value == null) {
+      return;
+    }
 
     for (final kvPair in value.entries) {
-      if (kvPair.value is INamedContent) {
-        addToNamedContentOnly(kvPair.value as INamedContent);
+      final named = kvPair.value is INamedContent
+          ? kvPair.value as INamedContent
+          : null;
+      if (named != null) {
+        addToNamedContentOnly(named);
       }
     }
   }
 
   int get countFlags {
     int flags = 0;
-    if (visitsShouldBeCounted) flags |= CountFlags.visits;
-    if (turnIndexShouldBeCounted) flags |= CountFlags.turns;
-    if (countingAtStartOnly) flags |= CountFlags.countStartOnly;
+    if (visitsShouldBeCounted) {
+      flags |= _intForCountFlagsValue(CountFlags.visits);
+    }
+    if (turnIndexShouldBeCounted) {
+      flags |= _intForCountFlagsValue(CountFlags.turns);
+    }
+    if (countingAtStartOnly) {
+      flags |= _intForCountFlagsValue(CountFlags.countStartOnly);
+    }
 
-    // If we're only storing CountStartOnly, it serves no purpose
-    if (flags == CountFlags.countStartOnly) {
+    // If we're only storing CountStartOnly, it serves no purpose,
+    // since it's dependent on the other two to be used at all.
+    // (e.g. for setting the fact that *if* a gather or choice's
+    // content is counted, then is should only be counter at the start)
+    // So this is just an optimisation for storage.
+    if (flags == _intForCountFlagsValue(CountFlags.countStartOnly)) {
       flags = 0;
     }
 
@@ -73,53 +93,62 @@ class Container extends RuntimeObject implements INamedContent {
   }
 
   set countFlags(int value) {
-    if ((value & CountFlags.visits) > 0) visitsShouldBeCounted = true;
-    if ((value & CountFlags.turns) > 0) turnIndexShouldBeCounted = true;
-    if ((value & CountFlags.countStartOnly) > 0) countingAtStartOnly = true;
+    if ((value & _intForCountFlagsValue(CountFlags.visits)) > 0) {
+      visitsShouldBeCounted = true;
+    }
+    if ((value & _intForCountFlagsValue(CountFlags.turns)) > 0) {
+      turnIndexShouldBeCounted = true;
+    }
+    if ((value & _intForCountFlagsValue(CountFlags.countStartOnly)) > 0) {
+      countingAtStartOnly = true;
+    }
   }
 
   @override
-  bool get hasValidName => name != null && name!.isNotEmpty;
+  bool get hasValidName => name.isNotEmpty;
 
   Path get pathToFirstLeafContent {
-    if (_pathToFirstLeafContent == null) {
-      _pathToFirstLeafContent = path.pathByAppendingPath(
-        internalPathToFirstLeafContent,
-      );
-    }
+    _pathToFirstLeafContent ??= path.pathByAppendingPath(
+      internalPathToFirstLeafContent,
+    );
+
     return _pathToFirstLeafContent!;
   }
 
   Path get internalPathToFirstLeafContent {
-    final components = <PathComponent>[];
+    final List<PathComponent> components = [];
     Container? container = this;
     while (container != null) {
       if (container.content.isNotEmpty) {
-        components.add(PathComponent(0));
-        container = container.content[0] is Container
-            ? container.content[0] as Container
+        components.add(PathComponent.fromIndex(0));
+        container = container.content.first is Container
+            ? container.content.first as Container
             : null;
       } else {
-        break;
+        container = null;
       }
     }
-    return Path(components);
+    return Path.fromComponents(components);
   }
 
-  void addContent(RuntimeObject contentObj) {
+  //----------------------------
+  // PUBLIC METHODS
+
+  void addContentObj(RuntimeObject contentObj) {
     content.add(contentObj);
 
     if (contentObj.parent != null) {
-      throw Exception('content is already in ${contentObj.parent}');
+      throw Exception("content is already in ${contentObj.parent!}");
     }
 
     contentObj.parent = this;
+
     tryAddNamedContent(contentObj);
   }
 
   void addContentList(List<RuntimeObject> contentList) {
     for (final c in contentList) {
-      addContent(c);
+      addContentObj(c);
     }
   }
 
@@ -127,28 +156,32 @@ class Container extends RuntimeObject implements INamedContent {
     content.insert(index, contentObj);
 
     if (contentObj.parent != null) {
-      throw Exception('content is already in ${contentObj.parent}');
+      throw Exception("content is already in ${contentObj.parent!}");
     }
 
     contentObj.parent = this;
+
     tryAddNamedContent(contentObj);
   }
 
   void tryAddNamedContent(RuntimeObject contentObj) {
-    if (contentObj is INamedContent && contentObj.hasValidName) {
-      addToNamedContentOnly(contentObj as INamedContent);
+    final namedContentObj = contentObj is INamedContent
+        ? contentObj as INamedContent
+        : null;
+    if (namedContentObj != null && namedContentObj.hasValidName) {
+      addToNamedContentOnly(namedContentObj);
     }
   }
 
   void addToNamedContentOnly(INamedContent namedContentObj) {
     assert(
       namedContentObj is RuntimeObject,
-      'Can only add RuntimeObjects to a RuntimeContainer',
+      "Can only add RuntimeObjects to a Runtime.Container",
     );
     final runtimeObj = namedContentObj as RuntimeObject;
     runtimeObj.parent = this;
 
-    namedContent[namedContentObj.name!] = namedContentObj;
+    namedContent[namedContentObj.name] = namedContentObj;
   }
 
   void addContentsOfContainer(Container otherContainer) {
@@ -159,50 +192,43 @@ class Container extends RuntimeObject implements INamedContent {
     }
   }
 
-  RuntimeObject? contentWithPathComponent(PathComponent component) {
-    if (component.isIndex) {
-      if (component.index >= 0 && component.index < content.length) {
-        return content[component.index];
-      }
-      return null;
-    } else if (component.isParent) {
-      return parent;
-    } else {
-      return namedContent[component.name] as RuntimeObject?;
-    }
-  }
-
   SearchResult contentAtPath(
-    Path path, {
+    Path path, [
     int partialPathStart = 0,
     int partialPathLength = -1,
-  }) {
+  ]) {
     if (partialPathLength == -1) {
-      partialPathLength = path.length;
+      partialPathLength = path.componentCount;
     }
 
     final result = SearchResult();
     result.approximate = false;
 
     Container? currentContainer = this;
-    RuntimeObject? currentObj = this;
+    RuntimeObject currentObj = this;
 
-    for (int i = partialPathStart; i < partialPathLength; ++i) {
+    for (var i = partialPathStart; i < partialPathLength; i++) {
       final comp = path.getComponent(i);
 
+      // Path component was wrong type
       if (currentContainer == null) {
         result.approximate = true;
         break;
       }
 
-      final foundObj = currentContainer.contentWithPathComponent(comp);
+      final foundObj = currentContainer._contentWithPathComponent(comp);
 
+      // Couldn't resolve entire path?
       if (foundObj == null) {
         result.approximate = true;
         break;
       }
 
-      final nextContainer = foundObj is Container ? foundObj : null;
+      // Are we about to loop into another container?
+      // Is the object a container as expected? It might
+      // no longer be if the content has shuffled around, so what
+      // was originally a container no longer is.
+      var nextContainer = foundObj as Container?;
       if (i < partialPathLength - 1 && nextContainer == null) {
         result.approximate = true;
         break;
@@ -213,99 +239,134 @@ class Container extends RuntimeObject implements INamedContent {
     }
 
     result.obj = currentObj;
+
     return result;
   }
 
-  void _buildStringOfHierarchy(
+  void buildStringOfHierarchy(
     StringBuffer sb,
     int indentation,
-    RuntimeObject? pointedObj,
+    RuntimeObject pointedObj,
   ) {
     void appendIndentation() {
-      const spacesPerIndent = 4;
-      for (int i = 0; i < spacesPerIndent * indentation; ++i) {
-        sb.write(' ');
+      const int spacesPerIndent = 4;
+      for (var i = 0; i < spacesPerIndent * indentation; i++) {
+        sb.write(" ");
       }
     }
 
     appendIndentation();
-    sb.write('[');
+    sb.write("[");
 
     if (hasValidName) {
-      sb.write(' ($name)');
+      sb.write(" ($name)");
     }
 
     if (this == pointedObj) {
-      sb.write('  <---');
+      sb.write("  <---");
     }
 
-    sb.writeln();
+    sb.write("\n");
 
     indentation++;
 
-    for (int i = 0; i < content.length; ++i) {
+    for (int i = 0; i < content.length; i++) {
       final obj = content[i];
 
       if (obj is Container) {
-        obj._buildStringOfHierarchy(sb, indentation, pointedObj);
+        final Container container = obj;
+
+        container.buildStringOfHierarchy(sb, indentation, pointedObj);
       } else {
         appendIndentation();
         if (obj is StringValue) {
-          sb.write('"');
-          sb.write(obj.toString().replaceAll('\n', '\\n'));
-          sb.write('"');
+          sb.write("\"");
+          sb.write(obj.toString().replaceAll("\n", "\\n"));
+          sb.write("\"");
         } else {
           sb.write(obj.toString());
         }
       }
 
       if (i != content.length - 1) {
-        sb.write(',');
+        sb.write(",");
       }
 
-      if (!(obj is Container) && obj == pointedObj) {
-        sb.write('  <---');
+      if (obj is! Container && obj == pointedObj) {
+        sb.write("  <---");
       }
 
-      sb.writeln();
+      sb.write("\n");
     }
 
-    final onlyNamed = <String, INamedContent>{};
+    final Map<String, INamedContent> onlyNamed = {};
 
     for (final objKV in namedContent.entries) {
-      if (!content.contains(objKV.value as RuntimeObject)) {
+      if (content.contains(objKV.value as RuntimeObject)) {
+        continue;
+      } else {
         onlyNamed[objKV.key] = objKV.value;
       }
     }
 
     if (onlyNamed.isNotEmpty) {
       appendIndentation();
-      sb.writeln('-- named: --');
+      sb.writeln("-- named: --");
 
       for (final objKV in onlyNamed.entries) {
-        assert(objKV.value is Container, 'Can only print out named Containers');
+        assert(objKV.value is Container, "Can only print out named Containers");
         final container = objKV.value as Container;
-        container._buildStringOfHierarchy(sb, indentation, pointedObj);
-        sb.writeln();
+        container.buildStringOfHierarchy(sb, indentation, pointedObj);
+
+        sb.write("\n");
       }
     }
 
     indentation--;
 
     appendIndentation();
-    sb.write(']');
+    sb.write("]");
   }
 
-  String buildStringOfHierarchy() {
-    final sb = StringBuffer();
-    _buildStringOfHierarchy(sb, 0, null);
-    return sb.toString();
+  //----------------------------
+  // PRIVATE METHODS
+
+  RuntimeObject? _contentWithPathComponent(PathComponent component) {
+    if (component.isIndex) {
+      if (component.index >= 0 && component.index < content.length) {
+        return content[component.index];
+      }
+      // When path is out of range, quietly return nil
+      // (useful as we step/increment forwards through content)
+      else {
+        return null;
+      }
+    } else if (component.isParent) {
+      return parent;
+    } else {
+      final foundContent = namedContent[component.name];
+      if (foundContent != null && foundContent is RuntimeObject) {
+        return foundContent as RuntimeObject;
+      } else {
+        return null;
+      }
+    }
+  }
+
+  int _intForCountFlagsValue(CountFlags enumValue) {
+    switch (enumValue) {
+      case CountFlags.visits:
+        return 1;
+      case CountFlags.turns:
+        return 2;
+      case CountFlags.countStartOnly:
+        return 4;
+    }
   }
 }
 
-/// Flags for counting behavior
-class CountFlags {
-  static const int visits = 1;
-  static const int turns = 2;
-  static const int countStartOnly = 4;
+enum CountFlags {
+  visits, // = 1,
+  turns, // = 2,
+  countStartOnly, // = 4
 }

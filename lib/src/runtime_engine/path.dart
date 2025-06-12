@@ -1,77 +1,126 @@
-/// Immutable component of a path, either a name or an index
-class PathComponent {
-  final int index;
-  final String? name;
-  bool get isIndex => index >= 0;
-  bool get isParent => name == Path.parentId;
+import 'package:equatable/equatable.dart';
 
-  PathComponent(this.index, this.name) {
-    assert(index >= 0 || (name != null && name!.isNotEmpty));
-  }
+class Path extends Equatable {
+  //----------------------------
+  // CONSTANTS
 
-  PathComponent.index(int index) : this(index, null);
-  PathComponent.name(String name) : this(-1, name);
+  static const parentId = "^";
 
-  static PathComponent toParent() => PathComponent.name(Path.parentId);
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  @override
-  String toString() => isIndex ? index.toString() : name!;
-
-  @override
-  bool operator ==(Object other) {
-    if (other is! PathComponent) return false;
-    if (isIndex != other.isIndex) return false;
-    return isIndex ? index == other.index : name == other.name;
-  }
-
-  @override
-  int get hashCode => isIndex ? index : name.hashCode;
-}
-
-/// Represents a path in the ink story, similar to a file system path.
-class Path {
-  static const String parentId = '^';
   final List<PathComponent> _components = [];
-  bool isRelative = false;
-  String? _componentsString;
+  final String _componentsString;
+  final bool _isRelative;
 
-  Path();
-  Path.self() : isRelative = true;
+  //----------------------------
+  // GETTERS & SETTERS
 
-  Path.fromComponents(
-    Iterable<PathComponent> components, {
-    bool relative = false,
-  }) {
-    _components.addAll(components);
-    isRelative = relative;
-  }
+  bool get isRelative => _isRelative;
 
-  Path.fromString(String componentsString) {
-    this.componentsString = componentsString;
+  String get componentsString => _componentsString;
+
+  int get componentCount => _components.length;
+
+  PathComponent? get lastComponent =>
+      _components.isNotEmpty ? _components.last : null;
+
+  bool get containsNamedComponent {
+    for (var i = 0; i < _components.length; i++) {
+      if (!_components[i].isIndex) {
+        return true;
+      }
+    }
+    return false;
   }
 
   PathComponent? get head => _components.isNotEmpty ? _components.first : null;
 
   Path get tail {
-    if (_components.length >= 2) {
-      return Path.fromComponents(_components.sublist(1));
+    if (_components.length > 1) {
+      final tailComps = _components.sublist(1, _components.length);
+      return Path.fromComponents(tailComps);
+    } else {
+      return Path.fromComponents([], isRelative: true);
     }
-    return Path.self();
   }
 
-  int get length => _components.length;
+  @override
+  List<Object?> get props => [_components, componentsString, isRelative];
 
-  PathComponent? get lastComponent =>
-      _components.isNotEmpty ? _components.last : null;
+  //----------------------------
+  // CONSTRUCTORS
 
-  bool get containsNamedComponent => _components.any((comp) => !comp.isIndex);
+  Path()
+    : _componentsString = componentsStringFromNull([], false),
+      _isRelative = false;
+
+  Path.fromHeadTail(PathComponent head, Path tail)
+    : _componentsString = componentsStringFromNull(
+        [head] + tail._components,
+        false,
+      ),
+      _isRelative = false {
+    _components.add(head);
+    _components.addAll(tail._components);
+  }
+
+  Path.fromComponents(List<PathComponent> components, {bool? isRelative})
+    : _componentsString = componentsStringFromNull(
+        components,
+        isRelative ?? false,
+      ),
+      _isRelative = isRelative ?? false {
+    _components.addAll(components);
+  }
+
+  Path.fromComponentsString(String componentsString)
+    : _componentsString = componentsString,
+      // When components start with ".", it indicates a relative path, e.g.
+      //   .^.^.hello.5
+      // is equivalent to file system style path:
+      //  ../../hello/5
+      //
+      // Empty path, empty components
+      // (path is to root, like "/" in file system)
+      _isRelative = (componentsString.isNotEmpty && componentsString[0] == '.')
+          ? true
+          : false {
+    final componentStrings = componentsString.split('.');
+    for (final str in componentStrings) {
+      if (str.isEmpty) {
+        continue;
+      }
+      final int? index = int.tryParse(str);
+      if (index != null) {
+        _components.add(PathComponent.fromIndex(index));
+      } else {
+        _components.add(PathComponent.fromName(str));
+      }
+    }
+  }
+
+  //----------------------------
+  // STATIC METHODS
+
+  static String componentsStringFromNull(
+    List<PathComponent> components,
+    bool isRelative,
+  ) {
+    var generatedComponentsString = components.join('.');
+    if (isRelative) generatedComponentsString = "." + generatedComponentsString;
+    return generatedComponentsString;
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   PathComponent getComponent(int index) => _components[index];
 
   Path pathByAppendingPath(Path pathToAppend) {
     final p = Path();
-    int upwardMoves = 0;
 
+    var upwardMoves = 0;
     for (var i = 0; i < pathToAppend._components.length; i++) {
       if (pathToAppend._components[i].isParent) {
         upwardMoves++;
@@ -80,11 +129,11 @@ class Path {
       }
     }
 
-    for (var i = 0; i < _components.length - upwardMoves; i++) {
+    for (var i = 0; i < _components.length - upwardMoves; ++i) {
       p._components.add(_components[i]);
     }
 
-    for (var i = upwardMoves; i < pathToAppend._components.length; i++) {
+    for (var i = upwardMoves; i < pathToAppend._components.length; ++i) {
       p._components.add(pathToAppend._components[i]);
     }
 
@@ -98,53 +147,58 @@ class Path {
     return p;
   }
 
-  String get componentsString {
-    if (_componentsString == null) {
-      _componentsString = _components.map((c) => c.toString()).join('.');
-      if (isRelative) _componentsString = '.$_componentsString';
-    }
-    return _componentsString!;
+  @override
+  String toString() {
+    return _componentsString;
+  }
+}
+
+class PathComponent extends Equatable {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  final int _index;
+  final String? _name;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  int get index => _index;
+  String? get name => _name;
+  bool get isIndex {
+    return _index >= 0;
   }
 
-  set componentsString(String value) {
-    _components.clear();
-    _componentsString = value;
-
-    if (value.isEmpty) return;
-
-    if (value[0] == '.') {
-      isRelative = true;
-      value = value.substring(1);
-    } else {
-      isRelative = false;
-    }
-
-    final componentStrings = value.split('.');
-    for (final str in componentStrings) {
-      final index = int.tryParse(str);
-      if (index != null) {
-        _components.add(PathComponent.index(index));
-      } else {
-        _components.add(PathComponent.name(str));
-      }
-    }
+  bool get isParent {
+    return _name == Path.parentId;
   }
 
   @override
-  String toString() => componentsString;
+  List<Object?> get props => [index, name];
 
-  @override
-  bool operator ==(Object other) {
-    if (other is! Path) return false;
-    if (other._components.length != _components.length) return false;
-    if (other.isRelative != isRelative) return false;
+  //----------------------------
+  // CONSTRUCTORS
 
-    for (var i = 0; i < _components.length; i++) {
-      if (_components[i] != other._components[i]) return false;
-    }
-    return true;
+  PathComponent.fromIndex(int index) : _index = index, _name = null {
+    assert(index >= 0);
   }
 
+  PathComponent.fromName(String name) : _name = name, _index = -1 {
+    assert(name.isNotEmpty);
+  }
+
+  //----------------------------
+  // STATIC METHODS
+
+  static PathComponent toParent() {
+    return PathComponent.fromName(Path.parentId);
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
+
   @override
-  int get hashCode => toString().hashCode;
+  String toString() {
+    return name ?? index.toString();
+  }
 }

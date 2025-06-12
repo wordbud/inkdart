@@ -1,24 +1,26 @@
 import 'list_definition.dart';
-import 'ink_list.dart';
+import 'value.dart';
 
 class ListDefinitionsOrigin {
-  final Map<String, ListDefinition> _lists;
-  final Map<String, list_value.ListValue> _allUnambiguousListValueCache;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  List<ListDefinition> get lists => _lists.values.toList();
+  final Map<String, ListDefinition> _lists;
+  final Map<String, ListValue> _allUnambiguousListValueCache;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   ListDefinitionsOrigin(List<ListDefinition> lists)
     : _lists = {},
       _allUnambiguousListValueCache = {} {
-    for (var list in lists) {
+    for (final list in lists) {
       _lists[list.name] = list;
 
-      for (var entry in list.items.entries) {
-        var item = entry.key;
-        var val = entry.value;
-        var inkList = InkList();
-        inkList[item] = val;
-        var listValue = list_value.ListValue(inkList);
+      for (final itemWithValue in list.items.entries) {
+        final item = itemWithValue.key;
+        final val = itemWithValue.value;
+        final listValue = ListValue.fromInkListItem(item, val);
 
         // May be ambiguous, but compiler should've caught that,
         // so we may be doing some replacement here, but that's okay.
@@ -28,13 +30,35 @@ class ListDefinitionsOrigin {
     }
   }
 
-  bool tryListGetDefinition(String name, ListDefinition? def) {
-    def = _lists[name];
-    return def != null;
+  //----------------------------
+  // GETTERS & SETTERS
+
+  List<ListDefinition> get lists {
+    final List<ListDefinition> listOfLists = [];
+    for (final namedList in _lists.entries) {
+      listOfLists.add(namedList.value);
+    }
+    return listOfLists;
   }
 
-  list_value.ListValue? findSingleItemListWithName(String name) {
-    if (name.trim().isEmpty) return null;
+  //----------------------------
+  // PUBLIC METHODS
+
+  /// Returns ListDefinition if value in _lists Map;
+  /// returns null if value not present in Map.
+  /// (changed from C# out parameter implementation)
+  ListDefinition? tryListGetDefinition(String name) {
+    return _lists[name];
+  }
+
+  /// Returns ListValue if value in _lists Map;
+  /// returns null if value not present in Map.
+  /// (changed from C# out parameter implementation)
+  ListValue? findSingleItemListWithName(String name) {
+    if (name.isNotEmpty) {
+      return _allUnambiguousListValueCache[name];
+    }
+
     return _allUnambiguousListValueCache[name];
   }
 }

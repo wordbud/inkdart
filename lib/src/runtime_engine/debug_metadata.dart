@@ -1,4 +1,9 @@
+import 'dart:math';
+
 class DebugMetadata {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   int startLineNumber = 0;
   int endLineNumber = 0;
   int startCharacterNumber = 0;
@@ -6,15 +11,16 @@ class DebugMetadata {
   String? fileName;
   String? sourceName;
 
-  DebugMetadata();
+  //----------------------------
+  // PUBLIC METHODS
 
-  // Currently only used in VariableReference in order to
-  // merge the debug metadata of a Path.Of.Indentifiers into
-  // one single range.
+  /// Currently only used in VariableReference in order to
+  /// merge the debug metadata of a Path.Of.Indentifiers into
+  /// one single range.
   DebugMetadata merge(DebugMetadata dm) {
     final newDebugMetadata = DebugMetadata();
 
-    // These are not supposed to be differ between 'this' and 'dm'.
+    // These are not supposed to differ between 'this' and 'dm'.
     newDebugMetadata.fileName = fileName;
     newDebugMetadata.sourceName = sourceName;
 
@@ -26,10 +32,10 @@ class DebugMetadata {
       newDebugMetadata.startCharacterNumber = dm.startCharacterNumber;
     } else {
       newDebugMetadata.startLineNumber = startLineNumber;
-      newDebugMetadata.startCharacterNumber =
-          startCharacterNumber < dm.startCharacterNumber
-          ? startCharacterNumber
-          : dm.startCharacterNumber;
+      newDebugMetadata.startCharacterNumber = min(
+        startCharacterNumber,
+        dm.startCharacterNumber,
+      );
     }
 
     if (endLineNumber > dm.endLineNumber) {
@@ -40,10 +46,10 @@ class DebugMetadata {
       newDebugMetadata.endCharacterNumber = dm.endCharacterNumber;
     } else {
       newDebugMetadata.endLineNumber = endLineNumber;
-      newDebugMetadata.endCharacterNumber =
-          endCharacterNumber > dm.endCharacterNumber
-          ? endCharacterNumber
-          : dm.endCharacterNumber;
+      newDebugMetadata.endCharacterNumber = max(
+        endCharacterNumber,
+        dm.endCharacterNumber,
+      );
     }
 
     return newDebugMetadata;
@@ -52,9 +58,9 @@ class DebugMetadata {
   @override
   String toString() {
     if (fileName != null) {
-      return 'line $startLineNumber of $fileName';
+      return "line $startLineNumber of $fileName";
     } else {
-      return 'line $startLineNumber';
+      return "line $startLineNumber";
     }
   }
 }

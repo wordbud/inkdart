@@ -1,32 +1,52 @@
 import 'ink_list.dart';
 
-/// Represents a list definition in the Ink runtime.
 class ListDefinition {
-  final String _name;
-  final Map<String, int> _itemNameToValues;
-  Map<InkListItem, int>? _items;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  ListDefinition(this._name, this._itemNameToValues);
+  final String _name;
+  final Map<InkListItem, int> _items = {};
+
+  // The main representation should be simple item names rather than a
+  // RawListItem, since we mainly want to access items based on their simple
+  // name, since that's how they'll be most commonly requested from ink.
+  final Map<String, int> _itemNameToValues;
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   String get name => _name;
+  Map<InkListItem, int> get items => _items;
 
-  Map<InkListItem, int> get items {
-    if (_items == null) {
-      _items = {};
-      for (var entry in _itemNameToValues.entries) {
-        var item = InkListItem(name, entry.key);
-        _items![item] = entry.value;
-      }
+  //----------------------------
+  // CONSTRUCTORS
+
+  ListDefinition(String name, Map<String, int> items)
+    : _name = name,
+      _itemNameToValues = items {
+    for (final itemNameAndValue in _itemNameToValues.entries) {
+      final item = InkListItem(name, itemNameAndValue.key);
+      _items[item] = itemNameAndValue.value;
     }
-    return _items!;
   }
 
+  //----------------------------
+  // PUBLIC METHODS
+
   int valueForItem(InkListItem item) {
-    return _itemNameToValues[item.itemName] ?? 0;
+    final intVal = _itemNameToValues[item.itemName];
+    if (intVal != null) {
+      return intVal;
+    } else {
+      return 0;
+    }
   }
 
   bool containsItem(InkListItem item) {
-    if (item.originName != name) return false;
+    if (item.originName != name) {
+      return false;
+    }
+
     return _itemNameToValues.containsKey(item.itemName);
   }
 
@@ -34,17 +54,21 @@ class ListDefinition {
     return _itemNameToValues.containsKey(itemName);
   }
 
-  (InkListItem, bool) tryGetItemWithValue(int val) {
-    for (var entry in _itemNameToValues.entries) {
-      if (entry.value == val) {
-        return (InkListItem(name, entry.key), true);
+  /// Returns item if exists in Map; returns null if doesn't exist.
+  /// (changed from orig C# code because Dart doesn't have 'out' parameters)
+  InkListItem? tryGetItemWithValue(int val) {
+    for (final namedItem in _itemNameToValues.entries) {
+      if (namedItem.value == val) {
+        return InkListItem(name, namedItem.key);
       }
     }
-    return (InkListItem.nullItem, false);
+
+    return null;
   }
 
-  (int?, bool) tryGetValueForItem(InkListItem item) {
-    final value = _itemNameToValues[item.itemName];
-    return (value, value != null);
+  /// Returns item if exists in Map; returns null if doesn't exist.
+  /// (changed from orig C# code because Dart doesn't have 'out' parameters)
+  int? tryGetValueForItem(InkListItem item) {
+    return _itemNameToValues[item.itemName];
   }
 }

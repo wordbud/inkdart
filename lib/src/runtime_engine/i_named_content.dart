@@ -1,5 +1,4 @@
-/// Interface for objects that can have a name
 abstract class INamedContent {
-  String? get name; //TODO: should be non-nullable??
+  String get name;
   bool get hasValidName;
 }
