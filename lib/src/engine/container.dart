@@ -2,7 +2,7 @@ import 'dart:collection';
 import 'package:inkdart/src/engine/object.dart';
 import 'package:inkdart/src/engine/path.dart';
 import 'package:inkdart/src/engine/search_result.dart';
-import 'package:inkdart/src/engine/named_content.dart';
+import 'package:inkdart/src/engine/i_named_content.dart';
 import 'package:inkdart/src/engine/string_value.dart';
 
 /// A container that can hold other objects and named content
