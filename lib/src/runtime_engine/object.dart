@@ -153,10 +153,7 @@ class RuntimeObject {
 
     final ownPath = path;
 
-    final minPathLength = min(
-      globalPath.componentCount,
-      ownPath.componentCount,
-    );
+    final minPathLength = min(globalPath.length, ownPath.length);
     var lastSharedPathCompIndex = -1;
 
     for (var i = 0; i < minPathLength; i++) {
@@ -173,8 +170,7 @@ class RuntimeObject {
     // No shared path components, so just use global path
     if (lastSharedPathCompIndex == -1) return globalPath;
 
-    final numUpwardsMoves =
-        (ownPath.componentCount - 1) - lastSharedPathCompIndex;
+    final numUpwardsMoves = (ownPath.length - 1) - lastSharedPathCompIndex;
 
     final List<PathComponent> newPathComps = [];
 
@@ -184,7 +180,7 @@ class RuntimeObject {
 
     for (
       var down = lastSharedPathCompIndex + 1;
-      down < globalPath.componentCount;
+      down < globalPath.length;
       down++
     ) {
       newPathComps.add(globalPath.getComponent(down));

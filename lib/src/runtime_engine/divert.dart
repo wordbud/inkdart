@@ -3,15 +3,41 @@ import 'pointer.dart';
 import 'object.dart';
 import 'container.dart';
 import 'push_pop.dart';
-import 'search_result.dart';
 
-/// Represents a divert in the ink story, which can redirect the flow of execution
-/// to another part of the story.
-class Divert extends Object {
+class Divert extends RuntimeObject {
+  @override
+  bool operator ==(covariant Object other) {
+    if (identical(this, other)) return true;
+    if (other is! Divert) return false;
+    if (hasVariableTarget != other.hasVariableTarget) return false;
+    if (hasVariableTarget) {
+      return variableDivertName == other.variableDivertName;
+    } else {
+      return targetPath == other.targetPath;
+    }
+  }
+
+  //----------------------------
+  // INSTANCE VARIABLES
+
   Path? _targetPath;
-  Pointer _targetPointer = Pointer.null_;
+  Pointer _targetPointer = Pointer.nullPointer;
 
-  /// The target path for this divert
+  String? variableDivertName;
+
+  bool pushesToStack = false;
+
+  PushPopType? stackPushType;
+
+  bool isExternal = false;
+
+  int externalArgs = 0;
+
+  bool isConditional = false;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   Path? get targetPath {
     // Resolve any relative paths to global ones as we come across them
     if (_targetPath != null && _targetPath!.isRelative) {
@@ -25,10 +51,9 @@ class Divert extends Object {
 
   set targetPath(Path? value) {
     _targetPath = value;
-    _targetPointer = Pointer.null_;
+    _targetPointer = Pointer.nullPointer;
   }
 
-  /// The target pointer for this divert
   Pointer get targetPointer {
     if (_targetPointer.isNull) {
       final targetObj = resolvePath(_targetPath!).obj;
@@ -45,7 +70,6 @@ class Divert extends Object {
     return _targetPointer;
   }
 
-  /// The target path as a string
   String? get targetPathString {
     if (targetPath == null) return null;
     return targetPath.toString();
@@ -55,51 +79,11 @@ class Divert extends Object {
     if (value == null) {
       targetPath = null;
     } else {
-      targetPath = Path.fromString(value);
+      targetPath = Path.fromComponentsString(value);
     }
   }
 
-  /// The name of the variable target if this is a variable divert
-  String? variableDivertName;
-
-  /// Whether this divert targets a variable
   bool get hasVariableTarget => variableDivertName != null;
-
-  /// Whether this divert pushes to the call stack
-  bool pushesToStack = false;
-
-  /// The type of stack push if this is a stack push divert
-  PushPopType? stackPushType;
-
-  /// Whether this is an external divert
-  bool isExternal = false;
-
-  /// Number of arguments for external diverts
-  int externalArgs = 0;
-
-  /// Whether this is a conditional divert
-  bool isConditional = false;
-
-  Divert() {
-    pushesToStack = false;
-  }
-
-  Divert.withStackPush(PushPopType stackPushType) {
-    pushesToStack = true;
-    this.stackPushType = stackPushType;
-  }
-
-  @override
-  bool operator ==(covariant Object other) {
-    if (identical(this, other)) return true;
-    if (other is! Divert) return false;
-    if (hasVariableTarget != other.hasVariableTarget) return false;
-    if (hasVariableTarget) {
-      return variableDivertName == other.variableDivertName;
-    } else {
-      return targetPath == other.targetPath;
-    }
-  }
 
   @override
   int get hashCode {
@@ -112,49 +96,15 @@ class Divert extends Object {
     }
   }
 
-  /// Resolves a path to a search result
-  SearchResult resolvePath(Path path) {
-    if (path.isRelative) {
-      Container? nearestContainer = parent as Container?;
-      if (nearestContainer == null) {
-        if (parent == null) {
-          throw Exception(
-            "Can't resolve relative path because we don't have a parent",
-          );
-        }
-        nearestContainer = parent!.parent as Container?;
-        if (nearestContainer == null) {
-          throw Exception("Expected parent to be a container");
-        }
-        if (!path.getComponent(0).isParent) {
-          throw Exception("Expected first component to be parent");
-        }
-        path = path.tail;
-      }
-      return nearestContainer.contentAtPath(path);
-    } else {
-      return (parent as Container).contentAtPath(path);
-    }
-  }
+  //----------------------------
+  // CONSTRUCTORS
 
-  /// Gets the debug line number for a path
-  int? debugLineNumberOfPath(Path path) {
-    if (path == null) return null;
+  Divert() : pushesToStack = false;
 
-    // Try to get a line number from debug metadata
-    final root = parent as Container?;
-    if (root != null) {
-      final targetContent = root.contentAtPath(path).obj;
-      if (targetContent != null) {
-        final obj = targetContent as Object;
-        final dm = obj.ownDebugMetadata;
-        if (dm != null) {
-          return dm.startLineNumber;
-        }
-      }
-    }
-    return null;
-  }
+  Divert.withStackPush(PushPopType this.stackPushType) : pushesToStack = true;
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   String toString() {

@@ -20,7 +20,7 @@ class Path extends Equatable {
 
   String get componentsString => _componentsString;
 
-  int get componentCount => _components.length;
+  int get length => _components.length;
 
   PathComponent? get lastComponent =>
       _components.isNotEmpty ? _components.last : null;

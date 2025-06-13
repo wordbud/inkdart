@@ -198,7 +198,7 @@ class Container extends RuntimeObject implements INamedContent {
     int partialPathLength = -1,
   ]) {
     if (partialPathLength == -1) {
-      partialPathLength = path.componentCount;
+      partialPathLength = path.length;
     }
 
     final result = SearchResult();
