@@ -89,6 +89,15 @@ class RuntimeObject {
   //----------------------------
   // PUBLIC METHODS
 
+  /// Override this method to provide a copy of the object.
+  ///
+  /// The non-overridden default implementation throws an error.
+  RuntimeObject copy() {
+    throw UnimplementedError(
+      "${runtimeType.toString()} doesn't support copying",
+    );
+  }
+
   int? debugLineNumberOfPath(Path? path) {
     if (path == null) {
       return null;

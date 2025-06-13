@@ -1,17 +1,16 @@
-class ControlCommand extends Object {
+import 'object.dart';
+
+class ControlCommand extends RuntimeObject {
   final CommandType commandType;
 
-  ControlCommand(this.commandType);
-
-  // Default constructor for serialization
-  ControlCommand.notSet() : this(CommandType.notSet);
+  ControlCommand([this.commandType = CommandType.notSet]);
 
   @override
-  Object copy() {
+  RuntimeObject copy() {
     return ControlCommand(commandType);
   }
 
-  // Factory methods for creating control commands
+  // Static methods for creating control commands
   static ControlCommand evalStart() => ControlCommand(CommandType.evalStart);
   static ControlCommand evalOutput() => ControlCommand(CommandType.evalOutput);
   static ControlCommand evalEnd() => ControlCommand(CommandType.evalEnd);
@@ -77,7 +76,10 @@ enum CommandType {
   listRange(22),
   listRandom(23),
   beginTag(24),
-  endTag(25);
+  endTag(25),
+
+  // ignore: constant_identifier_names
+  TOTAL_VALUES(26);
 
   final int value;
   const CommandType(this.value);
