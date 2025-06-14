@@ -328,33 +328,33 @@ class SimpleJsonWriter {
   }
 
   void writeProperty(String name, void Function(SimpleJsonWriter) inner) {
-    _writePropertyStart(name);
+    writePropertyStart(name);
     inner(this);
-    _writePropertyEnd();
+    writePropertyEnd();
   }
 
   void writePropertyWithId(int id, void Function(SimpleJsonWriter) inner) {
-    _writePropertyStart(id.toString());
+    writePropertyStart(id.toString());
     inner(this);
-    _writePropertyEnd();
+    writePropertyEnd();
   }
 
   void writePropertyString(String name, String content) {
-    _writePropertyStart(name);
+    writePropertyStart(name);
     writeString(content);
-    _writePropertyEnd();
+    writePropertyEnd();
   }
 
   void writePropertyInt(String name, int content) {
-    _writePropertyStart(name);
+    writePropertyStart(name);
     writeInt(content);
-    _writePropertyEnd();
+    writePropertyEnd();
   }
 
   void writePropertyBool(String name, bool content) {
-    _writePropertyStart(name);
+    writePropertyStart(name);
     writeBool(content);
-    _writePropertyEnd();
+    writePropertyEnd();
   }
 
   void writeArrayStart() {
@@ -412,15 +412,7 @@ class SimpleJsonWriter {
     _writer.write('null');
   }
 
-  @override
-  String toString() {
-    return _writer.toString();
-  }
-
-  //----------------------------
-  // PRIVATE METHODS
-
-  void _writePropertyStart(String name) {
+  void writePropertyStart(String name) {
     _assert(_state == State.object);
 
     if (_childCount > 0) {
@@ -432,11 +424,19 @@ class SimpleJsonWriter {
     _stateStack.add(StateElement(State.property));
   }
 
-  void _writePropertyEnd() {
+  void writePropertyEnd() {
     _assert(_state == State.property);
     _assert(_childCount == 1);
     _stateStack.removeLast();
   }
+
+  @override
+  String toString() {
+    return _writer.toString();
+  }
+
+  //----------------------------
+  // PRIVATE METHODS
 
   void _writeEscapedString(String str) {
     for (var c in str.runes) {
