@@ -58,12 +58,12 @@ class Profiler {
     for (var i = 0; i < stack.length; i++) {
       String stackElementName = '';
       if (!callstack.elements[i].currentPointer.isNull) {
-        final objPath = callstack.elements[i].currentPointer.path;
+        final objPath = callstack.elements[i].currentPointer.path!;
 
         for (var c = 0; c < objPath.length; c++) {
           final comp = objPath.getComponent(c);
           if (!comp.isIndex) {
-            stackElementName = comp.name;
+            stackElementName = comp.name ?? 'null';
             break;
           }
         }
@@ -82,7 +82,7 @@ class Profiler {
       stepType = currObj.runtimeType.toString();
     }
 
-    _currStepDetails = StepDetails(type: stepType, obj: currObj);
+    _currStepDetails = StepDetails(type: stepType, obj: currObj!);
 
     _stepWatch.start();
   }
@@ -293,7 +293,9 @@ class ProfileNode {
   }
 
   void _pad(StringBuffer sb, int spaces) {
-    for (var i = 0; i < spaces; i++) sb.write('   ');
+    for (var i = 0; i < spaces; i++) {
+      sb.write('   ');
+    }
   }
 
   /// String is a report of the sub-tree from this node, but without any of the header information
