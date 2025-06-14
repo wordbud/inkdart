@@ -163,7 +163,7 @@ class VariablesState {
   static bool dontSaveDefaultValues = true;
 
   /// Write state to JSON
-  void writeJson(Writer writer) {
+  void writeJson(SimpleJsonWriter writer) {
     writer.writeObjectStart();
     for (final keyVal in _globalVariables.entries) {
       final name = keyVal.key;

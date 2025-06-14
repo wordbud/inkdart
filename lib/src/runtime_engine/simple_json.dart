@@ -1,22 +1,37 @@
-/// Simple custom JSON serialisation implementation that takes JSON-able collections
-/// and converts to and from JSON text.
+/// Simple custom JSON serialisation implementation that takes JSON-able
+/// collections and converts to and from JSON text.
 class SimpleJson {
   static Map<String, dynamic> textToDictionary(String text) {
-    return Reader(text).toDictionary();
+    return SimpleJsonReader(text).toDictionary();
   }
 
   static List<dynamic> textToArray(String text) {
-    return Reader(text).toArray();
+    return SimpleJsonReader(text).toArray();
   }
 }
 
-class Reader {
-  Reader(String text) {
+// ============================================================================
+
+class SimpleJsonReader {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  late String _text;
+  late int _offset;
+  late dynamic _rootObject;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  SimpleJsonReader(String text) {
     _text = text;
     _offset = 0;
     _skipWhitespace();
     _rootObject = _readObject();
   }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   Map<String, dynamic> toDictionary() {
     return _rootObject as Map<String, dynamic>;
@@ -25,6 +40,9 @@ class Reader {
   List<dynamic> toArray() {
     return _rootObject as List<dynamic>;
   }
+
+  //----------------------------
+  // PRIVATE METHODS
 
   bool _isNumberChar(String c) {
     return RegExp(r'[0-9.]').hasMatch(c) ||
@@ -75,7 +93,6 @@ class Reader {
     do {
       _skipWhitespace();
       var key = _readString();
-      _expectCondition(key != null, 'dictionary key');
       _skipWhitespace();
       _expect(':');
       _skipWhitespace();
@@ -238,21 +255,45 @@ class Reader {
       }
     }
   }
-
-  late String _text;
-  late int _offset;
-  late dynamic _rootObject;
 }
 
-class Writer {
-  Writer() {
+// ============================================================================
+
+class SimpleJsonWriter {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  late StringBuffer _writer;
+  Stream<List<int>>? _stream;
+  final List<StateElement> _stateStack = [];
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  State get _state {
+    if (_stateStack.isNotEmpty) return _stateStack.last.type;
+    return State.none;
+  }
+
+  int get _childCount {
+    if (_stateStack.isNotEmpty) return _stateStack.last.childCount;
+    return 0;
+  }
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  SimpleJsonWriter() {
     _writer = StringBuffer();
   }
 
-  Writer.stream(Stream<List<int>> stream) {
+  SimpleJsonWriter.stream(Stream<List<int>> stream) {
     _stream = stream;
     _writer = StringBuffer();
   }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   void clear() {
     if (_stream != null) {
@@ -263,7 +304,7 @@ class Writer {
     _writer.clear();
   }
 
-  void writeObject(void Function(Writer) inner) {
+  void writeObject(void Function(SimpleJsonWriter) inner) {
     writeObjectStart();
     inner(this);
     writeObjectEnd();
@@ -280,17 +321,19 @@ class Writer {
     _writer.write('}');
     _stateStack.removeLast();
     if (_state == State.none) {
-      _flush();
+      // In the original source code, this was `_writer.Flush();`, which does
+      // not have a Dart StringBuffer equivalent, and I don't believe it's
+      // necessary.
     }
   }
 
-  void writeProperty(String name, void Function(Writer) inner) {
+  void writeProperty(String name, void Function(SimpleJsonWriter) inner) {
     _writePropertyStart(name);
     inner(this);
     _writePropertyEnd();
   }
 
-  void writePropertyWithId(int id, void Function(Writer) inner) {
+  void writePropertyWithId(int id, void Function(SimpleJsonWriter) inner) {
     _writePropertyStart(id.toString());
     inner(this);
     _writePropertyEnd();
@@ -312,24 +355,6 @@ class Writer {
     _writePropertyStart(name);
     writeBool(content);
     _writePropertyEnd();
-  }
-
-  void _writePropertyStart(String name) {
-    _assert(_state == State.object);
-
-    if (_childCount > 0) {
-      _writer.write(',');
-    }
-
-    _writer.write('"$name":');
-    _incrementChildCount();
-    _stateStack.add(StateElement(State.property));
-  }
-
-  void _writePropertyEnd() {
-    _assert(_state == State.property);
-    _assert(_childCount == 1);
-    _stateStack.removeLast();
   }
 
   void writeArrayStart() {
@@ -387,6 +412,32 @@ class Writer {
     _writer.write('null');
   }
 
+  @override
+  String toString() {
+    return _writer.toString();
+  }
+
+  //----------------------------
+  // PRIVATE METHODS
+
+  void _writePropertyStart(String name) {
+    _assert(_state == State.object);
+
+    if (_childCount > 0) {
+      _writer.write(',');
+    }
+
+    _writer.write('"$name":');
+    _incrementChildCount();
+    _stateStack.add(StateElement(State.property));
+  }
+
+  void _writePropertyEnd() {
+    _assert(_state == State.property);
+    _assert(_childCount == 1);
+    _stateStack.removeLast();
+  }
+
   void _writeEscapedString(String str) {
     for (var c in str.runes) {
       if (c < 32) {
@@ -437,16 +488,6 @@ class Writer {
     }
   }
 
-  State get _state {
-    if (_stateStack.isNotEmpty) return _stateStack.last.type;
-    return State.none;
-  }
-
-  int get _childCount {
-    if (_stateStack.isNotEmpty) return _stateStack.last.childCount;
-    return 0;
-  }
-
   void _incrementChildCount() {
     _assert(_stateStack.isNotEmpty);
     var currEl = _stateStack.removeLast();
@@ -459,22 +500,9 @@ class Writer {
       throw Exception('Assert failed while writing JSON');
     }
   }
-
-  void _flush() {
-    if (_stream != null) {
-      // TODO: Implement stream writing
-    }
-  }
-
-  @override
-  String toString() {
-    return _writer.toString();
-  }
-
-  late StringBuffer _writer;
-  Stream<List<int>>? _stream;
-  final List<StateElement> _stateStack = [];
 }
+
+// ============================================================================
 
 enum State { none, object, array, property, propertyName, string }
 

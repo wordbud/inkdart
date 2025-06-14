@@ -5,7 +5,9 @@ alwaysApply: true
 ---
 This project intends to make a Dart port of the C# source code for Ink, a game scripting language. We will be taking the C# files and making one-to-one equivalents in Dart files. The final overall goal will be to create a Dart package that can be used by other Dart/Flutter projects when they want to incorporate Ink functionality into their app. We will do that by going through each existing C# file, one at a time, and producing its Dart equivalent in a new file.
 
-The existing C# code is in the `ink` folder attached to this project workspace, with its readme at [README.md](mdc:inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/ink/README.md). The new Dart files will go into the Dart project, in the folder `lib/src/` or one of its subfolders.
+The existing C# code is in the `ink` folder attached to this project workspace, with its readme at [README.md](mdc:inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/inkdart/ink/README.md). There is also an existing port of this code into Typescript that is available for your reference, with its readme at [README.md](mdc:inkdart/inkdart/inkdart/inkdart/inkjs/README.md), which you should use for additional guidance when thinking about how to port the code into Dart.
+
+The new Dart files will go into the Dart project, in the folder `lib/src/` or one of its subfolders.
 
 In porting the C# code to Dart, match the original logic as closely as possible without changing, adding, or removing any functionality. Much of the new code may not make sense initially, because it depends on other parts of the code that have not yet been ported to Dart.
 

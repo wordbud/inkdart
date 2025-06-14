@@ -5,6 +5,9 @@
 		},
 		{
 			"path": "../../ink"
+		},
+		{
+			"path": "../../inkjs"
 		}
 	],
 	"settings": {}

@@ -58,7 +58,7 @@ class BoolValue extends Value<bool> {
   @override
   bool get isTruthy => value;
 
-  BoolValue([bool boolVal = false]) : super(boolVal);
+  BoolValue([super.boolVal = false]);
 
   @override
   Value cast(ValueType newType) {
@@ -94,7 +94,7 @@ class IntValue extends Value<int> {
   @override
   bool get isTruthy => value != 0;
 
-  IntValue([int intVal = 0]) : super(intVal);
+  IntValue([super.intVal = 0]);
 
   @override
   Value cast(ValueType newType) {
@@ -124,7 +124,7 @@ class FloatValue extends Value<double> {
   @override
   bool get isTruthy => value != 0.0;
 
-  FloatValue([double val = 0.0]) : super(val);
+  FloatValue([super.val = 0.0]);
 
   @override
   Value cast(ValueType newType) {
@@ -161,7 +161,7 @@ class StringValue extends Value<String> {
   bool get isInlineWhitespace => _isInlineWhitespace;
   bool get isNonWhitespace => !isNewline && !isInlineWhitespace;
 
-  StringValue([String str = ""])
+  StringValue([super.str = ""])
     : _isNewline = str == "\n",
       _isInlineWhitespace = (() {
         // Classify whitespace status
@@ -173,8 +173,7 @@ class StringValue extends Value<String> {
           }
         }
         return boolValue;
-      }()),
-      super(str);
+      }());
 
   @override
   Value cast(ValueType newType) {
@@ -215,7 +214,7 @@ class DivertTargetValue extends Value<Path> {
     "Shouldn't be checking the truthiness of a divert target",
   );
 
-  DivertTargetValue(Path targetPath) : super(targetPath);
+  DivertTargetValue(super.targetPath);
 
   @override
   Value cast(ValueType newType) {
@@ -250,8 +249,7 @@ class VariablePointerValue extends Value<String> {
   // special global scope)
   int contextIndex;
 
-  VariablePointerValue(String variableName, [this.contextIndex = -1])
-    : super(variableName);
+  VariablePointerValue(super.variableName, [this.contextIndex = -1]);
 
   @override
   Value cast(ValueType newType) {
@@ -264,7 +262,7 @@ class VariablePointerValue extends Value<String> {
 
   @override
   String toString() {
-    return "VariablePointerValue(" + variableName + ")";
+    return "VariablePointerValue($variableName)";
   }
 }
 

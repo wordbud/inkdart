@@ -1,9 +1,9 @@
 import 'object.dart';
 
 class ControlCommand extends RuntimeObject {
-  final CommandType commandType;
+  final ControlCommandType commandType;
 
-  ControlCommand([this.commandType = CommandType.notSet]);
+  ControlCommand([this.commandType = ControlCommandType.notSet]);
 
   @override
   RuntimeObject copy() {
@@ -11,45 +11,57 @@ class ControlCommand extends RuntimeObject {
   }
 
   // Static methods for creating control commands
-  static ControlCommand evalStart() => ControlCommand(CommandType.evalStart);
-  static ControlCommand evalOutput() => ControlCommand(CommandType.evalOutput);
-  static ControlCommand evalEnd() => ControlCommand(CommandType.evalEnd);
-  static ControlCommand duplicate() => ControlCommand(CommandType.duplicate);
+  static ControlCommand evalStart() =>
+      ControlCommand(ControlCommandType.evalStart);
+  static ControlCommand evalOutput() =>
+      ControlCommand(ControlCommandType.evalOutput);
+  static ControlCommand evalEnd() => ControlCommand(ControlCommandType.evalEnd);
+  static ControlCommand duplicate() =>
+      ControlCommand(ControlCommandType.duplicate);
   static ControlCommand popEvaluatedValue() =>
-      ControlCommand(CommandType.popEvaluatedValue);
+      ControlCommand(ControlCommandType.popEvaluatedValue);
   static ControlCommand popFunction() =>
-      ControlCommand(CommandType.popFunction);
-  static ControlCommand popTunnel() => ControlCommand(CommandType.popTunnel);
+      ControlCommand(ControlCommandType.popFunction);
+  static ControlCommand popTunnel() =>
+      ControlCommand(ControlCommandType.popTunnel);
   static ControlCommand beginString() =>
-      ControlCommand(CommandType.beginString);
-  static ControlCommand endString() => ControlCommand(CommandType.endString);
-  static ControlCommand noOp() => ControlCommand(CommandType.noOp);
+      ControlCommand(ControlCommandType.beginString);
+  static ControlCommand endString() =>
+      ControlCommand(ControlCommandType.endString);
+  static ControlCommand noOp() => ControlCommand(ControlCommandType.noOp);
   static ControlCommand choiceCount() =>
-      ControlCommand(CommandType.choiceCount);
-  static ControlCommand turns() => ControlCommand(CommandType.turns);
-  static ControlCommand turnsSince() => ControlCommand(CommandType.turnsSince);
-  static ControlCommand readCount() => ControlCommand(CommandType.readCount);
-  static ControlCommand random() => ControlCommand(CommandType.random);
-  static ControlCommand seedRandom() => ControlCommand(CommandType.seedRandom);
-  static ControlCommand visitIndex() => ControlCommand(CommandType.visitIndex);
+      ControlCommand(ControlCommandType.choiceCount);
+  static ControlCommand turns() => ControlCommand(ControlCommandType.turns);
+  static ControlCommand turnsSince() =>
+      ControlCommand(ControlCommandType.turnsSince);
+  static ControlCommand readCount() =>
+      ControlCommand(ControlCommandType.readCount);
+  static ControlCommand random() => ControlCommand(ControlCommandType.random);
+  static ControlCommand seedRandom() =>
+      ControlCommand(ControlCommandType.seedRandom);
+  static ControlCommand visitIndex() =>
+      ControlCommand(ControlCommandType.visitIndex);
   static ControlCommand sequenceShuffleIndex() =>
-      ControlCommand(CommandType.sequenceShuffleIndex);
+      ControlCommand(ControlCommandType.sequenceShuffleIndex);
   static ControlCommand startThread() =>
-      ControlCommand(CommandType.startThread);
-  static ControlCommand done() => ControlCommand(CommandType.done);
-  static ControlCommand end() => ControlCommand(CommandType.end);
+      ControlCommand(ControlCommandType.startThread);
+  static ControlCommand done() => ControlCommand(ControlCommandType.done);
+  static ControlCommand end() => ControlCommand(ControlCommandType.end);
   static ControlCommand listFromInt() =>
-      ControlCommand(CommandType.listFromInt);
-  static ControlCommand listRange() => ControlCommand(CommandType.listRange);
-  static ControlCommand listRandom() => ControlCommand(CommandType.listRandom);
-  static ControlCommand beginTag() => ControlCommand(CommandType.beginTag);
-  static ControlCommand endTag() => ControlCommand(CommandType.endTag);
+      ControlCommand(ControlCommandType.listFromInt);
+  static ControlCommand listRange() =>
+      ControlCommand(ControlCommandType.listRange);
+  static ControlCommand listRandom() =>
+      ControlCommand(ControlCommandType.listRandom);
+  static ControlCommand beginTag() =>
+      ControlCommand(ControlCommandType.beginTag);
+  static ControlCommand endTag() => ControlCommand(ControlCommandType.endTag);
 
   @override
   String toString() => commandType.toString();
 }
 
-enum CommandType {
+enum ControlCommandType {
   notSet(-1),
   evalStart(0),
   evalOutput(1),
@@ -76,11 +88,8 @@ enum CommandType {
   listRange(22),
   listRandom(23),
   beginTag(24),
-  endTag(25),
-
-  // ignore: constant_identifier_names
-  TOTAL_VALUES(26);
+  endTag(25);
 
   final int value;
-  const CommandType(this.value);
+  const ControlCommandType(this.value);
 }
