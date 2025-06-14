@@ -3,15 +3,21 @@ import 'path.dart';
 import 'container.dart';
 
 class VariableReference extends RuntimeObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   // Normal named variable
   String? name;
 
   // Variable reference is actually a path for a visit (read) count
   Path? pathForCount;
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   Container? get containerForCount {
     if (pathForCount == null) return null;
-    return resolvePath(pathForCount!)?.container;
+    return resolvePath(pathForCount!).container;
   }
 
   String? get pathStringForCount {
@@ -23,11 +29,17 @@ class VariableReference extends RuntimeObject {
     if (value == null) {
       pathForCount = null;
     } else {
-      pathForCount = Path.fromString(value);
+      pathForCount = Path.fromComponentsString(value);
     }
   }
 
+  //----------------------------
+  // CONSTRUCTORS
+
   VariableReference([this.name]);
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   String toString() {

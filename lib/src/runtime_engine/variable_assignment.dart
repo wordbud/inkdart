@@ -6,10 +6,7 @@ class VariableAssignment extends RuntimeObject {
   bool isNewDeclaration;
   bool isGlobal = false;
 
-  VariableAssignment(String? variableName, bool isNewDeclaration)
-    : isNewDeclaration = isNewDeclaration {
-    this.variableName = variableName;
-  }
+  VariableAssignment(this.variableName, this.isNewDeclaration);
 
   /// Default constructor for serialization
   VariableAssignment.empty() : isNewDeclaration = false;
