@@ -8,6 +8,9 @@ import 'value.dart';
 import 'variable_assignment.dart';
 import 'simple_json.dart';
 
+typedef VariableChanged =
+    void Function(String variableName, RuntimeObject newValue);
+
 /// Encompasses all the global variables in an ink Story, and
 /// allows binding of a VariableChanged event so that that game
 /// code can be notified whenever the global variables change.
@@ -16,7 +19,7 @@ class VariablesState extends Iterable<String> {
   // INSTANCE VARIABLES
 
   /// Callback for when a variable changes
-  void Function(String variableName, RuntimeObject newValue)? onVariableChanged;
+  VariableChanged? onVariableChanged; //TODO: subscriber issues
 
   /// Current state patch
   StatePatch? patch;
