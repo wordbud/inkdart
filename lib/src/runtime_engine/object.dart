@@ -80,10 +80,6 @@ class RuntimeObject {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is RuntimeObject && other.path == path;
-
-  @override
   int get hashCode => path.hashCode;
 
   //----------------------------
@@ -209,4 +205,11 @@ class RuntimeObject {
       return globalPathStr;
     }
   }
+
+  //----------------------------
+  // OPERATORS
+
+  @override
+  bool operator ==(Object other) =>
+      other is RuntimeObject && other.path == path;
 }

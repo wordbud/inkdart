@@ -4,6 +4,7 @@ import 'story.dart';
 import 'push_pop.dart';
 import 'object.dart';
 import 'path.dart';
+import 'value.dart';
 
 class CallStackElement {
   Pointer currentPointer;
@@ -270,7 +271,7 @@ class CallStack {
     }
   }
 
-  Object? getTemporaryVariableWithName(String name, {int contextIndex = -1}) {
+  RuntimeObject? getTemporaryVariableWithName(String name, {int contextIndex = -1}) {
     // contextIndex 0 means global, so index is actually 1-based
     if (contextIndex == -1) contextIndex = currentElementIndex + 1;
 

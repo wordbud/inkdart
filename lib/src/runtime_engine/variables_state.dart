@@ -11,12 +11,49 @@ import 'simple_json.dart';
 /// Encompasses all the global variables in an ink Story, and
 /// allows binding of a VariableChanged event so that that game
 /// code can be notified whenever the global variables change.
-class VariablesState {
+class VariablesState extends Iterable<String> {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   /// Callback for when a variable changes
   void Function(String variableName, RuntimeObject newValue)? onVariableChanged;
 
   /// Current state patch
   StatePatch? patch;
+
+  CallStack? callStack;
+
+  /// When saving out JSON state, we can skip saving global values that
+  /// remain equal to the initial values that were declared in ink.
+  /// This makes the save file (potentially) much smaller assuming that
+  /// at least a portion of the globals haven't changed. However, it
+  /// can also take marginally longer to save in the case that the
+  /// majority HAVE changed, since it has to compare all globals.
+  /// It may also be useful to turn this off for testing worst case
+  /// save timing.
+  static bool dontSaveDefaultValues = true;
+
+  Map<String, RuntimeObject> _globalVariables = {};
+  Map<String, RuntimeObject>? _defaultGlobalVariables;
+  final ListDefinitionsOrigin _listDefsOrigin;
+  HashSet<String>? _changedVariablesForBatchObs;
+  bool _batchObservingVariableChanges = false;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  @override
+  Iterator<String> get iterator => _globalVariables.keys.iterator;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  VariablesState(this.callStack, this._listDefsOrigin) {
+    _globalVariables = <String, RuntimeObject>{};
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   /// Start observing variable changes in batch
   void startVariableObservation() {
@@ -41,7 +78,7 @@ class VariablesState {
     // Patch may still be active - e.g. if we were in the middle of a background save
     if (patch != null) {
       for (final variableName in patch!.changedVariables) {
-        final patchedVal = patch!.tryGetGlobal(variableName) as RuntimeObject?;
+        final patchedVal = patch!.tryGetGlobal(variableName);
         if (patchedVal != null) {
           changedVars[variableName] = patchedVal;
         }
@@ -59,71 +96,12 @@ class VariablesState {
     }
   }
 
-  /// Get or set the current callstack
-  CallStack? _callStack;
-  CallStack? get callStack => _callStack;
-  set callStack(CallStack? value) => _callStack = value;
-
-  /// Get or set the value of a named global ink variable.
-  /// The types available are the standard ink types. Certain
-  /// types will be implicitly casted when setting.
-  /// For example, doubles to floats, longs to ints, and bools
-  /// to ints.
-  dynamic operator [](String variableName) {
-    RuntimeObject? varContents;
-
-    if (patch != null) {
-      varContents = patch!.tryGetGlobal(variableName) as RuntimeObject?;
-      if (varContents != null) {
-        return (varContents as AbstractValue).valueObject;
-      }
-    }
-
-    // Search main dictionary first.
-    // If it's not found, it might be because the story content has changed,
-    // and the original default value hasn't be instantiated.
-    if (_globalVariables.containsKey(variableName) ||
-        _defaultGlobalVariables?.containsKey(variableName) == true) {
-      varContents =
-          _globalVariables[variableName] ??
-          _defaultGlobalVariables![variableName];
-      return (varContents as AbstractValue).valueObject;
-    }
-
-    return null;
-  }
-
-  void operator []=(String variableName, dynamic value) {
-    if (_defaultGlobalVariables == null ||
-        !_defaultGlobalVariables!.containsKey(variableName)) {
-      throw StoryException(
-        "Cannot assign to a variable ($variableName) that hasn't been declared in the story",
-      );
-    }
-
-    final val = Value.create(value);
-    if (val == null) {
-      if (value == null) {
-        throw Exception("Cannot pass null to VariableState");
-      } else {
-        throw Exception("Invalid value passed to VariableState: $value");
-      }
-    }
-
-    setGlobal(variableName, val);
-  }
-
-  /// Constructor
-  VariablesState(this._callStack, this._listDefsOrigin) {
-    _globalVariables = <String, RuntimeObject>{};
-  }
-
   /// Apply the current patch
   void applyPatch() {
     if (patch == null) return;
 
     for (final namedVar in patch!.globals.entries) {
-      _globalVariables[namedVar.key] = namedVar.value as RuntimeObject;
+      _globalVariables[namedVar.key] = namedVar.value;
     }
 
     if (_changedVariablesForBatchObs != null) {
@@ -142,7 +120,7 @@ class VariablesState {
     for (final varVal in _defaultGlobalVariables!.entries) {
       final loadedToken = jToken[varVal.key];
       if (loadedToken != null) {
-        final val = Value.create(loadedToken);
+        final val = AbstractValue.create(loadedToken);
         if (val != null) {
           _globalVariables[varVal.key] = val;
         }
@@ -151,16 +129,6 @@ class VariablesState {
       }
     }
   }
-
-  /// When saving out JSON state, we can skip saving global values that
-  /// remain equal to the initial values that were declared in ink.
-  /// This makes the save file (potentially) much smaller assuming that
-  /// at least a portion of the globals haven't changed. However, it
-  /// can also take marginally longer to save in the case that the
-  /// majority HAVE changed, since it has to compare all globals.
-  /// It may also be useful to turn this off for testing worst case
-  /// save timing.
-  static bool dontSaveDefaultValues = true;
 
   /// Write state to JSON
   void writeJson(SimpleJsonWriter writer) {
@@ -188,8 +156,6 @@ class VariablesState {
             w.writeDouble(value);
           } else if (value is bool) {
             w.writeBool(value);
-          } else if (value == null) {
-            w.writeNull();
           } else {
             throw Exception("Unsupported value type: ${value.runtimeType}");
           }
@@ -232,7 +198,7 @@ class VariablesState {
 
   /// Get variable with name
   RuntimeObject? getVariableWithName(String name) {
-    return getVariableWithName(name, -1);
+    return getVariableWithNameAndContextIndex(name, -1);
   }
 
   /// Try to get default variable value
@@ -248,7 +214,10 @@ class VariablesState {
   }
 
   /// Get variable with name and context index
-  RuntimeObject? getVariableWithName(String name, int contextIndex) {
+  RuntimeObject? getVariableWithNameAndContextIndex(
+    String name,
+    int contextIndex,
+  ) {
     final varValue = getRawVariableWithName(name, contextIndex);
     if (varValue == null) return null;
 
@@ -267,7 +236,7 @@ class VariablesState {
     // 0 context = global
     if (contextIndex == 0 || contextIndex == -1) {
       if (patch != null) {
-        varValue = patch!.tryGetGlobal(name) as RuntimeObject?;
+        varValue = patch!.tryGetGlobal(name);
         if (varValue != null) return varValue;
       }
 
@@ -290,12 +259,18 @@ class VariablesState {
     }
 
     // Temporary
-    return _callStack?.getTemporaryVariableWithName(name, contextIndex);
+    return callStack?.getTemporaryVariableWithName(
+      name,
+      contextIndex: contextIndex,
+    );
   }
 
   /// Get value at variable pointer
   RuntimeObject? valueAtVariablePointer(VariablePointerValue pointer) {
-    return getVariableWithName(pointer.variableName, pointer.contextIndex);
+    return getVariableWithNameAndContextIndex(
+      pointer.variableName,
+      pointer.contextIndex,
+    );
   }
 
   /// Assign value to variable
@@ -306,11 +281,11 @@ class VariablesState {
     var contextIndex = -1;
 
     // Are we assigning to a global variable?
-    var setGlobal = false;
+    var shouldSetGlobal = false;
     if (varAss.isNewDeclaration) {
-      setGlobal = varAss.isGlobal;
+      shouldSetGlobal = varAss.isGlobal;
     } else {
-      setGlobal = globalVariableExistsWithName(name);
+      shouldSetGlobal = globalVariableExistsWithName(name);
     }
 
     // Constructing new variable pointer reference
@@ -325,23 +300,24 @@ class VariablesState {
       VariablePointerValue? existingPointer;
       do {
         existingPointer =
-            getRawVariableWithName(name, contextIndex) as VariablePointerValue?;
+            getRawVariableWithName(name!, contextIndex)
+                as VariablePointerValue?;
         if (existingPointer != null) {
           name = existingPointer.variableName;
           contextIndex = existingPointer.contextIndex;
-          setGlobal = (contextIndex == 0);
+          shouldSetGlobal = (contextIndex == 0);
         }
       } while (existingPointer != null);
     }
 
-    if (setGlobal) {
+    if (shouldSetGlobal) {
       setGlobal(name, value);
     } else {
-      _callStack?.setTemporaryVariable(
+      callStack?.setTemporaryVariable(
         name,
         value,
-        varAss.isNewDeclaration,
-        contextIndex,
+        declareNew: varAss.isNewDeclaration,
+        contextIndex: contextIndex,
       );
     }
   }
@@ -354,11 +330,11 @@ class VariablesState {
   /// Set global variable
   void setGlobal(String variableName, RuntimeObject value) {
     RuntimeObject? oldValue;
-    if (patch == null || !patch!.tryGetGlobal(variableName, out: oldValue)) {
+    if (patch == null || patch!.tryGetGlobal(variableName) == null) {
       oldValue = _globalVariables[variableName];
     }
 
-    ListValue.retainListOriginsForAssignment(oldValue, value);
+    ListValue.retainListOriginsForAssignment(oldValue!, value);
 
     if (patch != null) {
       patch!.setGlobal(variableName, value);
@@ -366,7 +342,7 @@ class VariablesState {
       _globalVariables[variableName] = value;
     }
 
-    if (onVariableChanged != null && !value.equals(oldValue)) {
+    if (onVariableChanged != null && value != oldValue) {
       if (_batchObservingVariableChanges) {
         if (patch != null) {
           patch!.addChangedVariable(variableName);
@@ -408,12 +384,58 @@ class VariablesState {
   /// Get context index of variable named
   int getContextIndexOfVariableNamed(String varName) {
     if (globalVariableExistsWithName(varName)) return 0;
-    return _callStack?.currentElementIndex ?? 0;
+    return callStack?.currentElementIndex ?? 0;
   }
 
-  Map<String, RuntimeObject> _globalVariables = {};
-  Map<String, RuntimeObject>? _defaultGlobalVariables;
-  final ListDefinitionsOrigin _listDefsOrigin;
-  HashSet<String>? _changedVariablesForBatchObs;
-  bool _batchObservingVariableChanges = false;
+  //----------------------------
+  // OPERATORS
+
+  /// Get or set the value of a named global ink variable.
+  /// The types available are the standard ink types. Certain
+  /// types will be implicitly casted when setting.
+  /// For example, doubles to floats, longs to ints, and bools
+  /// to ints.
+  dynamic operator [](String variableName) {
+    RuntimeObject? varContents;
+
+    if (patch != null) {
+      varContents = patch!.tryGetGlobal(variableName);
+      if (varContents != null) {
+        return (varContents as AbstractValue).valueObject;
+      }
+    }
+
+    // Search main dictionary first.
+    // If it's not found, it might be because the story content has changed,
+    // and the original default value hasn't be instantiated.
+    if (_globalVariables.containsKey(variableName) ||
+        _defaultGlobalVariables?.containsKey(variableName) == true) {
+      varContents =
+          _globalVariables[variableName] ??
+          _defaultGlobalVariables![variableName];
+      return (varContents as AbstractValue).valueObject;
+    }
+
+    return null;
+  }
+
+  void operator []=(String variableName, dynamic value) {
+    if (_defaultGlobalVariables == null ||
+        !_defaultGlobalVariables!.containsKey(variableName)) {
+      throw StoryException(
+        "Cannot assign to a variable ($variableName) that hasn't been declared in the story",
+      );
+    }
+
+    final val = AbstractValue.create(value);
+    if (val == null) {
+      if (value == null) {
+        throw Exception("Cannot pass null to VariableState");
+      } else {
+        throw Exception("Invalid value passed to VariableState: $value");
+      }
+    }
+
+    setGlobal(variableName, val);
+  }
 }
