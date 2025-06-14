@@ -1,35 +1,34 @@
 import 'container.dart';
+import 'object.dart';
 
+//TODO: revist this!
+/// A patch to the story state that can be applied to a StoryState.
 class StatePatch {
-  late Map<String, Object> _globals;
-  late Set<String> _changedVariables;
-  late Map<Container, int> _visitCounts;
-  late Map<Container, int> _turnIndices;
-
-  Map<String, Object> get globals => _globals;
+  Map<String, RuntimeObject> get globals => _globals;
   Set<String> get changedVariables => _changedVariables;
   Map<Container, int> get visitCounts => _visitCounts;
   Map<Container, int> get turnIndices => _turnIndices;
 
   StatePatch([StatePatch? toCopy]) {
     if (toCopy != null) {
-      _globals = Map<String, Object>.from(toCopy._globals);
+      _globals = Map<String, RuntimeObject>.from(toCopy._globals);
       _changedVariables = Set<String>.from(toCopy._changedVariables);
       _visitCounts = Map<Container, int>.from(toCopy._visitCounts);
       _turnIndices = Map<Container, int>.from(toCopy._turnIndices);
-    } else {
-      _globals = {};
-      _changedVariables = {};
-      _visitCounts = {};
-      _turnIndices = {};
     }
   }
 
-  Object? tryGetGlobal(String name) {
-    return _globals[name];
+  ({RuntimeObject? result, bool exists}) tryGetGlobal(
+    String name, [
+    RuntimeObject? value,
+  ]) {
+    if (_globals.containsKey(name)) {
+      return (result: _globals[name], exists: true);
+    }
+    return (result: value, exists: false);
   }
 
-  void setGlobal(String name, Object value) {
+  void setGlobal(String name, RuntimeObject value) {
     _globals[name] = value;
   }
 
@@ -37,8 +36,14 @@ class StatePatch {
     _changedVariables.add(name);
   }
 
-  int? tryGetVisitCount(Container container) {
-    return _visitCounts[container];
+  ({int? result, bool exists}) tryGetVisitCount(
+    Container container, [
+    int? count,
+  ]) {
+    if (_visitCounts.containsKey(container)) {
+      return (result: _visitCounts[container], exists: true);
+    }
+    return (result: count, exists: false);
   }
 
   void setVisitCount(Container container, int count) {
@@ -49,7 +54,18 @@ class StatePatch {
     _turnIndices[container] = index;
   }
 
-  int? tryGetTurnIndex(Container container) {
-    return _turnIndices[container];
+  ({int? result, bool exists}) tryGetTurnIndex(
+    Container container, [
+    int? index,
+  ]) {
+    if (_turnIndices.containsKey(container)) {
+      return (result: _turnIndices[container], exists: true);
+    }
+    return (result: index, exists: false);
   }
+
+  Map<String, RuntimeObject> _globals = {};
+  Set<String> _changedVariables = {};
+  Map<Container, int> _visitCounts = {};
+  Map<Container, int> _turnIndices = {};
 }
