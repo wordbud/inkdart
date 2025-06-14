@@ -5,8 +5,15 @@ import 'path.dart';
 import 'story_exception.dart';
 import 'ink_list.dart';
 import 'list_definition.dart';
+import 'void.dart';
+
+typedef BinaryOp<T> = Object Function(T left, T right);
+typedef UnaryOp<T> = Object Function(T val);
 
 class NativeFunctionCall extends RuntimeObject {
+  //----------------------------
+  // CONSTANTS
+
   static const String add = '+';
   static const String subtract = '-';
   static const String divide = '/';
@@ -45,17 +52,25 @@ class NativeFunctionCall extends RuntimeObject {
   static const String valueOfList = 'LIST_VALUE';
   static const String invert = 'LIST_INVERT';
 
-  static NativeFunctionCall callWithName(String functionName) {
-    return NativeFunctionCall(functionName);
-  }
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  static bool callExistsWithName(String functionName) {
-    _generateNativeFunctionsIfNecessary();
-    return _nativeFunctions!.containsKey(functionName);
-  }
+  String _name = '';
+  int _numberOfParameters = 0;
 
-  String _name;
+  NativeFunctionCall? _prototype;
+  bool _isPrototype = false;
+
+  // Operations for each data type, for a single operation (e.g. "+")
+  Map<ValueType, Object>? _operationFuncs;
+
+  static Map<String, NativeFunctionCall>? _nativeFunctions;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   String get name => _name;
+
   set name(String value) {
     _name = value;
     if (!_isPrototype) {
@@ -63,7 +78,6 @@ class NativeFunctionCall extends RuntimeObject {
     }
   }
 
-  int _numberOfParameters;
   int get numberOfParameters {
     if (_prototype != null) {
       return _prototype!.numberOfParameters;
@@ -76,208 +90,11 @@ class NativeFunctionCall extends RuntimeObject {
     _numberOfParameters = value;
   }
 
-  Object call(List<Object> parameters) {
-    if (_prototype != null) {
-      return _prototype!.call(parameters);
-    }
+  //----------------------------
+  // CONSTRUCTORS
 
-    if (numberOfParameters != parameters.length) {
-      throw Exception('Unexpected number of parameters');
-    }
-
-    bool hasList = false;
-    for (var p in parameters) {
-      if (p is Void) {
-        throw StoryException(
-          'Attempting to perform $name on a void value. Did you forget to \'return\' a value from a function you called here?',
-        );
-      }
-      if (p is ListValue) {
-        hasList = true;
-      }
-    }
-
-    // Binary operations on lists are treated outside of the standard coercion rules
-    if (parameters.length == 2 && hasList) {
-      return _callBinaryListOperation(parameters);
-    }
-
-    var coercedParams = _coerceValuesToSingleType(parameters);
-    ValueType coercedType = coercedParams[0].valueType;
-
-    if (coercedType == ValueType.int_) {
-      return _call<int>(coercedParams);
-    } else if (coercedType == ValueType.float) {
-      return _call<double>(coercedParams);
-    } else if (coercedType == ValueType.string) {
-      return _call<String>(coercedParams);
-    } else if (coercedType == ValueType.divertTarget) {
-      return _call<Path>(coercedParams);
-    } else if (coercedType == ValueType.list) {
-      return _call<InkList>(coercedParams);
-    }
-
-    return null;
-  }
-
-  Value _call<T>(List<Value> parametersOfSingleType) {
-    Value param1 = parametersOfSingleType[0];
-    ValueType valType = param1.valueType;
-
-    var val1 = param1 as Value<T>;
-
-    int paramCount = parametersOfSingleType.length;
-
-    if (paramCount == 2 || paramCount == 1) {
-      var opForTypeObj = _operationFuncs![valType];
-      if (opForTypeObj == null) {
-        throw StoryException('Cannot perform operation \'$name\' on $valType');
-      }
-
-      // Binary
-      if (paramCount == 2) {
-        Value param2 = parametersOfSingleType[1];
-        var val2 = param2 as Value<T>;
-        var opForType = opForTypeObj as BinaryOp<T>;
-        var resultVal = opForType(val1.value, val2.value);
-        return Value.create(resultVal);
-      }
-      // Unary
-      else {
-        var opForType = opForTypeObj as UnaryOp<T>;
-        var resultVal = opForType(val1.value);
-        return Value.create(resultVal);
-      }
-    } else {
-      throw Exception(
-        'Unexpected number of parameters to NativeFunctionCall: ${parametersOfSingleType.length}',
-      );
-    }
-  }
-
-  Value _callBinaryListOperation(List<Object> parameters) {
-    // List-Int addition/subtraction returns a List (e.g. "alpha" + 1 = "beta")
-    if ((name == add || name == subtract) &&
-        parameters[0] is ListValue &&
-        parameters[1] is IntValue) {
-      return _callListIncrementOperation(parameters);
-    }
-
-    var v1 = parameters[0] as Value;
-    var v2 = parameters[1] as Value;
-
-    // And/or with any other type requires coercion to bool (int)
-    if ((name == and || name == or) &&
-        (v1.valueType != ValueType.list || v2.valueType != ValueType.list)) {
-      var op = _operationFuncs![ValueType.int_] as BinaryOp<int>;
-      var result = op(v1.isTruthy ? 1 : 0, v2.isTruthy ? 1 : 0) as bool;
-      return BoolValue(result);
-    }
-
-    // Normal (list • list) operation
-    if (v1.valueType == ValueType.list && v2.valueType == ValueType.list) {
-      return _call<InkList>([v1, v2]);
-    }
-
-    throw StoryException(
-      'Can not call use \'$name\' operation on ${v1.valueType} and ${v2.valueType}',
-    );
-  }
-
-  Value _callListIncrementOperation(List<Object> listIntParams) {
-    var listVal = listIntParams[0] as ListValue;
-    var intVal = listIntParams[1] as IntValue;
-
-    var resultRawList = InkList();
-
-    for (var entry in listVal.value._items.entries) {
-      var listItem = entry.key;
-      var listItemValue = entry.value;
-
-      // Find + or - operation
-      var intOp = _operationFuncs![ValueType.int_] as BinaryOp<int>;
-
-      // Return value unknown until it's evaluated
-      int targetInt = intOp(listItemValue, intVal.value) as int;
-
-      // Find this item's origin (linear search should be ok, should be short haha)
-      ListDefinition? itemOrigin;
-      for (var origin in listVal.value.origins) {
-        if (origin.name == listItem.originName) {
-          itemOrigin = origin;
-          break;
-        }
-      }
-      if (itemOrigin != null) {
-        var incrementedItem = itemOrigin.tryGetItemWithValue(targetInt);
-        if (incrementedItem != null) {
-          resultRawList.add(incrementedItem, targetInt);
-        }
-      }
-    }
-
-    return ListValue(resultRawList);
-  }
-
-  List<Value> _coerceValuesToSingleType(List<Object> parametersIn) {
-    ValueType valType = ValueType.int_;
-
-    ListValue? specialCaseList;
-
-    // Find out what the output type is
-    // "higher level" types infect both so that binary operations
-    // use the same type on both sides. e.g. binary operation of
-    // int and float causes the int to be casted to a float.
-    for (var obj in parametersIn) {
-      var val = obj as Value;
-      if (val.valueType.index > valType.index) {
-        valType = val.valueType;
-      }
-
-      if (val.valueType == ValueType.list) {
-        specialCaseList = val as ListValue;
-      }
-    }
-
-    // Coerce to this chosen type
-    var parametersOut = <Value>[];
-
-    // Special case: Coercing to Ints to Lists
-    // We have to do it early when we have both parameters
-    // to hand - so that we can make use of the List's origin
-    if (valType == ValueType.list) {
-      for (Value val in parametersIn) {
-        if (val.valueType == ValueType.list) {
-          parametersOut.add(val);
-        } else if (val.valueType == ValueType.int_) {
-          int intVal = val.valueObject as int;
-          var list = specialCaseList!.value.originOfMaxItem;
-
-          var item = list.tryGetItemWithValue(intVal);
-          if (item != null) {
-            var castedValue = ListValue(item, intVal);
-            parametersOut.add(castedValue);
-          } else {
-            throw StoryException(
-              'Could not find List item with the value $intVal in ${list.name}',
-            );
-          }
-        } else {
-          throw StoryException(
-            'Cannot mix Lists and ${val.valueType} values in this operation',
-          );
-        }
-      }
-    }
-    // Normal Coercing (with standard casting)
-    else {
-      for (Value val in parametersIn) {
-        var castedValue = val.cast(valType);
-        parametersOut.add(castedValue);
-      }
-    }
-
-    return parametersOut;
+  static NativeFunctionCall callWithName(String functionName) {
+    return NativeFunctionCall(functionName);
   }
 
   NativeFunctionCall(this._name) {
@@ -292,6 +109,68 @@ class NativeFunctionCall extends RuntimeObject {
   // Only called internally to generate prototypes
   NativeFunctionCall._prototype(this._name, this._numberOfParameters) {
     _isPrototype = true;
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
+
+  RuntimeObject? call(List<RuntimeObject> parameters) {
+    if (_prototype != null) {
+      return _prototype!.call(parameters);
+    }
+
+    if (numberOfParameters != parameters.length) {
+      throw Exception('Unexpected number of parameters');
+    }
+
+    bool hasList = false;
+    for (var p in parameters) {
+      if (p is RuntimeVoid) {
+        throw StoryException(
+          'Attempting to perform $name on a void value. Did you forget to '
+          '\'return\' a value from a function you called here?',
+        );
+      }
+      if (p is ListValue) {
+        hasList = true;
+      }
+    }
+
+    // Binary operations on lists are treated outside of the standard
+    // coercion rules
+    if (parameters.length == 2 && hasList) {
+      return _callBinaryListOperation(parameters);
+    }
+
+    var coercedParams = _coerceValuesToSingleType(parameters);
+    ValueType coercedType = coercedParams[0].valueType;
+
+    if (coercedType == ValueType.intType) {
+      return _call<int>(coercedParams as List<Value<int>>);
+    } else if (coercedType == ValueType.floatType) {
+      return _call<double>(coercedParams as List<Value<double>>);
+    } else if (coercedType == ValueType.stringType) {
+      return _call<String>(coercedParams as List<Value<String>>);
+    } else if (coercedType == ValueType.divertTarget) {
+      return _call<Path>(coercedParams as List<Value<Path>>);
+    } else if (coercedType == ValueType.listType) {
+      return _call<InkList>(coercedParams as List<Value<InkList>>);
+    }
+
+    return null;
+  }
+
+  @override
+  String toString() {
+    return "Native '$name'";
+  }
+
+  //----------------------------
+  // STATIC METHODS
+
+  static bool callExistsWithName(String functionName) {
+    _generateNativeFunctionsIfNecessary();
+    return _nativeFunctions!.containsKey(functionName);
   }
 
   // For defining operations that do nothing to the specific type
@@ -378,8 +257,8 @@ class NativeFunctionCall extends RuntimeObject {
       // List operations
       _addListBinaryOp(add, (x, y) => x.union(y));
       _addListBinaryOp(subtract, (x, y) => x.without(y));
-      _addListBinaryOp(has, (x, y) => x.contains(y));
-      _addListBinaryOp(hasnt, (x, y) => !x.contains(y));
+      _addListBinaryOp(has, (x, y) => x.containsAllItems(y));
+      _addListBinaryOp(hasnt, (x, y) => !x.containsAllItems(y));
       _addListBinaryOp(intersect, (x, y) => x.intersect(y));
 
       _addListBinaryOp(equal, (x, y) => x == y);
@@ -389,13 +268,14 @@ class NativeFunctionCall extends RuntimeObject {
       _addListBinaryOp(lessThanOrEquals, (x, y) => x.lessThanOrEquals(y));
       _addListBinaryOp(notEquals, (x, y) => x != y);
 
-      _addListBinaryOp(and, (x, y) => x.length > 0 && y.length > 0);
-      _addListBinaryOp(or, (x, y) => x.length > 0 || y.length > 0);
+      _addListBinaryOp(and, (x, y) => x.isNotEmpty && y.isNotEmpty);
+      _addListBinaryOp(or, (x, y) => x.isNotEmpty || y.isNotEmpty);
 
-      _addListUnaryOp(not, (x) => x.length == 0 ? 1 : 0);
+      _addListUnaryOp(not, (x) => x.isEmpty ? 1 : 0);
 
       // Placeholders to ensure that these special case functions can exist,
-      // since these function is never actually run, and is special cased in Call
+      // since these function is never actually run, and is special cased
+      // in Call
       _addListUnaryOp(invert, (x) => x.inverse);
       _addListUnaryOp(all, (x) => x.all);
       _addListUnaryOp(listMin, (x) => x.minAsList());
@@ -404,8 +284,8 @@ class NativeFunctionCall extends RuntimeObject {
       _addListUnaryOp(valueOfList, (x) => x.maxItem.value);
 
       // Special case: The only operations you can do on divert target values
-      BinaryOp<Path> divertTargetsEqual = (Path d1, Path d2) => d1 == d2;
-      BinaryOp<Path> divertTargetsNotEqual = (Path d1, Path d2) => d1 != d2;
+      divertTargetsEqual(Path d1, Path d2) => d1 == d2;
+      divertTargetsNotEqual(Path d1, Path d2) => d1 != d2;
       _addOpToNativeFunc(equal, 2, ValueType.divertTarget, divertTargetsEqual);
       _addOpToNativeFunc(
         notEquals,
@@ -414,14 +294,6 @@ class NativeFunctionCall extends RuntimeObject {
         divertTargetsNotEqual,
       );
     }
-  }
-
-  void _addOpFuncForType(ValueType valType, Object op) {
-    if (_operationFuncs == null) {
-      _operationFuncs = <ValueType, Object>{};
-    }
-
-    _operationFuncs![valType] = op;
   }
 
   static void _addOpToNativeFunc(
@@ -440,46 +312,206 @@ class NativeFunctionCall extends RuntimeObject {
   }
 
   static void _addIntBinaryOp(String name, BinaryOp<int> op) {
-    _addOpToNativeFunc(name, 2, ValueType.int_, op);
+    _addOpToNativeFunc(name, 2, ValueType.intType, op);
   }
 
   static void _addIntUnaryOp(String name, UnaryOp<int> op) {
-    _addOpToNativeFunc(name, 1, ValueType.int_, op);
+    _addOpToNativeFunc(name, 1, ValueType.intType, op);
   }
 
   static void _addFloatBinaryOp(String name, BinaryOp<double> op) {
-    _addOpToNativeFunc(name, 2, ValueType.float, op);
+    _addOpToNativeFunc(name, 2, ValueType.floatType, op);
   }
 
   static void _addStringBinaryOp(String name, BinaryOp<String> op) {
-    _addOpToNativeFunc(name, 2, ValueType.string, op);
+    _addOpToNativeFunc(name, 2, ValueType.stringType, op);
   }
 
   static void _addListBinaryOp(String name, BinaryOp<InkList> op) {
-    _addOpToNativeFunc(name, 2, ValueType.list, op);
+    _addOpToNativeFunc(name, 2, ValueType.listType, op);
   }
 
   static void _addListUnaryOp(String name, UnaryOp<InkList> op) {
-    _addOpToNativeFunc(name, 1, ValueType.list, op);
+    _addOpToNativeFunc(name, 1, ValueType.listType, op);
   }
 
   static void _addFloatUnaryOp(String name, UnaryOp<double> op) {
-    _addOpToNativeFunc(name, 1, ValueType.float, op);
+    _addOpToNativeFunc(name, 1, ValueType.floatType, op);
   }
 
-  @override
-  String toString() {
-    return "Native '$name'";
+  //----------------------------
+  // PRIVATE METHODS
+
+  Value? _call<T extends Object>(List<Value<T>> parametersOfSingleType) {
+    Value<T> param1 = parametersOfSingleType[0];
+    ValueType valType = param1.valueType;
+
+    var val1 = param1;
+
+    int paramCount = parametersOfSingleType.length;
+
+    if (paramCount == 2 || paramCount == 1) {
+      var opForTypeObj = _operationFuncs![valType];
+      if (opForTypeObj == null) {
+        throw StoryException('Cannot perform operation \'$name\' on $valType');
+      }
+
+      // Binary
+      if (paramCount == 2) {
+        Value<T> param2 = parametersOfSingleType[1];
+        var val2 = param2;
+        var opForType = opForTypeObj as BinaryOp<T>;
+        var resultVal = opForType(val1.value, val2.value);
+        return AbstractValue.create(resultVal);
+      }
+      // Unary
+      else {
+        var opForType = opForTypeObj as UnaryOp<T>;
+        var resultVal = opForType(val1.value);
+        return AbstractValue.create(resultVal);
+      }
+    } else {
+      throw Exception(
+        'Unexpected number of parameters to NativeFunctionCall: '
+        '${parametersOfSingleType.length}',
+      );
+    }
   }
 
-  NativeFunctionCall? _prototype;
-  bool _isPrototype = false;
+  Value _callBinaryListOperation(List<RuntimeObject> parameters) {
+    // List-Int addition/subtraction returns a List (e.g. "alpha" + 1 = "beta")
+    if ((name == add || name == subtract) &&
+        parameters[0] is ListValue &&
+        parameters[1] is IntValue) {
+      return _callListIncrementOperation(parameters);
+    }
 
-  // Operations for each data type, for a single operation (e.g. "+")
-  Map<ValueType, Object>? _operationFuncs;
+    var v1 = parameters[0] as Value;
+    var v2 = parameters[1] as Value;
 
-  static Map<String, NativeFunctionCall>? _nativeFunctions;
+    // And/or with any other type requires coercion to bool (int)
+    if ((name == and || name == or) &&
+        (v1.valueType != ValueType.listType ||
+            v2.valueType != ValueType.listType)) {
+      var op = _operationFuncs![ValueType.intType] as BinaryOp<int>;
+      var result = op(v1.isTruthy ? 1 : 0, v2.isTruthy ? 1 : 0) as bool;
+      return BoolValue(result);
+    }
+
+    // Normal (list • list) operation
+    if (v1.valueType == ValueType.listType &&
+        v2.valueType == ValueType.listType) {
+      return _call<InkList>([v1 as Value<InkList>, v2 as Value<InkList>])!;
+    }
+
+    throw StoryException(
+      'Can not call use \'$name\' operation on ${v1.valueType} and '
+      '${v2.valueType}',
+    );
+  }
+
+  Value _callListIncrementOperation(List<RuntimeObject> listIntParams) {
+    var listVal = listIntParams[0] as ListValue;
+    var intVal = listIntParams[1] as IntValue;
+
+    var resultRawList = InkList();
+
+    for (var entry in listVal.value.entries) {
+      var listItem = entry.key;
+      var listItemValue = entry.value;
+
+      // Find + or - operation
+      var intOp = _operationFuncs![ValueType.intType] as BinaryOp<int>;
+
+      // Return value unknown until it's evaluated
+      int targetInt = intOp(listItemValue, intVal.value) as int;
+
+      // Find this item's origin
+      // (linear search should be ok, should be short haha)
+      ListDefinition? itemOrigin;
+      for (var origin in listVal.value.origins!) {
+        if (origin.name == listItem.originName) {
+          itemOrigin = origin;
+          break;
+        }
+      }
+      if (itemOrigin != null) {
+        var incrementedItem = itemOrigin.tryGetItemWithValue(targetInt);
+        if (incrementedItem != null) {
+          resultRawList[incrementedItem] = targetInt;
+        }
+      }
+    }
+
+    return ListValue.fromInkList(resultRawList);
+  }
+
+  List<Value> _coerceValuesToSingleType(List<RuntimeObject> parametersIn) {
+    ValueType valType = ValueType.intType;
+
+    ListValue? specialCaseList;
+
+    // Find out what the output type is
+    // "higher level" types infect both so that binary operations
+    // use the same type on both sides. e.g. binary operation of
+    // int and float causes the int to be casted to a float.
+    for (var obj in parametersIn) {
+      var val = obj as Value;
+      if (val.valueType.index > valType.index) {
+        valType = val.valueType;
+      }
+
+      if (val.valueType == ValueType.listType) {
+        specialCaseList = val as ListValue;
+      }
+    }
+
+    // Coerce to this chosen type
+    var parametersOut = <Value>[];
+
+    // Special case: Coercing to Ints to Lists
+    // We have to do it early when we have both parameters
+    // to hand - so that we can make use of the List's origin
+    if (valType == ValueType.listType) {
+      for (var obj in parametersIn) {
+        var val = obj as Value;
+        if (val.valueType == ValueType.listType) {
+          parametersOut.add(val);
+        } else if (val.valueType == ValueType.intType) {
+          int intVal = val.valueObject as int;
+          var list = specialCaseList!.value.originOfMaxItem;
+
+          var item = list?.tryGetItemWithValue(intVal);
+          if (item != null) {
+            var castedValue = ListValue.fromInkListItem(item, intVal);
+            parametersOut.add(castedValue);
+          } else {
+            throw StoryException(
+              'Could not find List item with the value $intVal in ${list?.name}',
+            );
+          }
+        } else {
+          throw StoryException(
+            'Cannot mix Lists and ${val.valueType} values in this operation',
+          );
+        }
+      }
+    }
+    // Normal Coercing (with standard casting)
+    else {
+      for (var obj in parametersIn) {
+        var val = obj as Value;
+        var castedValue = val.cast(valType) as Value<Object>;
+        parametersOut.add(castedValue);
+      }
+    }
+
+    return parametersOut;
+  }
+
+  void _addOpFuncForType(ValueType valType, Object op) {
+    _operationFuncs ??= <ValueType, Object>{};
+
+    _operationFuncs![valType] = op;
+  }
 }
-
-typedef BinaryOp<T> = Object Function(T left, T right);
-typedef UnaryOp<T> = Object Function(T val);

@@ -1,5 +1,5 @@
 import 'object.dart';
 
-class Void extends RuntimeObject {
-  Void();
+class RuntimeVoid extends RuntimeObject {
+  RuntimeVoid();
 }

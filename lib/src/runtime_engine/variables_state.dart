@@ -75,7 +75,7 @@ class VariablesState {
     if (patch != null) {
       varContents = patch!.tryGetGlobal(variableName) as RuntimeObject?;
       if (varContents != null) {
-        return (varContents as Value).valueObject;
+        return (varContents as AbstractValue).valueObject;
       }
     }
 
@@ -87,7 +87,7 @@ class VariablesState {
       varContents =
           _globalVariables[variableName] ??
           _defaultGlobalVariables![variableName];
-      return (varContents as Value).valueObject;
+      return (varContents as AbstractValue).valueObject;
     }
 
     return null;

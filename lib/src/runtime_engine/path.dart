@@ -108,7 +108,7 @@ class Path extends Equatable {
     bool isRelative,
   ) {
     var generatedComponentsString = components.join('.');
-    if (isRelative) generatedComponentsString = "." + generatedComponentsString;
+    if (isRelative) generatedComponentsString = ".$generatedComponentsString";
     return generatedComponentsString;
   }
 

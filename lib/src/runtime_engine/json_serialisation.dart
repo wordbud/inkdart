@@ -243,7 +243,7 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is Void) {
+    if (obj is RuntimeVoid) {
       writer.writeString("void", escape: false);
       return;
     }
@@ -367,7 +367,7 @@ class RuntimeJson {
 
       // Void
       if (str == "void") {
-        return Void();
+        return RuntimeVoid();
       }
     }
 
