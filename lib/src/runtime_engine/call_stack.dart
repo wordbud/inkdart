@@ -16,12 +16,21 @@ class CallStackElement {
   int evaluationStackHeightWhenPushed = 0;
   int functionStartInOuputStream = 0;
 
-  CallStackElement(this.type, this.currentPointer, {this.inExpressionEvaluation = false})
-      : temporaryVariables = HashMap<String, RuntimeObject>();
+  CallStackElement(
+    this.type,
+    this.currentPointer, {
+    this.inExpressionEvaluation = false,
+  }) : temporaryVariables = HashMap<String, RuntimeObject>();
 
   CallStackElement copy() {
-    var copy = CallStackElement(type, currentPointer, inExpressionEvaluation: inExpressionEvaluation);
-    copy.temporaryVariables = HashMap<String, RuntimeObject>.from(temporaryVariables);
+    var copy = CallStackElement(
+      type,
+      currentPointer,
+      inExpressionEvaluation: inExpressionEvaluation,
+    );
+    copy.temporaryVariables = HashMap<String, RuntimeObject>.from(
+      temporaryVariables,
+    );
     copy.evaluationStackHeightWhenPushed = evaluationStackHeightWhenPushed;
     copy.functionStartInOuputStream = functionStartInOuputStream;
     return copy;
@@ -34,17 +43,19 @@ class CallStackThread {
   //----------------------------
   // INSTANCE VARIABLES
 
-  List<CallStackElement> callstack;
+  List<CallStackElement> callstack = [];
   int threadIndex = 0;
   Pointer previousPointer = Pointer.nullPointer;
 
   //----------------------------
   // CONSTRUCTORS
 
-  CallStackThread() :
-    callstack = <CallStackElement>[];
+  CallStackThread();
 
-  CallStackThread.fromJson(Map<String, dynamic> jThreadObj, Story storyContext) : this() {
+  CallStackThread.fromJson(
+    Map<String, dynamic> jThreadObj,
+    Story storyContext,
+  ) {
     threadIndex = jThreadObj["threadIndex"] as int;
 
     List<dynamic> jThreadCallstack = jThreadObj["callstack"] as List<dynamic>;
@@ -59,27 +70,41 @@ class CallStackThread {
       if (jElementObj.containsKey("cPath")) {
         currentContainerPathStr = jElementObj["cPath"].toString();
 
-        var threadPointerResult = storyContext.contentAtPath(Path.fromComponentsString(currentContainerPathStr));
+        var threadPointerResult = storyContext.contentAtPath(
+          Path.fromComponentsString(currentContainerPathStr),
+        );
         pointer.container = threadPointerResult.container;
         pointer.index = jElementObj["idx"] as int;
 
         if (threadPointerResult.obj == null) {
-          throw Exception("When loading state, internal story location couldn't be found: $currentContainerPathStr. Has the story changed since this save data was created?");
+          throw Exception(
+            "When loading state, internal story location couldn't be found: $currentContainerPathStr. Has the story changed since this save data was created?",
+          );
         } else if (threadPointerResult.approximate) {
           if (pointer.container != null) {
-            storyContext.warning("When loading state, exact internal story location couldn't be found: '$currentContainerPathStr', so it was approximated to '${pointer.container.path}' to recover. Has the story changed since this save data was created?");
+            storyContext.warning(
+              "When loading state, exact internal story location couldn't be found: '$currentContainerPathStr', so it was approximated to '${pointer.container?.path}' to recover. Has the story changed since this save data was created?",
+            );
           } else {
-            storyContext.warning("When loading state, exact internal story location couldn't be found: '$currentContainerPathStr' and it may not be recoverable. Has the story changed since this save data was created?");
+            storyContext.warning(
+              "When loading state, exact internal story location couldn't be found: '$currentContainerPathStr' and it may not be recoverable. Has the story changed since this save data was created?",
+            );
           }
         }
       }
 
       bool inExpressionEvaluation = jElementObj["exp"] as bool;
 
-      var el = CallStackElement(pushPopType, pointer, inExpressionEvaluation: inExpressionEvaluation);
+      var el = CallStackElement(
+        pushPopType,
+        pointer,
+        inExpressionEvaluation: inExpressionEvaluation,
+      );
 
       if (jElementObj.containsKey("temp")) {
-        el.temporaryVariables = RuntimeJson.jObjectToDictionaryRuntimeObjs(jElementObj["temp"] as Map<String, dynamic>);
+        el.temporaryVariables = RuntimeJson.jObjectToDictionaryRuntimeObjs(
+          jElementObj["temp"] as Map<String, dynamic>,
+        );
       } else {
         el.temporaryVariables.clear();
       }
@@ -88,7 +113,9 @@ class CallStackThread {
     }
 
     if (jThreadObj.containsKey("previousContentObject")) {
-      var prevPath = Path.fromComponentsString(jThreadObj["previousContentObject"] as String);
+      var prevPath = Path.fromComponentsString(
+        jThreadObj["previousContentObject"] as String,
+      );
       previousPointer = storyContext.pointerAtPath(prevPath);
     }
   }
@@ -115,11 +142,18 @@ class CallStackThread {
     for (var el in callstack) {
       writer.writeObjectStart();
       if (!el.currentPointer.isNull) {
-        writer.writeProperty("cPath", (w) => w.writeString(el.currentPointer.container!.path.componentsString));
+        writer.writeProperty(
+          "cPath",
+          (w) =>
+              w.writeString(el.currentPointer.container!.path.componentsString),
+        );
         writer.writeProperty("idx", (w) => w.writeInt(el.currentPointer.index));
       }
 
-      writer.writeProperty("exp", (w) => w.writeBool(el.inExpressionEvaluation));
+      writer.writeProperty(
+        "exp",
+        (w) => w.writeBool(el.inExpressionEvaluation),
+      );
       writer.writeProperty("type", (w) => w.writeInt(el.type.index));
 
       if (el.temporaryVariables.isNotEmpty) {
@@ -137,7 +171,10 @@ class CallStackThread {
     writer.writeProperty("threadIndex", (w) => w.writeInt(threadIndex));
 
     if (!previousPointer.isNull) {
-      writer.writeProperty("previousContentObject", (w) => w.writeString(previousPointer.resolve()!.path.toString()));
+      writer.writeProperty(
+        "previousContentObject",
+        (w) => w.writeString(previousPointer.resolve()!.path.toString()),
+      );
     }
 
     writer.writeObjectEnd();
@@ -171,16 +208,20 @@ class CallStack {
 
   CallStackThread get currentThread => _threads[_threads.length - 1];
   set currentThread(CallStackThread value) {
-    assert(_threads.length == 1, "Shouldn't be directly setting the current thread when we have a stack of them");
+    assert(
+      _threads.length == 1,
+      "Shouldn't be directly setting the current thread when we have a stack of them",
+    );
     _threads.clear();
     _threads.add(value);
   }
 
- bool get canPop => callStack.length > 1;
+  bool get canPop => callStack.length > 1;
 
   bool get canPopThread => _threads.length > 1 && !elementIsEvaluateFromGame;
 
-  bool get elementIsEvaluateFromGame => currentElement.type == PushPopType.functionEvaluationFromGame;
+  bool get elementIsEvaluateFromGame =>
+      currentElement.type == PushPopType.functionEvaluationFromGame;
 
   List<CallStackElement> get callStack => currentThread.callstack;
 
@@ -190,7 +231,9 @@ class CallStack {
     for (var t = 0; t < _threads.length; t++) {
       var thread = _threads[t];
       var isCurrent = (t == _threads.length - 1);
-      sb.writeln("=== THREAD ${t + 1}/${_threads.length} ${isCurrent ? "(current) " : ""}===");
+      sb.writeln(
+        "=== THREAD ${t + 1}/${_threads.length} ${isCurrent ? "(current) " : ""}===",
+      );
 
       for (var i = 0; i < thread.callstack.length; i++) {
         if (thread.callstack[i].type == PushPopType.function) {
@@ -235,7 +278,9 @@ class CallStack {
     _threads = <CallStackThread>[];
     _threads.add(CallStackThread());
 
-    _threads[0].callstack.add(CallStackElement(PushPopType.tunnel, _startOfRoot));
+    _threads[0].callstack.add(
+      CallStackElement(PushPopType.tunnel, _startOfRoot),
+    );
   }
 
   void setJsonToken(Map<String, dynamic> jObject, Story storyContext) {
@@ -297,12 +342,16 @@ class CallStack {
     }
   }
 
-  void push(PushPopType type, {int externalEvaluationStackHeight = 0, int outputStreamLengthWithPushed = 0}) {
+  void push(
+    PushPopType type, {
+    int externalEvaluationStackHeight = 0,
+    int outputStreamLengthWithPushed = 0,
+  }) {
     // When pushing to callstack, maintain the current content path, but jump out of expressions by default
     var element = CallStackElement(
       type,
       currentElement.currentPointer,
-      inExpressionEvaluation: false
+      inExpressionEvaluation: false,
     );
 
     element.evaluationStackHeightWhenPushed = externalEvaluationStackHeight;
@@ -311,14 +360,14 @@ class CallStack {
     callStack.add(element);
   }
 
-  bool canPopPushPopType([PushPopType? type]) {
+  bool canPopType([PushPopType? type]) {
     if (!canPop) return false;
     if (type == null) return true;
     return currentElement.type == type;
   }
 
   void pop([PushPopType? type]) {
-    if (canPopPushPopType(type)) {
+    if (canPopType(type)) {
       callStack.removeLast();
       return;
     } else {
@@ -326,7 +375,10 @@ class CallStack {
     }
   }
 
-  RuntimeObject? getTemporaryVariableWithName(String name, {int contextIndex = -1}) {
+  RuntimeObject? getTemporaryVariableWithName(
+    String? name, {
+    int contextIndex = -1,
+  }) {
     // contextIndex 0 means global, so index is actually 1-based
     if (contextIndex == -1) contextIndex = currentElementIndex + 1;
 
@@ -335,7 +387,12 @@ class CallStack {
     return contextElement.temporaryVariables[name];
   }
 
-  void setTemporaryVariable(String name, RuntimeObject value, {bool declareNew = false, int contextIndex = -1}) {
+  void setTemporaryVariable(
+    String name,
+    RuntimeObject value, {
+    bool declareNew = false,
+    int contextIndex = -1,
+  }) {
     if (contextIndex == -1) contextIndex = currentElementIndex + 1;
 
     var contextElement = callStack[contextIndex - 1];

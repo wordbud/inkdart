@@ -12,7 +12,7 @@ class Pointer {
   //----------------------------
   // INSTANCE VARIABLES
 
-  Container? container;
+  RuntimeContainer? container;
   int index;
 
   //----------------------------
@@ -37,6 +37,12 @@ class Pointer {
 
   Pointer(this.container, this.index);
 
+  static Pointer startOf(RuntimeContainer? container) {
+    return Pointer(container, 0);
+  }
+
+  static final Pointer nullPointer = Pointer(null, -1);
+
   //----------------------------
   // PUBLIC METHODS
 
@@ -56,13 +62,4 @@ class Pointer {
 
     return "Ink Pointer -> ${container!.path.toString()} -- index $index";
   }
-
-  //----------------------------
-  // STATIC METHODS
-
-  static Pointer startOf(Container container) {
-    return Pointer(container, 0);
-  }
-
-  static final Pointer nullPointer = Pointer(null, -1);
 }

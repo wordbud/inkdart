@@ -15,7 +15,8 @@ class SearchResult extends Equatable {
   late final bool approximate;
 
   RuntimeObject? get correctObj => approximate ? null : obj;
-  Container? get container => obj is Container ? obj as Container : null;
+  RuntimeContainer? get container =>
+      obj is RuntimeContainer ? obj as RuntimeContainer : null;
 
   @override
   List<Object?> get props => [obj, approximate];

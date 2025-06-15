@@ -47,18 +47,20 @@ class ListDefinitionsOrigin {
   /// Returns ListDefinition if value in _lists Map;
   /// returns null if value not present in Map.
   /// (changed from C# out parameter implementation)
-  ListDefinition? tryListGetDefinition(String name) {
+  ListDefinition? tryListGetDefinition(String? name) {
+    if (name == null) {
+      return null;
+    }
     return _lists[name];
   }
 
   /// Returns ListValue if value in _lists Map;
   /// returns null if value not present in Map.
   /// (changed from C# out parameter implementation)
-  ListValue? findSingleItemListWithName(String name) {
-    if (name.isNotEmpty) {
+  ListValue? findSingleItemListWithName(String? name) {
+    if (name != null && name.isNotEmpty) {
       return _allUnambiguousListValueCache[name];
     }
-
-    return _allUnambiguousListValueCache[name];
+    return null;
   }
 }

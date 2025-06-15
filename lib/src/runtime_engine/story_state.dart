@@ -1,11 +1,13 @@
-import 'dart:collection';
 import 'dart:math';
-import 'dart:convert';
 
+import 'json_serialisation.dart';
+import 'pointer.dart';
+import 'push_pop.dart';
+import 'simple_json.dart';
 import 'story.dart';
 import 'flow.dart';
-import 'pointer.dart';
 import 'call_stack.dart';
+import 'tag.dart';
 import 'variables_state.dart';
 import 'object.dart';
 import 'choice.dart';
@@ -15,9 +17,13 @@ import 'state_patch.dart';
 import 'value.dart';
 import 'control_command.dart';
 import 'glue.dart';
-import 'tag.dart';
 import 'list_definition.dart';
 import 'ink_list.dart';
+import 'void.dart';
+
+// REMEMBER! REMEMBER! REMEMBER!
+// When adding state, update the Copy method, and serialisation.
+// REMEMBER! REMEMBER! REMEMBER!
 
 /// All story state information is included in the StoryState class,
 /// including global variables, read counts, the pointer to the current
@@ -25,22 +31,63 @@ import 'ink_list.dart';
 /// and a few other smaller bits and pieces. You can save the current
 /// state using the json serialisation functions ToJson and LoadJson.
 class StoryState {
+  //----------------------------
+  // CONSTANTS
+
+  static const String kDefaultFlowName = "DEFAULT_FLOW";
+
   /// The current version of the state save file JSON-based format.
-  ///
-  /// Backward compatible changes since v8:
-  /// v10: dynamic tags
-  /// v9:  multi-flows
+  //
+  // Backward compatible changes since v8:
+  // v10: dynamic tags
+  // v9:  multi-flows
   static const int kInkSaveStateVersion = 10;
   static const int kMinCompatibleLoadVersion = 8;
+
+  //----------------------------
+  // INSTANCE VARIABLES
 
   /// Callback for when a state is loaded
   Function? onDidLoadState;
 
+  // TODO: Consider removing currentErrors / currentWarnings altogether
+  // and relying on client error handler code immediately handling StoryExceptions etc
+  // Or is there a specific reason we need to collect potentially multiple
+  // errors before throwing/exiting?
+  List<String>? currentErrors;
+  List<String>? currentWarnings;
+  late VariablesState variablesState;
+
+  List<RuntimeObject> _evaluationStack = [];
+  Pointer divertedPointer;
+  int currentTurnIndex = 0;
+  int storySeed = 0;
+  int previousRandom = 0;
+  bool didSafeExit = false;
   final Story story;
-  late Flow _currentFlow;
+
+  String _currentText = '';
+
+  List<String> _currentTags = [];
+
+  List<String> _aliveFlowNames;
+
+  Map<String, int> _visitCounts;
+  Map<String, int> _turnIndices;
+  bool _outputStreamTextDirty = true;
+  bool _outputStreamTagsDirty = true;
+
+  StatePatch? _patch;
+
+  Flow _currentFlow;
   Map<String, Flow>? _namedFlows;
-  static const String kDefaultFlowName = "DEFAULT_FLOW";
+
   bool _aliveFlowNamesDirty = true;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  int get callstackDepth => callStack.depth;
 
   List<RuntimeObject> get outputStream => _currentFlow.outputStream;
 
@@ -48,31 +95,47 @@ class StoryState {
     // If we can continue generating text content rather than choices,
     // then we reflect the choice list as being empty, since choices
     // should always come at the end.
-    if (canContinue) return [];
+    if (canContinue) return <Choice>[];
     return _currentFlow.currentChoices;
   }
 
-  List<Choice> get generatedChoices => _currentFlow.currentChoices;
+  List<Choice> get generatedChoices {
+    return _currentFlow.currentChoices;
+  }
 
-  List<String>? currentErrors;
-  List<String>? currentWarnings;
-  late VariablesState variablesState;
   CallStack get callStack => _currentFlow.callStack;
 
-  List<RuntimeObject> evaluationStack = [];
-  Pointer divertedPointer = Pointer.nullPointer;
+  List<RuntimeObject> get evaluationStack => _evaluationStack;
 
-  int currentTurnIndex = -1;
-  int storySeed = 0;
-  int previousRandom = 0;
-  bool didSafeExit = false;
+  /// String representation of the location where the story currently is.
+  String? get currentPathString {
+    var pointer = currentPointer;
+    if (pointer.isNull) {
+      return null;
+    } else {
+      return pointer.path.toString();
+    }
+  }
 
-  Map<String, int> _visitCounts = {};
-  Map<String, int> _turnIndices = {};
-  bool _outputStreamTextDirty = true;
-  bool _outputStreamTagsDirty = true;
+  /// Get the previous state of currentPathString, which can be helpful
+  /// for finding out where the story was before it ended (when the path
+  /// string becomes null)
+  String? get previousPathString {
+    var pointer = previousPointer;
+    if (pointer.isNull) {
+      return null;
+    } else {
+      return pointer.path.toString();
+    }
+  }
 
-  StatePatch? _patch;
+  Pointer get currentPointer => callStack.currentElement.currentPointer;
+  set currentPointer(Pointer value) =>
+      callStack.currentElement.currentPointer = value;
+
+  Pointer get previousPointer => callStack.currentThread.previousPointer;
+  set previousPointer(Pointer value) =>
+      callStack.currentThread.previousPointer = value;
 
   bool get canContinue => !currentPointer.isNull && !hasError;
 
@@ -80,849 +143,281 @@ class StoryState {
 
   bool get hasWarning => currentWarnings != null && currentWarnings!.isNotEmpty;
 
-  String? get currentPathString {
-    var pointer = currentPointer;
-    if (pointer.isNull) return null;
-    return pointer.path.toString();
-  }
+  String get currentText {
+    if (_outputStreamTextDirty) {
+      var sb = StringBuffer();
 
-  String? get previousPathString {
-    var pointer = previousPointer;
-    if (pointer.isNull) return null;
-    return pointer.path.toString();
-  }
-
-  Pointer get currentPointer => callStack.currentElement.currentPointer;
-  set currentPointer(Pointer value) {
-    callStack.currentElement.currentPointer = value;
-  }
-
-  Pointer get previousPointer => callStack.currentThread.previousPointer;
-  set previousPointer(Pointer value) {
-    callStack.currentThread.previousPointer = value;
-  }
-
-  StoryState(this.story) {
-    _currentFlow = Flow(kDefaultFlowName, story);
-    outputStreamDirty();
-    _aliveFlowNamesDirty = true;
-
-    variablesState = VariablesState(story);
-
-    currentTurnIndex = -1;
-
-    // Seed the shuffle random numbers
-    final timeSeed = DateTime.now().millisecondsSinceEpoch;
-    storySeed = Random(timeSeed).nextInt(100);
-    previousRandom = 0;
-
-    goToStart();
-  }
-
-  void goToStart() {
-    callStack.currentElement.currentPointer = Pointer.startOf(
-      story.mainContentContainer,
-    );
-  }
-
-  void outputStreamDirty() {
-    _outputStreamTextDirty = true;
-    _outputStreamTagsDirty = true;
-  }
-
-  String toJson() {
-    final writer = StringBuffer();
-    writeJson(writer);
-    return writer.toString();
-  }
-
-  void writeJson(StringBuffer writer) {
-    writer.write('{');
-
-    // Flows
-    writer.write('"flows":{');
-
-    // Multi-flow
-    if (_namedFlows != null) {
-      var first = true;
-      for (var namedFlow in _namedFlows!.entries) {
-        if (!first) writer.write(',');
-        writer.write('"${namedFlow.key}":');
-        namedFlow.value.writeJson(writer);
-        first = false;
-      }
-    } else {
-      // Single flow
-      writer.write('"${_currentFlow.name}":');
-      _currentFlow.writeJson(writer);
-    }
-
-    writer.write('},');
-
-    writer.write('"currentFlowName":"${_currentFlow.name}",');
-    writer.write('"variablesState":');
-    variablesState.writeJson(writer);
-    writer.write(',');
-
-    writer.write('"evalStack":');
-    writeListRuntimeObjs(writer, evaluationStack);
-    writer.write(',');
-
-    if (!divertedPointer.isNull) {
-      writer.write(
-        '"currentDivertTarget":"${divertedPointer.path!.componentsString}",',
-      );
-    }
-
-    writer.write('"visitCounts":');
-    writeIntDictionary(writer, _visitCounts);
-    writer.write(',');
-
-    writer.write('"turnIndices":');
-    writeIntDictionary(writer, _turnIndices);
-    writer.write(',');
-
-    writer.write('"turnIdx":$currentTurnIndex,');
-    writer.write('"storySeed":$storySeed,');
-    writer.write('"previousRandom":$previousRandom,');
-    writer.write('"inkSaveVersion":$kInkSaveStateVersion,');
-    writer.write('"inkFormatVersion":${Story.inkVersionCurrent}');
-
-    writer.write('}');
-  }
-
-  void writeListRuntimeObjs(StringBuffer writer, List<RuntimeObject> list) {
-    writer.write('[');
-    var first = true;
-    for (var obj in list) {
-      if (!first) writer.write(',');
-      obj.writeJson(writer);
-      first = false;
-    }
-    writer.write(']');
-  }
-
-  void writeIntDictionary(StringBuffer writer, Map<String, int> dict) {
-    writer.write('{');
-    var first = true;
-    for (var entry in dict.entries) {
-      if (!first) writer.write(',');
-      writer.write('"${entry.key}":${entry.value}');
-      first = false;
-    }
-    writer.write('}');
-  }
-
-  void loadJson(String json) {
-    final jObject = jsonDecode(json) as Map<String, dynamic>;
-    loadJsonObj(jObject);
-    onDidLoadState?.call();
-  }
-
-  void loadJsonObj(Map<String, dynamic> jObject) {
-    final jSaveVersion = jObject['inkSaveVersion'];
-    if (jSaveVersion == null) {
-      throw Exception('ink save format incorrect, can\'t load.');
-    } else if (jSaveVersion < kMinCompatibleLoadVersion) {
-      throw Exception(
-        'Ink save format isn\'t compatible with the current version (saw \'$jSaveVersion\', but minimum is $kMinCompatibleLoadVersion), so can\'t load.',
-      );
-    }
-
-    // Flows: Always exists in latest format (even if there's just one default)
-    // but this dictionary doesn't exist in prev format
-    final flowsObj = jObject['flows'];
-    if (flowsObj != null) {
-      final flowsObjDict = flowsObj as Map<String, dynamic>;
-
-      // Single default flow
-      if (flowsObjDict.length == 1) {
-        _namedFlows = null;
-      }
-      // Multi-flow, need to create flows dict
-      else if (_namedFlows == null) {
-        _namedFlows = {};
-      }
-      // Multi-flow, already have a flows dict
-      else {
-        _namedFlows!.clear();
-      }
-
-      // Load up each flow (there may only be one)
-      for (var namedFlowObj in flowsObjDict.entries) {
-        final name = namedFlowObj.key;
-        final flowObj = namedFlowObj.value as Map<String, dynamic>;
-
-        // Load up this flow using JSON data
-        final flow = Flow(name, story, flowObj);
-
-        if (flowsObjDict.length == 1) {
-          _currentFlow = Flow(name, story, flowObj);
+      bool inTag = false;
+      for (var outputObj in outputStream) {
+        var textContent = outputObj as StringValue?;
+        if (!inTag && textContent != null) {
+          sb.write(textContent.value);
         } else {
-          _namedFlows![name] = flow;
-        }
-      }
-
-      if (_namedFlows != null && _namedFlows!.length > 1) {
-        final currFlowName = jObject['currentFlowName'] as String;
-        _currentFlow = _namedFlows![currFlowName]!;
-      }
-    }
-    // Old format: individually load up callstack, output stream, choices in current/default flow
-    else {
-      _namedFlows = null;
-      _currentFlow = Flow(kDefaultFlowName, story);
-      _currentFlow.callStack.setJsonToken(
-        jObject['callstackThreads'] as Map<String, dynamic>,
-        story,
-      );
-      _currentFlow.outputStream = jArrayToRuntimeObjList(
-        jObject['outputStream'] as List<dynamic>,
-      );
-      _currentFlow.currentChoices = jArrayToRuntimeObjList<Choice>(
-        jObject['currentChoices'] as List<dynamic>,
-      );
-
-      final jChoiceThreadsObj = jObject['choiceThreads'];
-      if (jChoiceThreadsObj != null) {
-        _currentFlow.loadFlowChoiceThreads(
-          jChoiceThreadsObj as Map<String, dynamic>,
-          story,
-        );
-      }
-    }
-
-    outputStreamDirty();
-    _aliveFlowNamesDirty = true;
-
-    variablesState.setJsonToken(
-      jObject['variablesState'] as Map<String, dynamic>,
-    );
-    variablesState.callStack = _currentFlow.callStack;
-
-    evaluationStack = jArrayToRuntimeObjList(
-      jObject['evalStack'] as List<dynamic>,
-    );
-
-    final currentDivertTargetPath = jObject['currentDivertTarget'];
-    if (currentDivertTargetPath != null) {
-      final divertPath = Path(currentDivertTargetPath.toString());
-      divertedPointer = story.pointerAtPath(divertPath);
-    }
-
-    _visitCounts = jObjectToIntDictionary(
-      jObject['visitCounts'] as Map<String, dynamic>,
-    );
-    _turnIndices = jObjectToIntDictionary(
-      jObject['turnIndices'] as Map<String, dynamic>,
-    );
-
-    currentTurnIndex = jObject['turnIdx'] as int;
-    storySeed = jObject['storySeed'] as int;
-
-    // Not optional, but bug in inkjs means it's actually missing in inkjs saves
-    final previousRandomObj = jObject['previousRandom'];
-    if (previousRandomObj != null) {
-      previousRandom = previousRandomObj as int;
-    } else {
-      previousRandom = 0;
-    }
-  }
-
-  List<T> jArrayToRuntimeObjList<T>(List<dynamic> jArray) {
-    final list = <T>[];
-    for (var jTok in jArray) {
-      final runtimeObj = RuntimeObject.createFromJson(
-        jTok as Map<String, dynamic>,
-        story,
-      );
-      list.add(runtimeObj as T);
-    }
-    return list;
-  }
-
-  Map<String, int> jObjectToIntDictionary(Map<String, dynamic> jObject) {
-    final dict = <String, int>{};
-    for (var entry in jObject.entries) {
-      dict[entry.key] = entry.value as int;
-    }
-    return dict;
-  }
-
-  void resetErrors() {
-    currentErrors = null;
-    currentWarnings = null;
-  }
-
-  void resetOutput([List<RuntimeObject>? objs]) {
-    outputStream.clear();
-    if (objs != null) outputStream.addAll(objs);
-    outputStreamDirty();
-  }
-
-  void pushToOutputStream(RuntimeObject obj) {
-    final text = obj as StringValue?;
-    if (text != null) {
-      final listText = trySplittingHeadTailWhitespace(text);
-      if (listText != null) {
-        for (var textObj in listText) {
-          pushToOutputStreamIndividual(textObj);
-        }
-        outputStreamDirty();
-        return;
-      }
-    }
-
-    pushToOutputStreamIndividual(obj);
-    outputStreamDirty();
-  }
-
-  void popFromOutputStream(int count) {
-    outputStream.removeRange(outputStream.length - count, outputStream.length);
-    outputStreamDirty();
-  }
-
-  List<StringValue>? trySplittingHeadTailWhitespace(StringValue single) {
-    final str = single.value;
-
-    int headFirstNewlineIdx = -1;
-    int headLastNewlineIdx = -1;
-    for (int i = 0; i < str.length; i++) {
-      final c = str[i];
-      if (c == '\n') {
-        if (headFirstNewlineIdx == -1) headFirstNewlineIdx = i;
-        headLastNewlineIdx = i;
-      } else if (c == ' ' || c == '\t') {
-        continue;
-      } else {
-        break;
-      }
-    }
-
-    int tailLastNewlineIdx = -1;
-    int tailFirstNewlineIdx = -1;
-    for (int i = str.length - 1; i >= 0; i--) {
-      final c = str[i];
-      if (c == '\n') {
-        if (tailLastNewlineIdx == -1) tailLastNewlineIdx = i;
-        tailFirstNewlineIdx = i;
-      } else if (c == ' ' || c == '\t') {
-        continue;
-      } else {
-        break;
-      }
-    }
-
-    // No splitting to be done?
-    if (headFirstNewlineIdx == -1 && tailLastNewlineIdx == -1) return null;
-
-    final listTexts = <StringValue>[];
-    int innerStrStart = 0;
-    int innerStrEnd = str.length;
-
-    if (headFirstNewlineIdx != -1) {
-      if (headFirstNewlineIdx > 0) {
-        final leadingSpaces = StringValue(
-          str.substring(0, headFirstNewlineIdx),
-        );
-        listTexts.add(leadingSpaces);
-      }
-      listTexts.add(StringValue('\n'));
-      innerStrStart = headLastNewlineIdx + 1;
-    }
-
-    if (tailLastNewlineIdx != -1) {
-      innerStrEnd = tailFirstNewlineIdx;
-    }
-
-    if (innerStrEnd > innerStrStart) {
-      final innerStrText = str.substring(innerStrStart, innerStrEnd);
-      listTexts.add(StringValue(innerStrText));
-    }
-
-    if (tailLastNewlineIdx != -1 && tailFirstNewlineIdx > headLastNewlineIdx) {
-      listTexts.add(StringValue('\n'));
-      if (tailLastNewlineIdx < str.length - 1) {
-        final numSpaces = (str.length - tailLastNewlineIdx) - 1;
-        final trailingSpaces = StringValue(
-          str.substring(
-            tailLastNewlineIdx + 1,
-            tailLastNewlineIdx + 1 + numSpaces,
-          ),
-        );
-        listTexts.add(trailingSpaces);
-      }
-    }
-
-    return listTexts;
-  }
-
-  void pushToOutputStreamIndividual(RuntimeObject obj) {
-    final glue = obj as Glue?;
-    final text = obj as StringValue?;
-
-    bool includeInOutput = true;
-
-    // New glue, so chomp away any whitespace from the end of the stream
-    if (glue != null) {
-      trimNewlinesFromOutputStream();
-      includeInOutput = true;
-    }
-    // New text: do we really want to append it, if it's whitespace?
-    // Two different reasons for whitespace to be thrown away:
-    //   - Function start/end trimming
-    //   - User defined glue: <>
-    // We also need to know when to stop trimming, when there's non-whitespace.
-    else if (text != null) {
-      // Where does the current function call begin?
-      var functionTrimIndex = -1;
-      final currEl = callStack.currentElement;
-      if (currEl.type == PushPopType.function) {
-        functionTrimIndex = currEl.functionStartInOuputStream;
-      }
-
-      // Do 2 things:
-      //  - Find latest glue
-      //  - Check whether we're in the middle of string evaluation
-      // If we're in string eval within the current function, we
-      // don't want to trim back further than the length of the current string.
-      int glueTrimIndex = -1;
-      for (int i = outputStream.length - 1; i >= 0; i--) {
-        final o = outputStream[i];
-        final c = o as ControlCommand?;
-        final g = o as Glue?;
-
-        // Find latest glue
-        if (g != null) {
-          glueTrimIndex = i;
-          break;
-        }
-        // Don't function-trim past the start of a string evaluation section
-        else if (c != null && c.commandType == ControlCommandType.beginString) {
-          if (i >= functionTrimIndex) {
-            functionTrimIndex = -1;
-          }
-          break;
-        }
-      }
-
-      // Where is the most agressive (earliest) trim point?
-      var trimIndex = -1;
-      if (glueTrimIndex != -1 && functionTrimIndex != -1) {
-        trimIndex = min(functionTrimIndex, glueTrimIndex);
-      } else if (glueTrimIndex != -1) {
-        trimIndex = glueTrimIndex;
-      } else {
-        trimIndex = functionTrimIndex;
-      }
-
-      // So, are we trimming then?
-      if (trimIndex != -1) {
-        // While trimming, we want to throw all newlines away,
-        // whether due to glue or the start of a function
-        if (text.isNewline) {
-          includeInOutput = false;
-        }
-        // Able to completely reset when normal text is pushed
-        else if (text.isNonWhitespace) {
-          if (glueTrimIndex > -1) removeExistingGlue();
-
-          // Tell all functions in callstack that we have seen proper text,
-          // so trimming whitespace at the start is done.
-          if (functionTrimIndex > -1) {
-            final callstackElements = callStack.elements;
-            for (int i = callstackElements.length - 1; i >= 0; i--) {
-              final el = callstackElements[i];
-              if (el.type == PushPopType.function) {
-                el.functionStartInOuputStream = -1;
-              } else {
-                break;
-              }
+          var controlCommand = outputObj as ControlCommand?;
+          if (controlCommand != null) {
+            if (controlCommand.commandType == ControlCommandType.beginTag) {
+              inTag = true;
+            } else if (controlCommand.commandType ==
+                ControlCommandType.endTag) {
+              inTag = false;
             }
           }
         }
       }
-      // De-duplicate newlines, and don't ever lead with a newline
-      else if (text.isNewline) {
-        if (outputStreamEndsInNewline || !outputStreamContainsContent) {
-          includeInOutput = false;
-        }
-      }
+
+      _currentText = cleanOutputWhitespace(sb.toString());
+
+      _outputStreamTextDirty = false;
     }
 
-    if (includeInOutput) {
-      outputStream.add(obj);
-      outputStreamDirty();
-    }
+    return _currentText;
   }
 
-  void trimNewlinesFromOutputStream() {
-    int removeWhitespaceFrom = -1;
+  List<String> get currentTags {
+    if (_outputStreamTagsDirty) {
+      _currentTags = <String>[];
 
-    // Work back from the end, and try to find the point where
-    // we need to start removing content.
-    //  - Simply work backwards to find the first newline in a string of whitespace
-    // e.g. This is the content   \n   \n\n
-    //                            ^---------^ whitespace to remove
-    //                        ^--- first while loop stops here
-    int i = outputStream.length - 1;
-    while (i >= 0) {
-      final obj = outputStream[i];
-      final cmd = obj as ControlCommand?;
-      final txt = obj as StringValue?;
+      bool inTag = false;
+      var sb = StringBuffer();
 
-      if (cmd != null || (txt != null && txt.isNonWhitespace)) {
-        break;
-      } else if (txt != null && txt.isNewline) {
-        removeWhitespaceFrom = i;
-      }
-      i--;
-    }
+      for (var outputObj in outputStream) {
+        var controlCommand = outputObj as ControlCommand?;
 
-    // Remove the whitespace
-    if (removeWhitespaceFrom >= 0) {
-      i = removeWhitespaceFrom;
-      while (i < outputStream.length) {
-        final text = outputStream[i] as StringValue?;
-        if (text != null) {
-          outputStream.removeAt(i);
+        if (controlCommand != null) {
+          if (controlCommand.commandType == ControlCommandType.beginTag) {
+            if (inTag && sb.isNotEmpty) {
+              var txt = cleanOutputWhitespace(sb.toString());
+              _currentTags.add(txt);
+              sb.clear();
+            }
+            inTag = true;
+          } else if (controlCommand.commandType == ControlCommandType.endTag) {
+            if (sb.isNotEmpty) {
+              var txt = cleanOutputWhitespace(sb.toString());
+              _currentTags.add(txt);
+              sb.clear();
+            }
+            inTag = false;
+          }
+        } else if (inTag) {
+          var strVal = outputObj as StringValue?;
+          if (strVal != null) {
+            sb.write(strVal.value);
+          }
         } else {
-          i++;
+          var tag = outputObj as Tag?;
+          if (tag != null && tag.text.isNotEmpty) {
+            _currentTags.add(
+              tag.text,
+            ); // tag.text has whitespace already cleaned
+          }
         }
       }
-    }
 
-    outputStreamDirty();
-  }
-
-  // Only called when non-whitespace is appended
-  void removeExistingGlue() {
-    for (int i = outputStream.length - 1; i >= 0; i--) {
-      final c = outputStream[i];
-      if (c is Glue) {
-        outputStream.removeAt(i);
-      } else if (c is ControlCommand) {
-        // e.g. BeginString
-        break;
+      if (sb.isNotEmpty) {
+        var txt = cleanOutputWhitespace(sb.toString());
+        _currentTags.add(txt);
+        sb.clear();
       }
+
+      _outputStreamTagsDirty = false;
     }
 
-    outputStreamDirty();
+    return _currentTags;
   }
+
+  String get currentFlowName {
+    return _currentFlow.name;
+  }
+
+  bool get currentFlowIsDefaultFlow {
+    return _currentFlow.name == kDefaultFlowName;
+  }
+
+  List<String> get aliveFlowNames {
+    if (_aliveFlowNamesDirty) {
+      _aliveFlowNames = <String>[];
+
+      if (_namedFlows != null) {
+        for (String flowName in _namedFlows!.keys) {
+          if (flowName != kDefaultFlowName) {
+            _aliveFlowNames.add(flowName);
+          }
+        }
+      }
+
+      _aliveFlowNamesDirty = false;
+    }
+
+    return _aliveFlowNames;
+  }
+
+  bool get inExpressionEvaluation =>
+      callStack.currentElement.inExpressionEvaluation;
+  set inExpressionEvaluation(bool value) =>
+      callStack.currentElement.inExpressionEvaluation = value;
 
   bool get outputStreamEndsInNewline {
     if (outputStream.isNotEmpty) {
       for (int i = outputStream.length - 1; i >= 0; i--) {
-        final obj = outputStream[i];
-        if (obj is ControlCommand) // e.g. BeginString
+        var obj = outputStream[i];
+        if (obj is ControlCommand) {
+          // e.g. BeginString
           break;
-        final text = obj as StringValue?;
+        }
+        var text = outputStream[i] as StringValue?;
         if (text != null) {
-          if (text.isNewline)
+          if (text.isNewline) {
             return true;
-          else if (text.isNonWhitespace)
+          } else if (text.isNonWhitespace) {
             break;
+          }
         }
       }
     }
-
     return false;
   }
 
   bool get outputStreamContainsContent {
     for (var content in outputStream) {
-      if (content is StringValue) return true;
+      if (content is StringValue) {
+        return true;
+      }
     }
     return false;
   }
 
   bool get inStringEvaluation {
     for (int i = outputStream.length - 1; i >= 0; i--) {
-      final cmd = outputStream[i] as ControlCommand?;
+      var cmd = outputStream[i] as ControlCommand?;
       if (cmd != null && cmd.commandType == ControlCommandType.beginString) {
         return true;
       }
     }
-
     return false;
   }
 
-  void pushEvaluationStack(RuntimeObject obj) {
-    // Include metadata about the origin List for list values when
-    // they're used, so that lower level functions can make use
-    // of the origin list to get related items, or make comparisons
-    // with the integer values etc.
-    final listValue = obj as ListValue?;
-    if (listValue != null) {
-      // Update origin when list is has something to indicate the list origin
-      final rawList = listValue.value;
-      if (rawList.originNames != null) {
-        if (rawList.origins == null) rawList.origins = [];
-        rawList.origins.clear();
+  //----------------------------
+  // CONSTRUCTORS
 
-        for (var n in rawList.originNames!) {
-          ListDefinition? def;
-          story.listDefinitions.tryListGetDefinition(n, out: def);
-          if (def != null && !rawList.origins!.contains(def)) {
-            rawList.origins!.add(def);
-          }
-        }
-      }
-    }
+  StoryState(this.story)
+    : _aliveFlowNames = <String>[],
+      _currentFlow = Flow(kDefaultFlowName, story),
+      _visitCounts = <String, int>{},
+      _turnIndices = <String, int>{},
+      divertedPointer = Pointer.nullPointer {
+    outputStreamDirty();
+    _aliveFlowNamesDirty = true;
 
-    evaluationStack.add(obj);
+    variablesState = VariablesState(callStack, story.listDefinitions);
+
+    _evaluationStack = <RuntimeObject>[];
+
+    currentTurnIndex = -1;
+
+    // Seed the shuffle random numbers
+    int timeSeed = DateTime.now().millisecondsSinceEpoch;
+    storySeed = Random(timeSeed).nextInt(100);
+    previousRandom = 0;
+
+    goToStart();
   }
 
-  RuntimeObject popEvaluationStack() {
-    final obj = evaluationStack[evaluationStack.length - 1];
-    evaluationStack.removeLast();
-    return obj;
+  //----------------------------
+  // PUBLIC METHODS
+
+  /// Exports the current state to json format, in order to save the game.
+  /// Returns the save state in json format.
+  String toJson() {
+    final writer = SimpleJsonWriter();
+    writeJson(writer);
+    return writer.toString();
   }
 
-  RuntimeObject peekEvaluationStack() {
-    return evaluationStack[evaluationStack.length - 1];
+  /// Exports the current state to json format, in order to save the game.
+  /// For this overload you can pass in a custom stream, such as a FileStream.
+  void toJsonFromStream(Stream<List<int>> stream) {
+    final writer = SimpleJsonWriter.fromStream(stream);
+    writeJson(writer);
   }
 
-  List<RuntimeObject> popEvaluationStack(int numberOfObjects) {
-    if (numberOfObjects > evaluationStack.length) {
-      throw Exception('trying to pop too many objects');
-    }
-
-    final popped = evaluationStack.sublist(
-      evaluationStack.length - numberOfObjects,
-    );
-    evaluationStack.removeRange(
-      evaluationStack.length - numberOfObjects,
-      evaluationStack.length,
-    );
-    return popped;
+  /// Loads a previously saved state in JSON format.
+  /// [json] The JSON string to load.
+  void loadJson(String json) {
+    final jObject = SimpleJson.textToDictionary(json);
+    loadJsonObj(jObject);
+    onDidLoadState?.call();
   }
 
-  /// Ends the current ink flow, unwrapping the callstack but without
-  /// affecting any variables. Useful if the ink is (say) in the middle
-  /// a nested tunnel, and you want it to reset so that you can divert
-  /// elsewhere using ChoosePathString(). Otherwise, after finishing
-  /// the content you diverted to, it would continue where it left off.
-  /// Calling this is equivalent to calling -> END in ink.
-  void forceEnd() {
-    callStack.reset();
-
-    _currentFlow.currentChoices.clear();
-
-    currentPointer = Pointer.nullPointer;
-    previousPointer = Pointer.nullPointer;
-
-    didSafeExit = true;
-  }
-
-  // Add the end of a function call, trim any whitespace from the end.
-  // We always trim the start and end of the text that a function produces.
-  // The start whitespace is discard as it is generated, and the end
-  // whitespace is trimmed in one go here when we pop the function.
-  void trimWhitespaceFromFunctionEnd() {
-    assert(callStack.currentElement.type == PushPopType.function);
-
-    var functionStartPoint =
-        callStack.currentElement.functionStartInOuputStream;
-
-    // If the start point has become -1, it means that some non-whitespace
-    // text has been pushed, so it's safe to go as far back as we're able.
-    if (functionStartPoint == -1) {
-      functionStartPoint = 0;
-    }
-
-    // Trim whitespace from END of function call
-    for (int i = outputStream.length - 1; i >= functionStartPoint; i--) {
-      final obj = outputStream[i];
-      final txt = obj as StringValue?;
-      final cmd = obj as ControlCommand?;
-      if (txt == null) continue;
-      if (cmd != null) break;
-
-      if (txt.isNewline || txt.isInlineWhitespace) {
-        outputStream.removeAt(i);
-        outputStreamDirty();
-      } else {
-        break;
-      }
-    }
-  }
-
-  void popCallstack([PushPopType? popType]) {
-    // Add the end of a function call, trim any whitespace from the end.
-    if (callStack.currentElement.type == PushPopType.function) {
-      trimWhitespaceFromFunctionEnd();
-    }
-
-    callStack.pop(popType);
-  }
-
-  // Don't make public since the method need to be wrapped in Story for visit counting
-  void setChosenPath(Path path, bool incrementingTurnIndex) {
-    // Changing direction, assume we need to clear current set of choices
-    _currentFlow.currentChoices.clear();
-
-    final newPointer = story.pointerAtPath(path);
-    if (!newPointer.isNull && newPointer.index == -1) {
-      newPointer.index = 0;
-    }
-
-    currentPointer = newPointer;
-
-    if (incrementingTurnIndex) {
-      currentTurnIndex++;
-    }
-  }
-
-  void startFunctionEvaluationFromGame(
-    Container funcContainer, [
-    List<dynamic>? arguments,
-  ]) {
-    callStack.push(
-      PushPopType.functionEvaluationFromGame,
-      evaluationStack.length,
-    );
-    callStack.currentElement.currentPointer = Pointer.startOf(funcContainer);
-
-    passArgumentsToEvaluationStack(arguments);
-  }
-
-  void passArgumentsToEvaluationStack([List<dynamic>? arguments]) {
-    // Pass arguments onto the evaluation stack
-    if (arguments != null) {
-      for (var arg in arguments) {
-        if (!(arg is int ||
-            arg is double ||
-            arg is String ||
-            arg is bool ||
-            arg is InkList)) {
-          throw ArgumentError(
-            'ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must be int, float, string, bool or InkList. Argument was ${arg == null ? "null" : arg.runtimeType}',
-          );
-        }
-
-        pushEvaluationStack(Value.create(arg));
-      }
-    }
-  }
-
-  bool tryExitFunctionEvaluationFromGame() {
-    if (callStack.currentElement.type ==
-        PushPopType.functionEvaluationFromGame) {
-      currentPointer = Pointer.nullPointer;
-      didSafeExit = true;
-      return true;
-    }
-
-    return false;
-  }
-
-  dynamic completeFunctionEvaluationFromGame() {
-    if (callStack.currentElement.type !=
-        PushPopType.functionEvaluationFromGame) {
-      throw Exception(
-        'Expected external function evaluation to be complete. Stack trace: ${callStack.callStackTrace}',
-      );
-    }
-
-    final originalEvaluationStackHeight =
-        callStack.currentElement.evaluationStackHeightWhenPushed;
-
-    // Do we have a returned value?
-    // Potentially pop multiple values off the stack, in case we need
-    // to clean up after ourselves (e.g. caller of EvaluateFunction may
-    // have passed too many arguments, and we currently have no way to check for that)
-    RuntimeObject? returnedObj;
-    while (evaluationStack.length > originalEvaluationStackHeight) {
-      final poppedObj = popEvaluationStack();
-      if (returnedObj == null) {
-        returnedObj = poppedObj;
-      }
-    }
-
-    // Finally, pop the external function evaluation
-    popCallstack(PushPopType.functionEvaluationFromGame);
-
-    // What did we get back?
-    if (returnedObj != null) {
-      if (returnedObj is Void) {
-        return null;
-      }
-
-      // Some kind of value, if not void
-      final returnVal = returnedObj as Value;
-
-      // DivertTargets get returned as the string of components
-      // (rather than a Path, which isn't public)
-      if (returnVal.valueType == ValueType.divertTarget) {
-        return returnVal.valueObject.toString();
-      }
-
-      // Other types can just have their exact object type:
-      // int, float, string. VariablePointers get returned as strings.
-      return returnVal.valueObject;
-    }
-
-    return null;
-  }
-
-  void addError(String message, bool isWarning) {
-    if (!isWarning) {
-      currentErrors ??= [];
-      currentErrors!.add(message);
-    } else {
-      currentWarnings ??= [];
-      currentWarnings!.add(message);
-    }
-  }
-
+  /// Gets the visit/read count of a particular Container at the given path.
+  /// For a knot or stitch, that path string will be in the form:
+  ///
+  ///     knot
+  ///     knot.stitch
+  ///
+  /// Returns the number of times the specific knot or stitch has
+  /// been enountered by the ink engine.
+  /// [pathString] The dot-separated path string of
+  /// the specific knot or stitch.
   int visitCountAtPathString(String pathString) {
-    int? visitCountOut;
-
     if (_patch != null) {
-      final container = story.contentAtPath(Path(pathString)).container;
+      var container = story
+          .contentAtPath(Path.fromComponentsString(pathString))
+          .container;
       if (container == null) {
-        throw Exception('Content at path not found: $pathString');
+        throw Exception("Content at path not found: $pathString");
       }
 
-      if (_patch!.tryGetVisitCount(container, out: visitCountOut)) {
-        return visitCountOut!;
+      if (_patch!.tryGetVisitCount(container) != null) {
+        return _patch!.tryGetVisitCount(container)!;
       }
     }
 
-    return _visitCounts[pathString] ?? 0;
+    if (_visitCounts.containsKey(pathString)) {
+      return _visitCounts[pathString]!;
+    }
+
+    return 0;
   }
 
-  int visitCountForContainer(Container container) {
+  int visitCountForContainer(RuntimeContainer? container) {
+    if (container == null) {
+      throw Exception("visitCountForContainer: container is null");
+    }
+
     if (!container.visitsShouldBeCounted) {
       story.error(
-        'Read count for target (${container.name} - on ${container.debugMetadata}) unknown.',
+        "Read count for target (${container.name} - on ${container.debugMetadata}) unknown.",
       );
       return 0;
     }
 
-    int count = 0;
-    if (_patch != null && _patch!.tryGetVisitCount(container, out: count)) {
-      return count;
+    if (_patch != null) {
+      final count = _patch!.tryGetVisitCount(container);
+      if (count != null) {
+        return count;
+      }
     }
 
     final containerPathStr = container.path.toString();
     return _visitCounts[containerPathStr] ?? 0;
   }
 
-  void incrementVisitCountForContainer(Container container) {
+  void incrementVisitCountForContainer(RuntimeContainer container) {
     if (_patch != null) {
-      final currCount = visitCountForContainer(container);
-      _patch!.setVisitCount(container, currCount + 1);
+      var currCount = visitCountForContainer(container);
+      currCount++;
+      _patch!.setVisitCount(container, currCount);
       return;
     }
 
-    final containerPathStr = container.path.toString();
-    final count = (_visitCounts[containerPathStr] ?? 0) + 1;
+    var containerPathStr = container.path.toString();
+    var count = _visitCounts[containerPathStr] ?? 0;
+    count++;
     _visitCounts[containerPathStr] = count;
   }
 
-  void recordTurnIndexVisitToContainer(Container container) {
+  void recordTurnIndexVisitToContainer(RuntimeContainer container) {
     if (_patch != null) {
       _patch!.setTurnIndex(container, currentTurnIndex);
       return;
@@ -932,119 +427,88 @@ class StoryState {
     _turnIndices[containerPathStr] = currentTurnIndex;
   }
 
-  int turnsSinceForContainer(Container container) {
+  int turnsSinceForContainer(RuntimeContainer container) {
     if (!container.turnIndexShouldBeCounted) {
       story.error(
-        'TURNS_SINCE() for target (${container.name} - on ${container.debugMetadata}) unknown.',
+        "TURNS_SINCE() for target (${container.name} - on ${container.debugMetadata}) unknown.",
       );
     }
 
-    int? index;
-
-    if (_patch != null && _patch!.tryGetTurnIndex(container, out: index)) {
-      return currentTurnIndex - index!;
+    if (_patch != null) {
+      final index = _patch!.tryGetTurnIndex(container);
+      if (index != null) {
+        return currentTurnIndex - index;
+      }
     }
 
     final containerPathStr = container.path.toString();
-    index = _turnIndices[containerPathStr];
+    final index = _turnIndices[containerPathStr];
     if (index != null) {
       return currentTurnIndex - index;
-    } else {
-      return -1;
     }
+
+    return -1;
   }
 
-  String get currentFlowName => _currentFlow.name;
+  // Cleans inline whitespace in the following way:
+  //  - Removes all whitespace from the start and end of line (including just before a \n)
+  //  - Turns all consecutive space and tab runs into single spaces (HTML style)
+  String cleanOutputWhitespace(String str) {
+    var sb = StringBuffer();
 
-  bool get currentFlowIsDefaultFlow => _currentFlow.name == kDefaultFlowName;
+    int currentWhitespaceStart = -1;
+    int startOfLine = 0;
 
-  List<String> get aliveFlowNames {
-    if (_aliveFlowNamesDirty) {
-      _aliveFlowNames = [];
+    for (int i = 0; i < str.length; i++) {
+      var c = str[i];
 
-      if (_namedFlows != null) {
-        for (var flowName in _namedFlows!.keys) {
-          if (flowName != kDefaultFlowName) {
-            _aliveFlowNames!.add(flowName);
-          }
-        }
+      bool isInlineWhitespace = c == ' ' || c == '\t';
+
+      if (isInlineWhitespace && currentWhitespaceStart == -1) {
+        currentWhitespaceStart = i;
       }
 
-      _aliveFlowNamesDirty = false;
+      if (!isInlineWhitespace) {
+        if (c != '\n' &&
+            currentWhitespaceStart > 0 &&
+            currentWhitespaceStart != startOfLine) {
+          sb.write(' ');
+        }
+        currentWhitespaceStart = -1;
+      }
+
+      if (c == '\n') {
+        startOfLine = i + 1;
+      }
+
+      if (!isInlineWhitespace) {
+        sb.write(c);
+      }
     }
 
-    return _aliveFlowNames ?? [];
+    return sb.toString();
   }
 
-  List<String>? _aliveFlowNames;
-
-  bool get inExpressionEvaluation =>
-      callStack.currentElement.inExpressionEvaluation;
-  set inExpressionEvaluation(bool value) {
-    callStack.currentElement.inExpressionEvaluation = value;
+  void goToStart() {
+    callStack.currentElement.currentPointer = Pointer.startOf(
+      story.mainContentContainer,
+    );
   }
 
-  void switchFlowInternal(String flowName) {
-    if (flowName.isEmpty) {
-      throw Exception('Must pass a non-null string to Story.SwitchFlow');
-    }
-
-    if (_namedFlows == null) {
-      _namedFlows = {};
-      _namedFlows![kDefaultFlowName] = _currentFlow;
-    }
-
-    if (flowName == _currentFlow.name) {
-      return;
-    }
-
-    Flow? flow;
-    if (!_namedFlows!.containsKey(flowName)) {
-      flow = Flow(flowName, story);
-      _namedFlows![flowName] = flow;
-      _aliveFlowNamesDirty = true;
-    } else {
-      flow = _namedFlows![flowName];
-    }
-
-    _currentFlow = flow!;
-    variablesState.callStack = _currentFlow.callStack;
-
-    // Cause text to be regenerated from output stream if necessary
-    outputStreamDirty();
-  }
-
-  void switchToDefaultFlowInternal() {
-    if (_namedFlows == null) return;
-    switchFlowInternal(kDefaultFlowName);
-  }
-
-  void removeFlowInternal(String flowName) {
-    if (flowName.isEmpty) {
-      throw Exception('Must pass a non-null string to Story.DestroyFlow');
-    }
-    if (flowName == kDefaultFlowName) {
-      throw Exception('Cannot destroy default flow');
-    }
-
-    // If we're currently in the flow that's being removed, switch back to default
-    if (_currentFlow.name == flowName) {
-      switchToDefaultFlowInternal();
-    }
-
-    _namedFlows!.remove(flowName);
-    _aliveFlowNamesDirty = true;
-  }
-
+  // Warning: Any Runtime.Object content referenced within the StoryState will
+  // be re-referenced rather than cloned. This is generally okay though since
+  // Runtime.Objects are treated as immutable after they've been set up.
+  // (e.g. we don't edit a Runtime.StringValue after it's been created an added.)
+  // I wonder if there's a sensible way to enforce that..??
   StoryState copyAndStartPatching(bool forBackgroundSave) {
-    final copy = StoryState(story);
+    var copy = StoryState(story);
 
     copy._patch = StatePatch(_patch);
 
     // Hijack the new default flow to become a copy of our current one
     // If the patch is applied, then this new flow will replace the old one in _namedFlows
-    copy._currentFlow = Flow(_currentFlow.name, story);
-    copy._currentFlow.callStack = CallStack(_currentFlow.callStack);
+    copy._currentFlow.name = _currentFlow.name;
+    copy._currentFlow.callStack = CallStack.copy(_currentFlow.callStack);
     copy._currentFlow.outputStream.addAll(_currentFlow.outputStream);
     copy.outputStreamDirty();
 
@@ -1066,7 +530,7 @@ class StoryState {
     // (Assuming we're in multi-flow mode at all. If we're not then
     // the above copy is simply the default flow copy and we're done)
     if (_namedFlows != null) {
-      copy._namedFlows = {};
+      copy._namedFlows = <String, Flow>{};
       for (var namedFlow in _namedFlows!.entries) {
         copy._namedFlows![namedFlow.key] = namedFlow.value;
       }
@@ -1075,12 +539,12 @@ class StoryState {
     }
 
     if (hasError) {
-      copy.currentErrors = [];
-      copy.currentErrors!.addAll(currentErrors!);
+      copy.currentErrors = <String>[];
+      copy.currentErrors?.addAll(currentErrors ?? []);
     }
     if (hasWarning) {
-      copy.currentWarnings = [];
-      copy.currentWarnings!.addAll(currentWarnings!);
+      copy.currentWarnings = <String>[];
+      copy.currentWarnings?.addAll(currentWarnings ?? []);
     }
 
     // ref copy - exactly the same variables state!
@@ -1127,22 +591,763 @@ class StoryState {
     variablesState.applyPatch();
 
     for (var pathToCount in _patch!.visitCounts.entries) {
-      applyCountChanges(pathToCount.key, pathToCount.value, isVisit: true);
+      applyCountChanges(pathToCount.key, pathToCount.value, true);
     }
 
     for (var pathToIndex in _patch!.turnIndices.entries) {
-      applyCountChanges(pathToIndex.key, pathToIndex.value, isVisit: false);
+      applyCountChanges(pathToIndex.key, pathToIndex.value, false);
     }
 
     _patch = null;
   }
 
   void applyCountChanges(
-    Container container,
-    int newCount, {
-    required bool isVisit,
-  }) {
-    final counts = isVisit ? _visitCounts : _turnIndices;
+    RuntimeContainer container,
+    int newCount,
+    bool isVisit,
+  ) {
+    var counts = isVisit ? _visitCounts : _turnIndices;
     counts[container.path.toString()] = newCount;
   }
+
+  void writeJson(SimpleJsonWriter writer) {
+    writer.writeObjectStart();
+
+    // Flows
+    writer.writePropertyStart("flows");
+    writer.writeObjectStart();
+
+    // Multi-flow
+    if (_namedFlows != null) {
+      for (var namedFlow in _namedFlows!.entries) {
+        writer.writeProperty(namedFlow.key, namedFlow.value.writeJson);
+      }
+    }
+    // Single flow
+    else {
+      writer.writeProperty(_currentFlow.name, _currentFlow.writeJson);
+    }
+
+    writer.writeObjectEnd();
+    writer.writePropertyEnd(); // end of flows
+
+    writer.writeProperty(
+      "currentFlowName",
+      (w) => w.writeString(_currentFlow.name),
+    );
+
+    writer.writeProperty("variablesState", (w) => variablesState.writeJson(w));
+
+    writer.writeProperty(
+      "evalStack",
+      (w) => RuntimeJson.writeListRuntimeObjs(w, evaluationStack),
+    );
+
+    if (divertedPointer.isNull == false) {
+      writer.writeProperty(
+        "currentDivertTarget",
+        (w) => w.writeString(divertedPointer.path!.componentsString),
+      );
+    }
+
+    writer.writeProperty(
+      "visitCounts",
+      (w) => RuntimeJson.writeIntDictionary(w, _visitCounts),
+    );
+    writer.writeProperty(
+      "turnIndices",
+      (w) => RuntimeJson.writeIntDictionary(w, _turnIndices),
+    );
+
+    writer.writeProperty("turnIdx", (w) => w.writeInt(currentTurnIndex));
+    writer.writeProperty("storySeed", (w) => w.writeInt(storySeed));
+    writer.writeProperty("previousRandom", (w) => w.writeInt(previousRandom));
+
+    writer.writeProperty(
+      "inkSaveVersion",
+      (w) => w.writeInt(kInkSaveStateVersion),
+    );
+
+    // Not using this right now, but could do in future.
+    writer.writeProperty(
+      "inkFormatVersion",
+      (w) => w.writeInt(Story.inkVersionCurrent),
+    );
+
+    writer.writeObjectEnd();
+  }
+
+  void loadJsonObj(Map<String, dynamic> jObject) {
+    dynamic jSaveVersion = jObject["inkSaveVersion"];
+    if (jSaveVersion == null) {
+      throw Exception("ink save format incorrect, can't load.");
+    } else if (jSaveVersion < kMinCompatibleLoadVersion) {
+      throw Exception(
+        "Ink save format isn't compatible with the current version (saw '$jSaveVersion', but minimum is $kMinCompatibleLoadVersion), so can't load.",
+      );
+    }
+
+    // Flows: Always exists in latest format (even if there's just one default)
+    // but this dictionary doesn't exist in prev format
+    dynamic flowsObj = jObject["flows"];
+    if (flowsObj != null) {
+      var flowsObjDict = flowsObj as Map<String, dynamic>;
+
+      // Single default flow
+      if (flowsObjDict.length == 1) {
+        _namedFlows = null;
+      }
+      // Multi-flow, need to create flows dict
+      else if (_namedFlows == null) {
+        _namedFlows = <String, Flow>{};
+      }
+      // Multi-flow, already have a flows dict
+      else {
+        _namedFlows!.clear();
+      }
+
+      // Load up each flow (there may only be one)
+      flowsObjDict.forEach((name, flowObj) {
+        // Load up this flow using JSON data
+        var flow = Flow.fromJson(name, story, flowObj);
+
+        if (flowsObjDict.length == 1) {
+          _currentFlow = Flow.fromJson(name, story, flowObj);
+        } else {
+          _namedFlows![name] = flow;
+        }
+      });
+
+      if (_namedFlows != null && _namedFlows!.length > 1) {
+        var currFlowName = jObject["currentFlowName"] as String;
+        _currentFlow = _namedFlows![currFlowName]!;
+      }
+    }
+    // Old format: individually load up callstack, output stream, choices in current/default flow
+    else {
+      _namedFlows = null;
+      _currentFlow.name = kDefaultFlowName;
+      _currentFlow.callStack.setJsonToken(
+        jObject["callstackThreads"] as Map<String, dynamic>,
+        story,
+      );
+      _currentFlow.outputStream = RuntimeJson.jArrayToRuntimeObjList(
+        jObject["outputStream"] as List<dynamic>,
+      );
+      _currentFlow.currentChoices = RuntimeJson.jArrayToRuntimeObjList<Choice>(
+        jObject["currentChoices"] as List<dynamic>,
+      );
+
+      dynamic jChoiceThreadsObj = jObject["choiceThreads"];
+      _currentFlow.loadFlowChoiceThreads(
+        jChoiceThreadsObj as Map<String, dynamic>,
+        story,
+      );
+    }
+
+    outputStreamDirty();
+    _aliveFlowNamesDirty = true;
+
+    variablesState.setJsonToken(
+      jObject["variablesState"] as Map<String, dynamic>,
+    );
+    variablesState.callStack = _currentFlow.callStack;
+
+    _evaluationStack = RuntimeJson.jArrayToRuntimeObjList(
+      jObject["evalStack"] as List<dynamic>,
+    );
+
+    dynamic currentDivertTargetPath = jObject["currentDivertTarget"];
+    if (currentDivertTargetPath != null) {
+      var divertPath = Path.fromComponentsString(
+        currentDivertTargetPath.toString(),
+      );
+      divertedPointer = story.pointerAtPath(divertPath);
+    }
+
+    _visitCounts = RuntimeJson.jObjectToIntDictionary(
+      jObject["visitCounts"] as Map<String, dynamic>,
+    );
+    _turnIndices = RuntimeJson.jObjectToIntDictionary(
+      jObject["turnIndices"] as Map<String, dynamic>,
+    );
+
+    currentTurnIndex = jObject["turnIdx"] as int;
+    storySeed = jObject["storySeed"] as int;
+
+    // Not optional, but bug in inkjs means it's actually missing in inkjs saves
+    dynamic previousRandomObj = jObject["previousRandom"];
+    if (previousRandomObj != null) {
+      previousRandom = previousRandomObj as int;
+    } else {
+      previousRandom = 0;
+    }
+  }
+
+  void resetErrors() {
+    currentErrors = null;
+    currentWarnings = null;
+  }
+
+  void resetOutput({List<RuntimeObject>? objs}) {
+    outputStream.clear();
+    if (objs != null) outputStream.addAll(objs);
+    outputStreamDirty();
+  }
+
+  // Push to output stream, but split out newlines in text for consistency
+  // in dealing with them later.
+  void pushToOutputStream(RuntimeObject? obj) {
+    var text = obj as StringValue?;
+    if (text != null) {
+      var listText = trySplittingHeadTailWhitespace(text);
+      if (listText != null) {
+        for (var textObj in listText) {
+          pushToOutputStreamIndividual(textObj);
+        }
+      }
+      outputStreamDirty();
+      return;
+    }
+
+    pushToOutputStreamIndividual(obj);
+    outputStreamDirty();
+  }
+
+  void popFromOutputStream(int count) {
+    outputStream.removeRange(outputStream.length - count, outputStream.length);
+    outputStreamDirty();
+  }
+
+  // At both the start and the end of the string, split out the new lines like so:
+  //
+  //  "   \n  \n     \n  the string \n is awesome \n     \n     "
+  //      ^-----------^                           ^-------^
+  //
+  // Excess newlines are converted into single newlines, and spaces discarded.
+  // Outside spaces are significant and retained. "Interior" newlines within
+  // the main string are ignored, since this is for the purpose of gluing only.
+  //
+  //  - If no splitting is necessary, null is returned.
+  //  - A newline on its own is returned in a list for consistency.
+  List<StringValue>? trySplittingHeadTailWhitespace(StringValue single) {
+    String str = single.value;
+
+    int headFirstNewlineIdx = -1;
+    int headLastNewlineIdx = -1;
+    for (int i = 0; i < str.length; i++) {
+      String c = str[i];
+      if (c == '\n') {
+        if (headFirstNewlineIdx == -1) {
+          headFirstNewlineIdx = i;
+        }
+        headLastNewlineIdx = i;
+      } else if (c == ' ' || c == '\t') {
+        continue;
+      } else {
+        break;
+      }
+    }
+
+    int tailLastNewlineIdx = -1;
+    int tailFirstNewlineIdx = -1;
+    for (int i = str.length - 1; i >= 0; i--) {
+      String c = str[i];
+      if (c == '\n') {
+        if (tailLastNewlineIdx == -1) {
+          tailLastNewlineIdx = i;
+        }
+        tailFirstNewlineIdx = i;
+      } else if (c == ' ' || c == '\t') {
+        continue;
+      } else {
+        break;
+      }
+    }
+
+    // No splitting to be done?
+    if (headFirstNewlineIdx == -1 && tailLastNewlineIdx == -1) {
+      return null;
+    }
+
+    var listTexts = <StringValue>[];
+    int innerStrStart = 0;
+    int innerStrEnd = str.length;
+
+    if (headFirstNewlineIdx != -1) {
+      if (headFirstNewlineIdx > 0) {
+        var leadingSpaces = StringValue(str.substring(0, headFirstNewlineIdx));
+        listTexts.add(leadingSpaces);
+      }
+      listTexts.add(StringValue('\n'));
+      innerStrStart = headLastNewlineIdx + 1;
+    }
+
+    if (tailLastNewlineIdx != -1) {
+      innerStrEnd = tailFirstNewlineIdx;
+    }
+
+    if (innerStrEnd > innerStrStart) {
+      var innerStrText = str.substring(innerStrStart, innerStrEnd);
+      listTexts.add(StringValue(innerStrText));
+    }
+
+    if (tailLastNewlineIdx != -1 && tailFirstNewlineIdx > headLastNewlineIdx) {
+      listTexts.add(StringValue('\n'));
+      if (tailLastNewlineIdx < str.length - 1) {
+        int numSpaces = (str.length - tailLastNewlineIdx) - 1;
+        var trailingSpaces = StringValue(
+          str.substring(
+            tailLastNewlineIdx + 1,
+            tailLastNewlineIdx + 1 + numSpaces,
+          ),
+        );
+        listTexts.add(trailingSpaces);
+      }
+    }
+
+    return listTexts;
+  }
+
+  void pushToOutputStreamIndividual(RuntimeObject? obj) {
+    var glue = obj as Glue?;
+    var text = obj as StringValue?;
+
+    bool includeInOutput = true;
+
+    // New glue, so chomp away any whitespace from the end of the stream
+    if (glue != null) {
+      trimNewlinesFromOutputStream();
+      includeInOutput = true;
+    }
+    // New text: do we really want to append it, if it's whitespace?
+    // Two different reasons for whitespace to be thrown away:
+    //   - Function start/end trimming
+    //   - User defined glue: <>
+    // We also need to know when to stop trimming, when there's non-whitespace.
+    else if (text != null) {
+      // Where does the current function call begin?
+      var functionTrimIndex = -1;
+      var currEl = callStack.currentElement;
+      if (currEl.type == PushPopType.function) {
+        functionTrimIndex = currEl.functionStartInOuputStream;
+      }
+
+      // Do 2 things:
+      //  - Find latest glue
+      //  - Check whether we're in the middle of string evaluation
+      // If we're in string eval within the current function, we
+      // don't want to trim back further than the length of the current string.
+      int glueTrimIndex = -1;
+      for (int i = outputStream.length - 1; i >= 0; i--) {
+        var o = outputStream[i];
+        var c = o is ControlCommand ? o : null;
+        var g = o is Glue ? o : null;
+
+        // Find latest glue
+        if (g != null) {
+          glueTrimIndex = i;
+          break;
+        }
+        // Don't function-trim past the start of a string evaluation section
+        else if (c != null && c.commandType == ControlCommandType.beginString) {
+          if (i >= functionTrimIndex) {
+            functionTrimIndex = -1;
+          }
+          break;
+        }
+      }
+
+      // Where is the most agressive (earliest) trim point?
+      var trimIndex = -1;
+      if (glueTrimIndex != -1 && functionTrimIndex != -1) {
+        trimIndex = min(functionTrimIndex, glueTrimIndex);
+      } else if (glueTrimIndex != -1) {
+        trimIndex = glueTrimIndex;
+      } else {
+        trimIndex = functionTrimIndex;
+      }
+
+      // So, are we trimming then?
+      if (trimIndex != -1) {
+        // While trimming, we want to throw all newlines away,
+        // whether due to glue or the start of a function
+        if (text.isNewline) {
+          includeInOutput = false;
+        }
+        // Able to completely reset when normal text is pushed
+        else if (text.isNonWhitespace) {
+          if (glueTrimIndex > -1) {
+            removeExistingGlue();
+          }
+
+          // Tell all functions in callstack that we have seen proper text,
+          // so trimming whitespace at the start is done.
+          if (functionTrimIndex > -1) {
+            var callstackElements = callStack.elements;
+            for (int i = callstackElements.length - 1; i >= 0; i--) {
+              var el = callstackElements[i];
+              if (el.type == PushPopType.function) {
+                el.functionStartInOuputStream = -1;
+              } else {
+                break;
+              }
+            }
+          }
+        }
+      }
+      // De-duplicate newlines, and don't ever lead with a newline
+      else if (text.isNewline) {
+        if (outputStreamEndsInNewline || !outputStreamContainsContent) {
+          includeInOutput = false;
+        }
+      }
+    }
+
+    if (includeInOutput) {
+      if (obj == null) {
+        throw Exception("obj is null");
+      }
+      outputStream.add(obj);
+      outputStreamDirty();
+    }
+  }
+
+  void trimNewlinesFromOutputStream() {
+    int removeWhitespaceFrom = -1;
+
+    // Work back from the end, and try to find the point where
+    // we need to start removing content.
+    //  - Simply work backwards to find the first newline in a string of whitespace
+    // e.g. This is the content   \n   \n\n
+    //                            ^---------^ whitespace to remove
+    //                        ^--- first while loop stops here
+    int i = outputStream.length - 1;
+    while (i >= 0) {
+      var obj = outputStream[i];
+      var cmd = obj as ControlCommand?;
+      var txt = obj as StringValue?;
+
+      if (cmd != null || (txt != null && txt.isNonWhitespace)) {
+        break;
+      } else if (txt != null && txt.isNewline) {
+        removeWhitespaceFrom = i;
+      }
+      i--;
+    }
+
+    // Remove the whitespace
+    if (removeWhitespaceFrom >= 0) {
+      i = removeWhitespaceFrom;
+      while (i < outputStream.length) {
+        var text = outputStream[i] as StringValue?;
+        if (text != null) {
+          outputStream.removeAt(i);
+        } else {
+          i++;
+        }
+      }
+    }
+
+    outputStreamDirty();
+  }
+
+  // Only called when non-whitespace is appended
+  void removeExistingGlue() {
+    for (int i = outputStream.length - 1; i >= 0; i--) {
+      var c = outputStream[i];
+      if (c is Glue) {
+        outputStream.removeAt(i);
+      } else if (c is ControlCommand) {
+        // e.g. BeginString
+        break;
+      }
+    }
+
+    outputStreamDirty();
+  }
+
+  void pushEvaluationStack(RuntimeObject? obj) {
+    // Include metadata about the origin List for list values when
+    // they're used, so that lower level functions can make use
+    // of the origin list to get related items, or make comparisons
+    // with the integer values etc.
+    var listValue = obj as ListValue?;
+    if (listValue != null) {
+      // Update origin when list is has something to indicate the list origin
+      var rawList = listValue.value;
+      rawList.origins ??= [];
+      rawList.origins!.clear();
+
+      for (var n in rawList.originNames) {
+        ListDefinition? def = story.listDefinitions?.tryListGetDefinition(n);
+        if (!rawList.origins!.contains(def)) {
+          rawList.origins!.add(def!);
+        }
+      }
+    } else {
+      throw Exception("pushEvaluationStack: obj is null");
+    }
+
+    evaluationStack.add(obj!);
+  }
+
+  RuntimeObject popEvaluationStack() {
+    var obj = evaluationStack[evaluationStack.length - 1];
+    evaluationStack.removeAt(evaluationStack.length - 1);
+    return obj;
+  }
+
+  RuntimeObject peekEvaluationStack() {
+    return evaluationStack[evaluationStack.length - 1];
+  }
+
+  List<RuntimeObject> popEvaluationStackWithObjectCount(int numberOfObjects) {
+    if (numberOfObjects > evaluationStack.length) {
+      throw Exception('trying to pop too many objects');
+    }
+
+    var popped = evaluationStack.sublist(
+      evaluationStack.length - numberOfObjects,
+    );
+    evaluationStack.removeRange(
+      evaluationStack.length - numberOfObjects,
+      evaluationStack.length,
+    );
+    return popped;
+  }
+
+  /// Ends the current ink flow, unwrapping the callstack but without
+  /// affecting any variables. Useful if the ink is (say) in the middle
+  /// a nested tunnel, and you want it to reset so that you can divert
+  /// elsewhere using ChoosePathString(). Otherwise, after finishing
+  /// the content you diverted to, it would continue where it left off.
+  /// Calling this is equivalent to calling -> END in ink.
+  void forceEnd() {
+    callStack.reset();
+    _currentFlow.currentChoices.clear();
+    currentPointer = Pointer.nullPointer;
+    previousPointer = Pointer.nullPointer;
+    didSafeExit = true;
+  }
+
+  // Add the end of a function call, trim any whitespace from the end.
+  // We always trim the start and end of the text that a function produces.
+  // The start whitespace is discard as it is generated, and the end
+  // whitespace is trimmed in one go here when we pop the function.
+  void trimWhitespaceFromFunctionEnd() {
+    assert(callStack.currentElement.type == PushPopType.function);
+
+    var functionStartPoint =
+        callStack.currentElement.functionStartInOuputStream;
+
+    // If the start point has become -1, it means that some non-whitespace
+    // text has been pushed, so it's safe to go as far back as we're able.
+    if (functionStartPoint == -1) {
+      functionStartPoint = 0;
+    }
+
+    // Trim whitespace from END of function call
+    for (var i = outputStream.length - 1; i >= functionStartPoint; i--) {
+      var obj = outputStream[i];
+      var txt = obj as StringValue?;
+      var cmd = obj as ControlCommand?;
+      if (txt == null) continue;
+      if (cmd != null) break;
+
+      if (txt.isNewline || txt.isInlineWhitespace) {
+        outputStream.removeAt(i);
+        outputStreamDirty();
+      } else {
+        break;
+      }
+    }
+  }
+
+  void popCallstack([PushPopType? popType]) {
+    // Add the end of a function call, trim any whitespace from the end.
+    if (callStack.currentElement.type == PushPopType.function) {
+      trimWhitespaceFromFunctionEnd();
+    }
+
+    callStack.pop(popType);
+  }
+
+  // Don't make public since the method need to be wrapped in Story for visit counting
+  void setChosenPath(Path path, bool incrementingTurnIndex) {
+    // Changing direction, assume we need to clear current set of choices
+    _currentFlow.currentChoices.clear();
+
+    var newPointer = story.pointerAtPath(path);
+    if (!newPointer.isNull && newPointer.index == -1) {
+      newPointer.index = 0;
+    }
+
+    currentPointer = newPointer;
+
+    if (incrementingTurnIndex) {
+      currentTurnIndex++;
+    }
+  }
+
+  void startFunctionEvaluationFromGame(
+    RuntimeContainer funcContainer,
+    List<dynamic> arguments,
+  ) {
+    callStack.push(
+      PushPopType.functionEvaluationFromGame,
+      externalEvaluationStackHeight: evaluationStack.length,
+    );
+    callStack.currentElement.currentPointer = Pointer.startOf(funcContainer);
+
+    passArgumentsToEvaluationStack(arguments);
+  }
+
+  void passArgumentsToEvaluationStack(List<dynamic>? arguments) {
+    // Pass arguments onto the evaluation stack
+    if (arguments != null) {
+      for (var i = 0; i < arguments.length; i++) {
+        if (!(arguments[i] is int ||
+            arguments[i] is double ||
+            arguments[i] is String ||
+            arguments[i] is bool ||
+            arguments[i] is InkList)) {
+          throw Exception(
+            'ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must be int, float, string, bool or InkList. Argument was ${arguments[i] == null ? "null" : arguments[i].runtimeType}',
+          );
+        }
+
+        pushEvaluationStack(
+          AbstractValue.create(arguments[i]) as RuntimeObject,
+        );
+      }
+    }
+  }
+
+  bool tryExitFunctionEvaluationFromGame() {
+    if (callStack.currentElement.type ==
+        PushPopType.functionEvaluationFromGame) {
+      currentPointer = Pointer.nullPointer;
+      didSafeExit = true;
+      return true;
+    }
+
+    return false;
+  }
+
+  dynamic completeFunctionEvaluationFromGame() {
+    if (callStack.currentElement.type !=
+        PushPopType.functionEvaluationFromGame) {
+      throw Exception(
+        'Expected external function evaluation to be complete. Stack trace: ${callStack.callStackTrace}',
+      );
+    }
+
+    int originalEvaluationStackHeight =
+        callStack.currentElement.evaluationStackHeightWhenPushed;
+
+    // Do we have a returned value?
+    // Potentially pop multiple values off the stack, in case we need
+    // to clean up after ourselves (e.g. caller of EvaluateFunction may
+    // have passed too many arguments, and we currently have no way to check for that)
+    RuntimeObject? returnedObj;
+    while (evaluationStack.length > originalEvaluationStackHeight) {
+      var poppedObj = popEvaluationStack();
+      returnedObj ??= poppedObj;
+    }
+
+    // Finally, pop the external function evaluation
+    popCallstack(PushPopType.functionEvaluationFromGame);
+
+    // What did we get back?
+    if (returnedObj != null) {
+      if (returnedObj is RuntimeVoid) {
+        return null;
+      }
+
+      // Some kind of value, if not void
+      var returnVal = returnedObj as Value;
+
+      // DivertTargets get returned as the string of components
+      // (rather than a Path, which isn't public)
+      if (returnVal.valueType == ValueType.divertTarget) {
+        return returnVal.valueObject.toString();
+      }
+
+      // Other types can just have their exact object type:
+      // int, float, string. VariablePointers get returned as strings.
+      return returnVal.valueObject;
+    }
+
+    return null;
+  }
+
+  void addError(String message, bool isWarning) {
+    if (!isWarning) {
+      currentErrors ??= <String>[];
+      currentErrors!.add(message);
+    } else {
+      currentWarnings ??= <String>[];
+      currentWarnings!.add(message);
+    }
+  }
+
+  void outputStreamDirty() {
+    _outputStreamTextDirty = true;
+    _outputStreamTagsDirty = true;
+  }
+
+  void switchFlowInternal(String? flowName) {
+    if (flowName == null) {
+      throw Exception("Must pass a non-null string to Story.SwitchFlow");
+    }
+
+    if (_namedFlows == null) {
+      _namedFlows = <String, Flow>{};
+      _namedFlows![kDefaultFlowName] = _currentFlow;
+    }
+
+    if (flowName == _currentFlow.name) {
+      return;
+    }
+
+    Flow? flow = _namedFlows![flowName];
+    if (flow == null) {
+      flow = Flow(flowName, story);
+      _namedFlows![flowName] = flow;
+      _aliveFlowNamesDirty = true;
+    }
+
+    _currentFlow = flow;
+    variablesState.callStack = _currentFlow.callStack;
+
+    // Cause text to be regenerated from output stream if necessary
+    outputStreamDirty();
+  }
+
+  void switchToDefaultFlowInternal() {
+    if (_namedFlows == null) return;
+    switchFlowInternal(kDefaultFlowName);
+  }
+
+  void removeFlowInternal(String? flowName) {
+    if (flowName == null) {
+      throw Exception("Must pass a non-null string to Story.DestroyFlow");
+    }
+    if (flowName == kDefaultFlowName) {
+      throw Exception("Cannot destroy default flow");
+    }
+
+    // If we're currently in the flow that's being removed, switch back to default
+    if (_currentFlow.name == flowName) {
+      switchToDefaultFlowInternal();
+    }
+
+    _namedFlows!.remove(flowName);
+    _aliveFlowNamesDirty = true;
+  }
+
+  // REMEMBER! REMEMBER! REMEMBER!
+  // When adding state, update the Copy method and serialisation
+  // REMEMBER! REMEMBER! REMEMBER!
 }

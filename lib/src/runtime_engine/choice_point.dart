@@ -35,7 +35,7 @@ class ChoicePoint extends RuntimeObject {
     _pathOnChoice = value;
   }
 
-  Container? get choiceTarget {
+  RuntimeContainer? get choiceTarget {
     return resolvePath(_pathOnChoice!).container;
   }
 

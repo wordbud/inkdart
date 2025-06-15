@@ -19,7 +19,7 @@ class VariablesState extends Iterable<String> {
   // INSTANCE VARIABLES
 
   /// Callback for when a variable changes
-  VariableChanged? onVariableChanged; //TODO: subscriber issues
+  VariableChanged? variableChangedEvent; //TODO: subscriber issues
 
   /// Current state patch
   StatePatch? patch;
@@ -38,7 +38,7 @@ class VariablesState extends Iterable<String> {
 
   Map<String, RuntimeObject> _globalVariables = {};
   Map<String, RuntimeObject>? _defaultGlobalVariables;
-  final ListDefinitionsOrigin _listDefsOrigin;
+  final ListDefinitionsOrigin? _listDefsOrigin;
   HashSet<String>? _changedVariablesForBatchObs;
   bool _batchObservingVariableChanges = false;
 
@@ -95,7 +95,7 @@ class VariablesState extends Iterable<String> {
   /// Notify observers of variable changes
   void notifyObservers(Map<String, RuntimeObject> changedVars) {
     for (final varToVal in changedVars.entries) {
-      onVariableChanged?.call(varToVal.key, varToVal.value);
+      variableChangedEvent?.call(varToVal.key, varToVal.value);
     }
   }
 
@@ -200,7 +200,7 @@ class VariablesState extends Iterable<String> {
   }
 
   /// Get variable with name
-  RuntimeObject? getVariableWithName(String name) {
+  RuntimeObject? getVariableWithName(String? name) {
     return getVariableWithNameAndContextIndex(name, -1);
   }
 
@@ -218,7 +218,7 @@ class VariablesState extends Iterable<String> {
 
   /// Get variable with name and context index
   RuntimeObject? getVariableWithNameAndContextIndex(
-    String name,
+    String? name,
     int contextIndex,
   ) {
     final varValue = getRawVariableWithName(name, contextIndex);
@@ -233,7 +233,7 @@ class VariablesState extends Iterable<String> {
   }
 
   /// Get raw variable with name and context index
-  RuntimeObject? getRawVariableWithName(String name, int contextIndex) {
+  RuntimeObject? getRawVariableWithName(String? name, int contextIndex) {
     RuntimeObject? varValue;
 
     // 0 context = global
@@ -257,7 +257,7 @@ class VariablesState extends Iterable<String> {
         return _defaultGlobalVariables![name];
       }
 
-      final listItemValue = _listDefsOrigin.findSingleItemListWithName(name);
+      final listItemValue = _listDefsOrigin?.findSingleItemListWithName(name);
       if (listItemValue != null) return listItemValue;
     }
 
@@ -345,7 +345,7 @@ class VariablesState extends Iterable<String> {
       _globalVariables[variableName] = value;
     }
 
-    if (onVariableChanged != null && value != oldValue) {
+    if (variableChangedEvent != null && value != oldValue) {
       if (_batchObservingVariableChanges) {
         if (patch != null) {
           patch!.addChangedVariable(variableName);
@@ -353,7 +353,7 @@ class VariablesState extends Iterable<String> {
           _changedVariablesForBatchObs!.add(variableName);
         }
       } else {
-        onVariableChanged!(variableName, value);
+        variableChangedEvent!(variableName, value);
       }
     }
   }

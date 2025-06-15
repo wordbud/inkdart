@@ -15,7 +15,7 @@ class RuntimeObject {
   // INSTANCE VARIABLES
 
   /// [RuntimeObject]s can be included in the main Story as a hierarchy.
-  /// Usually parents are [Container] objects.
+  /// Usually parents are [RuntimeContainer] objects.
   RuntimeObject? parent;
 
   DebugMetadata? _debugMetadata;
@@ -41,8 +41,8 @@ class RuntimeObject {
         final List<PathComponent> comps = [];
 
         RuntimeObject child = this;
-        Container? container = child.parent is Container
-            ? child.parent as Container
+        RuntimeContainer? container = child.parent is RuntimeContainer
+            ? child.parent as RuntimeContainer
             : null;
 
         while (container != null) {
@@ -59,8 +59,8 @@ class RuntimeObject {
           }
 
           child = container;
-          container = container.parent is Container
-              ? container.parent as Container
+          container = container.parent is RuntimeContainer
+              ? container.parent as RuntimeContainer
               : null;
         }
 
@@ -71,12 +71,12 @@ class RuntimeObject {
     return _path!;
   }
 
-  Container? get rootContentContainer {
+  RuntimeContainer? get rootContentContainer {
     RuntimeObject ancestor = this;
     while (ancestor.parent != null) {
       ancestor = ancestor.parent!;
     }
-    return (ancestor is Container) ? ancestor : null;
+    return (ancestor is RuntimeContainer) ? ancestor : null;
   }
 
   @override
@@ -115,8 +115,8 @@ class RuntimeObject {
 
   SearchResult resolvePath(Path path) {
     if (path.isRelative) {
-      Container? nearestContainer = this is Container
-          ? this as Container
+      RuntimeContainer? nearestContainer = this is RuntimeContainer
+          ? this as RuntimeContainer
           : null;
 
       if (nearestContainer != null) {
@@ -124,7 +124,9 @@ class RuntimeObject {
           parent != null,
           "Can't resolve relative path because we don't have a parent",
         );
-        nearestContainer = parent is Container ? parent as Container : null;
+        nearestContainer = parent is RuntimeContainer
+            ? parent as RuntimeContainer
+            : null;
         assert(nearestContainer != null, "Expected parent to be a container");
         assert(path.getComponent(0).isParent);
         path = path.tail;

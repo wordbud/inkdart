@@ -108,7 +108,7 @@ class RuntimeJson {
   }
 
   static void writeRuntimeObject(SimpleJsonWriter writer, RuntimeObject obj) {
-    if (obj is Container) {
+    if (obj is RuntimeContainer) {
       writeRuntimeContainer(writer, obj);
       return;
     }
@@ -521,7 +521,7 @@ class RuntimeJson {
 
   static void writeRuntimeContainer(
     SimpleJsonWriter writer,
-    Container container, {
+    RuntimeContainer container, {
     bool withoutName = false,
   }) {
     writer.writeArrayStart();
@@ -546,7 +546,7 @@ class RuntimeJson {
             name,
             (w) => writeRuntimeContainer(
               w,
-              content as Container,
+              content as RuntimeContainer,
               withoutName: true,
             ),
           );
@@ -569,8 +569,8 @@ class RuntimeJson {
     writer.writeArrayEnd();
   }
 
-  static Container jArrayToContainer(List<dynamic> jArray) {
-    var container = Container();
+  static RuntimeContainer jArrayToContainer(List<dynamic> jArray) {
+    var container = RuntimeContainer();
     container.content = jArrayToRuntimeObjList(jArray, skipLast: true);
 
     var terminatingObj = jArray[jArray.length - 1] as Map<String, dynamic>;
@@ -583,7 +583,7 @@ class RuntimeJson {
         container.name = value.toString();
       } else {
         var namedContentItem = jTokenToRuntimeObject(value);
-        if (namedContentItem is Container) {
+        if (namedContentItem is RuntimeContainer) {
           namedContentItem.name = key;
         }
         namedOnlyContent[key] = namedContentItem!;

@@ -4,7 +4,7 @@ import 'path.dart';
 import 'search_result.dart';
 import 'value.dart';
 
-class Container extends RuntimeObject implements INamedContent {
+class RuntimeContainer extends RuntimeObject implements INamedContent {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -117,12 +117,12 @@ class Container extends RuntimeObject implements INamedContent {
 
   Path get internalPathToFirstLeafContent {
     final List<PathComponent> components = [];
-    Container? container = this;
+    RuntimeContainer? container = this;
     while (container != null) {
       if (container.content.isNotEmpty) {
         components.add(PathComponent.fromIndex(0));
-        container = container.content.first is Container
-            ? container.content.first as Container
+        container = container.content.first is RuntimeContainer
+            ? container.content.first as RuntimeContainer
             : null;
       } else {
         container = null;
@@ -184,7 +184,7 @@ class Container extends RuntimeObject implements INamedContent {
     namedContent[namedContentObj.name] = namedContentObj;
   }
 
-  void addContentsOfContainer(Container otherContainer) {
+  void addContentsOfContainer(RuntimeContainer otherContainer) {
     content.addAll(otherContainer.content);
     for (final obj in otherContainer.content) {
       obj.parent = this;
@@ -193,10 +193,10 @@ class Container extends RuntimeObject implements INamedContent {
   }
 
   SearchResult contentAtPath(
-    Path path, [
+    Path path, {
     int partialPathStart = 0,
     int partialPathLength = -1,
-  ]) {
+  }) {
     if (partialPathLength == -1) {
       partialPathLength = path.length;
     }
@@ -204,7 +204,7 @@ class Container extends RuntimeObject implements INamedContent {
     final result = SearchResult();
     result.approximate = false;
 
-    Container? currentContainer = this;
+    RuntimeContainer? currentContainer = this;
     RuntimeObject currentObj = this;
 
     for (var i = partialPathStart; i < partialPathLength; i++) {
@@ -228,7 +228,7 @@ class Container extends RuntimeObject implements INamedContent {
       // Is the object a container as expected? It might
       // no longer be if the content has shuffled around, so what
       // was originally a container no longer is.
-      var nextContainer = foundObj as Container?;
+      var nextContainer = foundObj as RuntimeContainer?;
       if (i < partialPathLength - 1 && nextContainer == null) {
         result.approximate = true;
         break;
@@ -273,8 +273,8 @@ class Container extends RuntimeObject implements INamedContent {
     for (int i = 0; i < content.length; i++) {
       final obj = content[i];
 
-      if (obj is Container) {
-        final Container container = obj;
+      if (obj is RuntimeContainer) {
+        final RuntimeContainer container = obj;
 
         container.buildStringOfHierarchy(sb, indentation, pointedObj);
       } else {
@@ -292,7 +292,7 @@ class Container extends RuntimeObject implements INamedContent {
         sb.write(",");
       }
 
-      if (obj is! Container && obj == pointedObj) {
+      if (obj is! RuntimeContainer && obj == pointedObj) {
         sb.write("  <---");
       }
 
@@ -314,8 +314,11 @@ class Container extends RuntimeObject implements INamedContent {
       sb.writeln("-- named: --");
 
       for (final objKV in onlyNamed.entries) {
-        assert(objKV.value is Container, "Can only print out named Containers");
-        final container = objKV.value as Container;
+        assert(
+          objKV.value is RuntimeContainer,
+          "Can only print out named Containers",
+        );
+        final container = objKV.value as RuntimeContainer;
         container.buildStringOfHierarchy(sb, indentation, pointedObj);
 
         sb.write("\n");

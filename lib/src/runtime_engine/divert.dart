@@ -59,12 +59,12 @@ class Divert extends RuntimeObject {
       final targetObj = resolvePath(_targetPath!).obj;
 
       if (_targetPath!.getComponent(_targetPath!.length - 1).isIndex) {
-        _targetPointer.container = targetObj?.parent as Container?;
+        _targetPointer.container = targetObj?.parent as RuntimeContainer?;
         _targetPointer.index = _targetPath!
             .getComponent(_targetPath!.length - 1)
             .index;
       } else {
-        _targetPointer = Pointer.startOf(targetObj as Container);
+        _targetPointer = Pointer.startOf(targetObj as RuntimeContainer);
       }
     }
     return _targetPointer;

@@ -9,10 +9,10 @@ class Flow {
   //----------------------------
   // INSTANCE VARIABLES
 
-  final String name;
-  final CallStack callStack;
-  final List<RuntimeObject> outputStream;
-  final List<Choice> currentChoices;
+  String name;
+  CallStack callStack;
+  List<RuntimeObject> outputStream;
+  List<Choice> currentChoices;
 
   //----------------------------
   // CONSTRUCTORS

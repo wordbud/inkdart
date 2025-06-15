@@ -8,16 +8,16 @@ class StatePatch {
 
   Map<String, RuntimeObject> _globals = {};
   Set<String> _changedVariables = {};
-  Map<Container, int> _visitCounts = {};
-  Map<Container, int> _turnIndices = {};
+  Map<RuntimeContainer, int> _visitCounts = {};
+  Map<RuntimeContainer, int> _turnIndices = {};
 
   //----------------------------
   // GETTERS & SETTERS
 
   Map<String, RuntimeObject> get globals => _globals;
   Set<String> get changedVariables => _changedVariables;
-  Map<Container, int> get visitCounts => _visitCounts;
-  Map<Container, int> get turnIndices => _turnIndices;
+  Map<RuntimeContainer, int> get visitCounts => _visitCounts;
+  Map<RuntimeContainer, int> get turnIndices => _turnIndices;
 
   //----------------------------
   // CONSTRUCTORS
@@ -26,16 +26,20 @@ class StatePatch {
     if (toCopy != null) {
       _globals = Map<String, RuntimeObject>.from(toCopy._globals);
       _changedVariables = Set<String>.from(toCopy._changedVariables);
-      _visitCounts = Map<Container, int>.from(toCopy._visitCounts);
-      _turnIndices = Map<Container, int>.from(toCopy._turnIndices);
+      _visitCounts = Map<RuntimeContainer, int>.from(toCopy._visitCounts);
+      _turnIndices = Map<RuntimeContainer, int>.from(toCopy._turnIndices);
     }
   }
 
   //----------------------------
   // PUBLIC METHODS
 
-  RuntimeObject? tryGetGlobal(String name) {
-    return _globals[name];
+  RuntimeObject? tryGetGlobal(String? name) {
+    if (name != null) {
+      return _globals[name];
+    } else {
+      return null;
+    }
   }
 
   void setGlobal(String name, RuntimeObject value) {
@@ -44,21 +48,21 @@ class StatePatch {
 
   // ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  int? tryGetVisitCount(Container container) {
+  int? tryGetVisitCount(RuntimeContainer container) {
     return _visitCounts[container];
   }
 
-  void setVisitCount(Container container, int count) {
+  void setVisitCount(RuntimeContainer container, int count) {
     _visitCounts[container] = count;
   }
 
   // ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  int? tryGetTurnIndex(Container container) {
+  int? tryGetTurnIndex(RuntimeContainer container) {
     return _turnIndices[container];
   }
 
-  void setTurnIndex(Container container, int index) {
+  void setTurnIndex(RuntimeContainer container, int index) {
     _turnIndices[container] = index;
   }
 

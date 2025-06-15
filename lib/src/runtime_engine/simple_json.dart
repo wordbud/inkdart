@@ -287,7 +287,7 @@ class SimpleJsonWriter {
     _writer = StringBuffer();
   }
 
-  SimpleJsonWriter.stream(Stream<List<int>> stream) {
+  SimpleJsonWriter.fromStream(Stream<List<int>> stream) {
     _stream = stream;
     _writer = StringBuffer();
   }

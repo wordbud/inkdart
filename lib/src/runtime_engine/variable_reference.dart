@@ -15,7 +15,7 @@ class VariableReference extends RuntimeObject {
   //----------------------------
   // GETTERS & SETTERS
 
-  Container? get containerForCount {
+  RuntimeContainer? get containerForCount {
     if (pathForCount == null) return null;
     return resolvePath(pathForCount!).container;
   }
