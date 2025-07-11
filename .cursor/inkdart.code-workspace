@@ -10,5 +10,10 @@
 			"path": "../../inkjs"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"dart.analysisExcludedFolders": [
+			"../../inkjs",
+			"../../ink"
+		]
+	}
 }
