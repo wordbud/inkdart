@@ -322,10 +322,11 @@ class Story extends RuntimeObject {
 
   void switchFlow(String flowName) {
     _ifAsyncWeCant("switch flow");
-    if (_asyncSaving)
+    if (_asyncSaving) {
       throw Exception(
         "Story is already in background saving mode, can't switch flow to $flowName",
       );
+    }
 
     state.switchFlowInternal(flowName);
   }
@@ -809,10 +810,11 @@ class Story extends RuntimeObject {
   /// Returns the state for background thread save.
   StoryState copyStateForBackgroundThreadSave() {
     _ifAsyncWeCant("start saving on a background thread");
-    if (_asyncSaving)
+    if (_asyncSaving) {
       throw Exception(
         "Story is already in background saving mode, can't call copyStateForBackgroundThreadSave again!",
       );
+    }
     var stateToSave = _state;
     _state = _state.copyAndStartPatching(true);
     _asyncSaving = true;
