@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 
-import 'object.dart';
 import 'list_definition.dart';
 import 'story.dart';
 import 'value.dart';
@@ -497,7 +496,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// lists respectively.
   /// WARNING: Calling this method requires a full sort of all the elements in
   /// the list.
-  InkList listWithSubRange(RuntimeObject minBound, RuntimeObject maxBound) {
+  InkList listWithSubRange(Object minBound, Object maxBound) {
     if (isEmpty) return InkList();
 
     final ordered = orderedItems;
@@ -506,17 +505,17 @@ class InkList extends DelegatingMap<InkListItem, int> {
     int maxValue = 1 << 63;
 
     if (minBound is int) {
-      minValue = minBound as int;
+      minValue = minBound;
     } else {
-      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
-        minValue = (minBound as InkList).minItem.value;
+      if (minBound is InkList && (minBound).isNotEmpty) {
+        minValue = (minBound).minItem.value;
       }
     }
 
     if (maxBound is int) {
-      maxValue = maxBound as int;
+      maxValue = maxBound;
     } else {
-      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
+      if (minBound is InkList && (minBound).isNotEmpty) {
         maxValue = (maxBound as InkList).maxItem.value;
       }
     }

@@ -11,7 +11,7 @@ abstract class AbstractValue extends RuntimeObject {
 
   AbstractValue cast(ValueType newType);
 
-  Object get valueObject;
+  dynamic get valueObject;
 
   static Value? create(Object val) {
     if (val is bool) {

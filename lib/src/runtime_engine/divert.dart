@@ -27,7 +27,7 @@ class Divert extends RuntimeObject {
 
   bool pushesToStack = false;
 
-  PushPopType? stackPushType;
+  PushPopType stackPushType = PushPopType.tunnel;
 
   bool isExternal = false;
 
@@ -101,7 +101,7 @@ class Divert extends RuntimeObject {
 
   Divert() : pushesToStack = false;
 
-  Divert.withStackPush(PushPopType this.stackPushType) : pushesToStack = true;
+  Divert.withStackPush(this.stackPushType) : pushesToStack = true;
 
   //----------------------------
   // PUBLIC METHODS

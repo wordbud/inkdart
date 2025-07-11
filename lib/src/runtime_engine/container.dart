@@ -246,7 +246,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   void buildStringOfHierarchy(
     StringBuffer sb,
     int indentation,
-    RuntimeObject pointedObj,
+    RuntimeObject? pointedObj,
   ) {
     void appendIndentation() {
       const int spacesPerIndent = 4;
