@@ -11,8 +11,6 @@ The new Dart files will go into the Dart project, in the folder `lib/src/` or on
 
 In porting the C# code to Dart, match the original logic as closely as possible without changing, adding, or removing any functionality. Much of the new code may not make sense initially, because it depends on other parts of the code that have not yet been ported to Dart.
 
-PLEASE IGNORE ANY LINTER ERRORS, AS THESE WILL NATURALLY ARISE FROM THE CODE REFERNCING OTHER PARTS OF THE CODE THAT HAVE NOT YET BEEN PORTED INTO DART. We will fix any remaining linter errors much later, after all of the necessary files have been created.
-
 Follow standart Dart style guidelines, even when they differ from the C# style that the original code is in. That means using proper casing for class/variable names, etc., which may differ from the C# conventions. If some part of the C# code can be written in idiomtic Dart, go ahead and do that as long as you are not making any changes to the resulting logic.
 
 The `Object` class in the C# code MUST be renamed to `RuntimeObject` everywhere it appears in the Dart code, to avoid conflicting with Dart's native Object class.
