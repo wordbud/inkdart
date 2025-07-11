@@ -169,9 +169,8 @@ class Story extends RuntimeObject {
   // Warning: When creating a Story using this constructor, you need to
   // call ResetState on it before use. Intended for compiler use only.
   // For normal use, use the constructor that takes a json string.
-  Story(RuntimeContainer contentContainer, {List<ListDefinition>? lists}) {
-    _mainContentContainer = contentContainer;
-
+  Story(RuntimeContainer contentContainer, {List<ListDefinition>? lists})
+    : _mainContentContainer = contentContainer {
     if (lists != null) {
       _listDefinitions = ListDefinitionsOrigin(lists);
     }
@@ -2697,7 +2696,7 @@ class Story extends RuntimeObject {
     }
   }
 
-  RuntimeContainer _mainContentContainer;
+  late RuntimeContainer _mainContentContainer;
   ListDefinitionsOrigin? _listDefinitions;
 
   Map<String, ExternalFunctionDef> _externals = {};
@@ -2706,7 +2705,7 @@ class Story extends RuntimeObject {
 
   RuntimeContainer? _temporaryEvaluationContainer;
 
-  StoryState _state;
+  late StoryState _state;
 
   bool _asyncContinueActive = false;
   StoryState? _stateSnapshotAtLastNewline;
