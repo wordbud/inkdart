@@ -79,16 +79,23 @@ class RuntimeCallStackThread {
 
         if (threadPointerResult.obj == null) {
           throw Exception(
-            "When loading state, internal story location couldn't be found: $currentContainerPathStr. Has the story changed since this save data was created?",
+            "When loading state, internal story location couldn't be found: "
+            "$currentContainerPathStr. Has the story changed since this save "
+            "data was created?",
           );
         } else if (threadPointerResult.approximate) {
           if (pointer.container != null) {
             storyContext.warning(
-              "When loading state, exact internal story location couldn't be found: '$currentContainerPathStr', so it was approximated to '${pointer.container?.path}' to recover. Has the story changed since this save data was created?",
+              "When loading state, exact internal story location couldn't be "
+              "found: '$currentContainerPathStr', so it was approximated to "
+              "'${pointer.container?.path}' to recover. Has the story changed "
+              "since this save data was created?",
             );
           } else {
             storyContext.warning(
-              "When loading state, exact internal story location couldn't be found: '$currentContainerPathStr' and it may not be recoverable. Has the story changed since this save data was created?",
+              "When loading state, exact internal story location couldn't be "
+              "found: '$currentContainerPathStr' and it may not be recoverable."
+              " Has the story changed since this save data was created?",
             );
           }
         }
@@ -211,7 +218,8 @@ class RuntimeCallStack {
   set currentThread(RuntimeCallStackThread value) {
     assert(
       _threads.length == 1,
-      "Shouldn't be directly setting the current thread when we have a stack of them",
+      "Shouldn't be directly setting the current thread when we have a stack "
+      "of them",
     );
     _threads.clear();
     _threads.add(value);
@@ -348,7 +356,8 @@ class RuntimeCallStack {
     int externalEvaluationStackHeight = 0,
     int outputStreamLengthWithPushed = 0,
   }) {
-    // When pushing to callstack, maintain the current content path, but jump out of expressions by default
+    // When pushing to callstack, maintain the current content path, but jump
+    // out of expressions by default
     var element = RuntimeCallStackElement(
       type,
       currentElement.currentPointer,

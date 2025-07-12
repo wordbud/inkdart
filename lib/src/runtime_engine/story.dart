@@ -84,10 +84,11 @@ class RuntimeStory extends RuntimeObject {
 
   final List<RuntimeContainer> _prevContainers = <RuntimeContainer>[];
 
-  /// An ink file can provide a fallback functions for when when an EXTERNAL has been left
-  /// unbound by the client, and the fallback function will be called instead. Useful when
-  /// testing a story in playmode, when it's not possible to write a client-side C# external
-  /// function, but you don't want it to fail to run.
+  /// An ink file can provide a fallback functions for when when an EXTERNAL has
+  /// been left unbound by the client, and the fallback function will be called
+  /// instead. Useful when testing a story in playmode, when it's not possible
+  /// to write a client-side C# external function, but you don't want it to
+  /// fail to run.
   bool allowExternalFunctionFallbacks = false;
 
   late RuntimeContainer _mainContentContainer;
@@ -190,16 +191,16 @@ class RuntimeStory extends RuntimeObject {
   ///
   RuntimeStoryState get state => _state;
 
-  /// Check whether more content is available if you were to call [continue()] - i.e.
-  /// are we mid story rather than at a choice point or at the end.
+  /// Check whether more content is available if you were to call [continue()]
+  /// - i.e. are we mid story rather than at a choice point or at the end.
   /// `true` if it's possible to call [continue()].
   bool get canContinue {
     return state.canContinue;
   }
 
-  /// If ContinueAsync was called (with milliseconds limit > 0) then this property
-  /// will return false if the ink evaluation isn't yet finished, and you need to call
-  /// it again in order for the Continue to fully complete.
+  /// If ContinueAsync was called (with milliseconds limit > 0) then this
+  /// property will return false if the ink evaluation isn't yet finished, and
+  /// you need to call it again in order for the Continue to fully complete.
   bool get asyncContinueComplete => !_asyncContinueActive;
 
   /// Get any global tags associated with the story. These are defined as
@@ -285,29 +286,34 @@ class RuntimeStory extends RuntimeObject {
     dynamic versionObj = rootObject['inkVersion'];
     if (versionObj == null) {
       throw RuntimeStoryException(
-        'ink version number not found. Are you sure it\'s a valid .ink.json file?',
+        'ink version number not found. Are you sure it\'s a valid .ink.json '
+        'file?',
       );
     }
 
     int formatFromFile = versionObj as int;
     if (formatFromFile > inkVersionCurrent) {
       throw RuntimeStoryException(
-        'Version of ink used to build story was newer than the current version of the engine',
+        'Version of ink used to build story was newer than the current '
+        'version of the engine',
       );
     } else if (formatFromFile < inkVersionMinimumCompatible) {
       throw RuntimeStoryException(
-        'Version of ink used to build story is too old to be loaded by this version of the engine',
+        'Version of ink used to build story is too old to be loaded by this '
+        'version of the engine',
       );
     } else if (formatFromFile != inkVersionCurrent) {
       print(
-        'WARNING: Version of ink used to build story doesn\'t match current version of engine. Non-critical, but recommend synchronising.',
+        'WARNING: Version of ink used to build story doesn\'t match current '
+        'version of engine. Non-critical, but recommend synchronising.',
       );
     }
 
     var rootToken = rootObject['root'];
     if (rootToken == null) {
       throw RuntimeStoryException(
-        'Root node for ink not found. Are you sure it\'s a valid .ink.json file?',
+        'Root node for ink not found. Are you sure it\'s a valid .ink.json '
+        'file?',
       );
     }
 
@@ -326,15 +332,18 @@ class RuntimeStory extends RuntimeObject {
   //----------------------------
   // PUBLIC METHODS
 
-  /// Start recording ink profiling information during calls to Continue on Story.
-  /// Return a Profiler instance that you can request a report from when you're finished.
+  /// Start recording ink profiling information during calls to Continue on
+  /// Story.
+  /// Return a Profiler instance that you can request a report from when you're
+  /// finished.
   RuntimeProfiler startProfiling() {
     _ifAsyncWeCant("start profiling");
     _profiler = RuntimeProfiler();
     return _profiler!;
   }
 
-  /// Stop recording ink profiling information during calls to Continue on Story.
+  /// Stop recording ink profiling information during calls to Continue on
+  /// Story.
   /// To generate a report from the profiler, call
   void endProfiling() {
     _profiler = null;
@@ -404,7 +413,8 @@ class RuntimeStory extends RuntimeObject {
     _ifAsyncWeCant("switch flow");
     if (_asyncSaving) {
       throw Exception(
-        "Story is already in background saving mode, can't switch flow to $flowName",
+        "Story is already in background saving mode, can't switch flow to "
+        "$flowName",
       );
     }
 
@@ -429,14 +439,15 @@ class RuntimeStory extends RuntimeObject {
     return currentText;
   }
 
-  /// An "asnychronous" version of Continue that only partially evaluates the ink,
-  /// with a budget of a certain time limit. It will exit ink evaluation early if
-  /// the evaluation isn't complete within the time limit, with the
+  /// An "asnychronous" version of Continue that only partially evaluates the
+  /// ink, with a budget of a certain time limit. It will exit ink evaluation
+  /// early if the evaluation isn't complete within the time limit, with the
   /// asyncContinueComplete property being false.
-  /// This is useful if ink evaluation takes a long time, and you want to distribute
-  /// it over multiple game frames for smoother animation.
-  /// If you pass a limit of zero, then it will fully evaluate the ink in the same
-  /// way as calling Continue (and in fact, this exactly what Continue does internally).
+  /// This is useful if ink evaluation takes a long time, and you want to
+  /// distribute it over multiple game frames for smoother animation.
+  /// If you pass a limit of zero, then it will fully evaluate the ink in the
+  /// same way as calling Continue (and in fact, this exactly what Continue
+  /// does internally).
   void continueAsync(double millisecsLimitAsync) {
     if (!_hasValidatedExternals) {
       validateExternalBindings();
@@ -481,14 +492,14 @@ class RuntimeStory extends RuntimeObject {
       }
     }
 
-    // There's new text but it's just spaces and tabs, so there's still the potential
-    // for glue to kill the newline.
+    // There's new text but it's just spaces and tabs, so there's still the
+    // potential for glue to kill the newline.
     return OutputStateChange.noChange;
   }
 
-  /// Continue the story until the next choice point or until it runs out of content.
-  /// This is as opposed to the Continue() method which only evaluates one line of
-  /// output at a time.
+  /// Continue the story until the next choice point or until it runs out of
+  /// content. This is as opposed to the Continue() method which only evaluates
+  /// one line of output at a time.
   ///
   /// The resulting text evaluated by the ink engine, concatenated together.
   String continueMaximally() {
@@ -543,11 +554,13 @@ class RuntimeStory extends RuntimeObject {
     if (result.obj == null ||
         (result.obj == _mainContentContainer && pathLengthToUse > 0)) {
       error(
-        "Failed to find content at path '$path', and no approximation of it was possible.",
+        "Failed to find content at path '$path', and no approximation of it "
+        "was possible.",
       );
     } else if (result.approximate) {
       warning(
-        "Failed to find content at path '$path', so it was approximated to: '${result.obj?.path}'.",
+        "Failed to find content at path '$path', so it was approximated "
+        "to: '${result.obj?.path}'.",
       );
     }
 
@@ -555,9 +568,9 @@ class RuntimeStory extends RuntimeObject {
   }
 
   /// Advanced usage!
-  /// If you have a large story, and saving state to JSON takes too long for your
-  /// framerate, you can temporarily freeze a copy of the state for saving on
-  /// a separate thread. Internally, the engine maintains a "diff patch".
+  /// If you have a large story, and saving state to JSON takes too long for
+  /// your framerate, you can temporarily freeze a copy of the state for saving
+  /// on a separate thread. Internally, the engine maintains a "diff patch".
   /// When you've finished saving your state, call BackgroundSaveComplete()
   /// and that diff patch will be applied, allowing the story to continue
   /// in its usual mode.
@@ -567,7 +580,8 @@ class RuntimeStory extends RuntimeObject {
     _ifAsyncWeCant("start saving on a background thread");
     if (_asyncSaving) {
       throw Exception(
-        "Story is already in background saving mode, can't call copyStateForBackgroundThreadSave again!",
+        "Story is already in background saving mode, can't call "
+        "copyStateForBackgroundThreadSave again!",
       );
     }
     var stateToSave = _state;
@@ -583,12 +597,14 @@ class RuntimeStory extends RuntimeObject {
     // of any async ink evaluation, since otherwise you'd be saving
     // during an intermediate state.
     // However, it's possible to *complete* the save in the middle of
-    // a glue-lookahead when there's a state stored in _stateSnapshotAtLastNewline.
+    // a glue-lookahead when there's a state stored in
+    // _stateSnapshotAtLastNewline.
     // This state will have its own patch that is newer than the save patch.
     // We hold off on the final apply until the glue-lookahead is finished.
     // In that case, the apply is always done, it's just that it may
     // apply the looked-ahead changes OR it may simply apply the changes
-    // made during the save process to the old _stateSnapshotAtLastNewline state.
+    // made during the save process to the old _stateSnapshotAtLastNewline
+    // state.
     if (_stateSnapshotAtLastNewline == null) {
       _state.applyAnyPatch();
     }
@@ -596,8 +612,8 @@ class RuntimeStory extends RuntimeObject {
     _asyncSaving = false;
   }
 
-  /// Change the current position of the story to the given path. From here you can
-  /// call Continue() to evaluate the next line.
+  /// Change the current position of the story to the given path. From here
+  /// you can call Continue() to evaluate the next line.
   ///
   /// The path string is a dot-separated path as used internally by the engine.
   /// These examples should work:
@@ -613,23 +629,26 @@ class RuntimeStory extends RuntimeObject {
   ///
   /// By default this will reset the callstack beforehand, which means that any
   /// tunnels, threads or functions you were in at the time of calling will be
-  /// discarded. This is different from the behaviour of ChooseChoiceIndex, which
-  /// will always keep the callstack, since the choices are known to come from the
-  /// correct state, and known their source thread.
+  /// discarded. This is different from the behaviour of ChooseChoiceIndex,
+  /// which will always keep the callstack, since the choices are known to
+  /// come from the correct state, and known their source thread.
   ///
-  /// You have the option of passing false to the resetCallstack parameter if you
-  /// don't want this behaviour, and will leave any active threads, tunnels or
-  /// function calls in-tact.
+  /// You have the option of passing false to the resetCallstack parameter if
+  /// you don't want this behaviour, and will leave any active threads, tunnels
+  /// or function calls in-tact.
   ///
   /// This is potentially dangerous! If you're in the middle of a tunnel,
-  /// it'll redirect only the inner-most tunnel, meaning that when you tunnel-return
+  /// it'll redirect only the inner-most tunnel, meaning that when you
+  /// tunnel-return
   /// using '->->', it'll return to where you were before. This may be what you
-  /// want though. However, if you're in the middle of a function, ChoosePathString
-  /// will throw an exception.
+  /// want though. However, if you're in the middle of a function,
+  /// ChoosePathString will throw an exception.
   ///
   /// [path] A dot-separted path string, as specified above.
-  /// [resetCallstack] Whether to reset the callstack first (see summary description).
-  /// [arguments] Optional set of arguments to pass, if path is to a knot that takes them.
+  /// [resetCallstack] Whether to reset the callstack first (see summary
+  /// description).
+  /// [arguments] Optional set of arguments to pass, if path is to a knot that
+  /// takes them.
   void choosePathString(
     String path, {
     bool resetCallstack = true,
@@ -640,8 +659,9 @@ class RuntimeStory extends RuntimeObject {
     if (resetCallstack) {
       this.resetCallstack();
     } else {
-      // ChoosePathString is potentially dangerous since you can call it when the stack is
-      // pretty much in any state. Let's catch one of the worst offenders.
+      // ChoosePathString is potentially dangerous since you can call it when
+      // the stack is pretty much in any state. Let's catch one of the worst
+      // offenders.
       if (state.callStack.currentElement.type == RuntimePushPopType.function) {
         String funcDetail = "";
         var container = state.callStack.currentElement.currentPointer.container;
@@ -649,7 +669,9 @@ class RuntimeStory extends RuntimeObject {
           funcDetail = "(${container.path.toString()}) ";
         }
         throw Exception(
-          "Story was running a function $funcDetail when you called choosePathString($path) - this is almost certainly not what you want! Full stack trace: \n${state.callStack.callStackTrace}",
+          "Story was running a function $funcDetail when you called "
+          "choosePathString($path) - this is almost certainly not what you "
+          "want! Full stack trace: \n${state.callStack.callStackTrace}",
         );
       }
     }
@@ -711,14 +733,21 @@ class RuntimeStory extends RuntimeObject {
   /// optional third parameter returnTextOutput. If set to true, we will
   /// return both the textOutput and the returned value, as an object.
   ///
-  /// Evaluates a function defined in ink, and gathers the possibly multi-line text as generated by the function.
-  /// This text output is any text written as normal content within the function, as opposed to the return value, as returned with `~ return`.
+  /// Evaluates a function defined in ink, and gathers the possibly multi-line
+  /// text as generated by the function.
+  /// This text output is any text written as normal content within the
+  /// function, as opposed to the return value, as returned with `~ return`.
   ///
-  /// Returns the return value as returned from the ink function with `~ return myValue`, or null if nothing is returned.
+  /// Returns the return value as returned from the ink function with
+  /// `~ return myValue`, or null if nothing is returned.
   ///
   /// [functionName] The name of the function as declared in ink.
-  /// [returnTextOutput] Whether to return the text output of the function - if true will be returned in a Record as the second element, with first element being the return value.
-  /// [arguments] The arguments that the ink function takes, if any. Note that we don't (can't) do any validation on the number of arguments right now, so make sure you get it right!
+  /// [returnTextOutput] Whether to return the text output of the function - if
+  /// true will be returned in a Record as the second element, with first
+  /// element being the return value.
+  /// [arguments] The arguments that the ink function takes, if any. Note that
+  /// we don't (can't) do any validation on the number of arguments right now,
+  /// so make sure you get it right!
   dynamic evaluateFunction(
     String functionName, {
     List<Object> arguments = const [],
@@ -798,8 +827,9 @@ class RuntimeStory extends RuntimeObject {
     }
   }
 
-  /// Try to get a reference to an external function. This was originally exposed for the
-  /// Ink-Unity integration plugin so that the inspector can list them.
+  /// Try to get a reference to an external function. This was originally
+  /// exposed for the Ink-Unity integration plugin so that the inspector can
+  /// list them.
   ExternalFunction? tryGetExternalFunction(
     String functionName,
     ExternalFunction? externalFunction,
@@ -837,23 +867,32 @@ class RuntimeStory extends RuntimeObject {
       //      EXTERNAL external()
       //
       // What was happening: The external() call would exit out early due to
-      // _stateSnapshotAtLastNewline having a value, leaving the evaluation stack
-      // without a return value on it. When the if-statement tried to pop a value,
-      // the evaluation stack would be empty, and there would be an exception.
+      // _stateSnapshotAtLastNewline having a value, leaving the evaluation
+      // stack without a return value on it. When the if-statement tried to
+      // pop a value, the evaluation stack would be empty, and there would be
+      // an exception.
       //
       // The snapshot rewinding code is only designed to work when outside of
-      // string generation code (there's a check for that in the snapshot rewinding code),
-      // hence these things are incompatible, you can't have unsafe functions that
-      // cause snapshot rewinding in the middle of string generation.
+      // string generation code (there's a check for that in the snapshot
+      // rewinding code), hence these things are incompatible, you can't have
+      // unsafe functions that cause snapshot rewinding in the middle of string
+      // generation.
       //
       error(
-        "External function $funcName could not be called because 1) it wasn't marked as lookaheadSafe when BindExternalFunction was called and 2) the story is in the middle of string generation, either because choice text is being generated, or because you have ink like \"hello {func()}\". You can work around this by generating the result of your function into a temporary variable before the string or choice gets generated: ~ temp x = $funcName()",
+        "External function $funcName could not be called because 1) it wasn't "
+        "marked as lookaheadSafe when BindExternalFunction was called and 2) "
+        "the story is in the middle of string generation, either because "
+        "choice text is being generated, or because you have ink "
+        "like \"hello {func()}\". You can work around this by generating the "
+        "result of your function into a temporary variable before the string "
+        "or choice gets generated: ~ temp x = $funcName()",
       );
       return;
     }
 
-    // Should this function break glue? Abort run if we've already seen a newline.
-    // Set a bool to tell it to restore the snapshot at the end of this instruction.
+    // Should this function break glue? Abort run if we've already seen a
+    // newline. Set a bool to tell it to restore the snapshot at the end of
+    // this instruction.
     if (foundExternal &&
         !funcDef.lookaheadSafe &&
         _stateSnapshotAtLastNewline != null) {
@@ -867,7 +906,8 @@ class RuntimeStory extends RuntimeObject {
         fallbackFunctionContainer = knotContainerWithName(funcName);
         _storyAssert(
           fallbackFunctionContainer != null,
-          "Trying to call EXTERNAL function '$funcName' which has not been bound, and fallback ink function could not be found.",
+          "Trying to call EXTERNAL function '$funcName' which has not been "
+          "bound, and fallback ink function could not be found.",
         );
 
         // Divert direct into fallback function and we're done
@@ -882,7 +922,8 @@ class RuntimeStory extends RuntimeObject {
       } else {
         _storyAssert(
           false,
-          "Trying to call EXTERNAL function '$funcName' which has not been bound (and ink fallbacks disabled).",
+          "Trying to call EXTERNAL function '$funcName' which has not been "
+          "bound (and ink fallbacks disabled).",
         );
       }
     }
@@ -908,7 +949,8 @@ class RuntimeStory extends RuntimeObject {
       returnObj = RuntimeAbstractValue.create(funcResult);
       _storyAssert(
         returnObj != null,
-        "Could not create ink value from returned object of type ${funcResult.runtimeType}",
+        "Could not create ink value from returned object of type "
+        "${funcResult.runtimeType}",
       );
     } else {
       returnObj = RuntimeVoid();
@@ -1037,7 +1079,11 @@ class RuntimeStory extends RuntimeObject {
     // Error for all missing externals
     else {
       final message =
-          "ERROR: Missing function binding for external${missingExternals.length > 1 ? 's' : ''}: '${missingExternals.join("', '")}' ${allowExternalFunctionFallbacks ? ", and no fallback ink function found." : " (ink fallbacks disabled)"}";
+          "ERROR: Missing function binding for "
+          "external${missingExternals.length > 1 ? 's' : ''}: "
+          "'${missingExternals.join("', '")}' "
+          "${allowExternalFunctionFallbacks ? ", and no fallback ink function "
+                    "found." : " (ink fallbacks disabled)"}";
 
       error(message);
     }
@@ -1059,7 +1105,8 @@ class RuntimeStory extends RuntimeObject {
 
     if (!state.variablesState.globalVariableExistsWithName(variableName)) {
       throw Exception(
-        "Cannot observe variable '$variableName' because it wasn't declared in the ink story.",
+        "Cannot observe variable '$variableName' because it wasn't declared "
+        "in the ink story.",
       );
     }
 
@@ -1070,26 +1117,30 @@ class RuntimeStory extends RuntimeObject {
     }
   }
 
-  /// Convenience function to allow multiple variables to be observed with the same
-  /// observer delegate function. See the singular ObserveVariable for details.
+  /// Convenience function to allow multiple variables to be observed with the
+  /// same observer delegate function. See the singular ObserveVariable for
+  /// details.
   /// The observer will get one call for every variable that has changed.
   ///
   /// [variableNames] The set of variables to observe.
-  /// [observer] The delegate function to call when any of the named variables change.
+  /// [observer] The delegate function to call when any of the named variables
+  /// change.
   void observeVariables(List<String> variableNames, VariableObserver observer) {
     for (var varName in variableNames) {
       observeVariable(varName, observer);
     }
   }
 
-  /// Removes the variable observer, to stop getting variable change notifications.
-  /// If you pass a specific variable name, it will stop observing that particular one. If you
-  /// pass null (or leave it blank, since it's optional), then the observer will be removed
-  /// from all variables that it's subscribed to. If you pass in a specific variable name and
-  /// null for the the observer, all observers for that variable will be removed.
+  /// Removes the variable observer, to stop getting variable change
+  /// notifications. If you pass a specific variable name, it will stop
+  /// observing that particular one. If you pass null (or leave it blank, since
+  /// it's optional), then the observer will be removed from all variables that
+  /// it's subscribed to. If you pass in a specific variable name and null for
+  /// the the observer, all observers for that variable will be removed.
   ///
   /// [observer] (Optional) The observer to stop observing.
-  /// [specificVariableName] (Optional) Specific variable name to stop observing.
+  /// [specificVariableName] (Optional) Specific variable name to stop
+  /// observing.
   void removeVariableObserver([
     VariableObserver? observer,
     String? specificVariableName,
@@ -1131,10 +1182,10 @@ class RuntimeStory extends RuntimeObject {
   }
 
   /// Useful when debugging a (very short) story, to visualise the state of the
-  /// story. Add this call as a watch and open the extended text. A left-arrow mark
-  /// will denote the current point of the story.
-  /// It's only recommended that this is used on very short debug stories, since
-  /// it can end up generate a large quantity of text otherwise.
+  /// story. Add this call as a watch and open the extended text. A left-arrow
+  /// mark will denote the current point of the story.
+  /// It's only recommended that this is used on very short debug stories,
+  /// since it can end up generate a large quantity of text otherwise.
   String buildStringOfHierarchy() {
     var sb = StringBuffer();
 
@@ -1289,7 +1340,8 @@ class RuntimeStory extends RuntimeObject {
       if (!canContinue) {
         if (state.callStack.canPopThread) {
           _addError(
-            "Thread available to pop, threads should always be flat by the end of evaluation?",
+            "Thread available to pop, threads should always be flat by the "
+            "end of evaluation?",
           );
         }
 
@@ -1298,7 +1350,8 @@ class RuntimeStory extends RuntimeObject {
             _temporaryEvaluationContainer == null) {
           if (state.callStack.canPopType(RuntimePushPopType.tunnel)) {
             _addError(
-              "unexpectedly reached end of content. Do you need a '->->' to return from a tunnel?",
+              "unexpectedly reached end of content. Do you need a '->->' to "
+              "return from a tunnel?",
             );
           } else if (state.callStack.canPopType(RuntimePushPopType.function)) {
             _addError(
@@ -1310,7 +1363,8 @@ class RuntimeStory extends RuntimeObject {
             );
           } else {
             _addError(
-              "unexpectedly reached end of content for unknown reason. Please debug compiler!",
+              "unexpectedly reached end of content for unknown reason. "
+              "Please debug compiler!",
             );
           }
         }
@@ -1367,13 +1421,15 @@ class RuntimeStory extends RuntimeObject {
           );
         }
         sb.write(
-          ". It is strongly suggested that you assign an error handler to story.onError. The first issue was: ",
+          ". It is strongly suggested that you assign an error handler to "
+          "story.onError. The first issue was: ",
         );
         sb.write(
           state.hasError ? state.currentErrors![0] : state.currentWarnings?[0],
         );
 
-        // If you get this exception, please assign an error handler to your story.
+        // If you get this exception, please assign an error handler to your
+        // story.
         // If you're using Unity, you can do something like this when you create
         // your story:
         //
@@ -1390,7 +1446,8 @@ class RuntimeStory extends RuntimeObject {
       }
     }
 
-    // Send out variable observation events at the last second, since it might trigger new ink to be run
+    // Send out variable observation events at the last second, since it might
+    // trigger new ink to be run
     if (changedVariablesToObserve != null &&
         changedVariablesToObserve.isNotEmpty) {
       _state.variablesState.notifyObservers(changedVariablesToObserve);
@@ -1409,7 +1466,8 @@ class RuntimeStory extends RuntimeObject {
       _profiler!.postStep();
     }
 
-    // Run out of content and we have a default invisible choice that we can follow?
+    // Run out of content and we have a default invisible choice that we can
+    // follow?
     if (!canContinue && !state.callStack.elementIsEvaluateFromGame) {
       _tryFollowDefaultInvisibleChoice();
     }
@@ -1418,7 +1476,8 @@ class RuntimeStory extends RuntimeObject {
       _profiler!.preSnapshot();
     }
 
-    // Don't save/rewind during string evaluation, which is e.g. used for choices
+    // Don't save/rewind during string evaluation, which is e.g. used for
+    // choices
     if (!state.inStringEvaluation) {
       // We previously found a newline, but were we just double checking that
       // it wouldn't immediately be removed by glue?
@@ -1432,8 +1491,8 @@ class RuntimeStory extends RuntimeObject {
           state.currentTags.length,
         );
 
-        // The last time we saw a newline, it was definitely the end of the line, so we
-        // want to rewind to that point.
+        // The last time we saw a newline, it was definitely the end of the
+        // line, so we want to rewind to that point.
         if (change == OutputStateChange.extendedBeyondNewline ||
             _sawLookaheadUnsafeFunctionAfterNewline) {
           _restoreStateSnapshot();
@@ -1458,7 +1517,8 @@ class RuntimeStory extends RuntimeObject {
           // Don't bother to record the state beyond the current newline.
           // e.g.:
           // Hello world\n            // record state at the end of here
-          // ~ complexCalculation()   // don't actually need this unless it generates text
+          // ~ complexCalculation()   // don't actually need this unless it
+          // generates text
           if (_stateSnapshotAtLastNewline == null) {
             _stateSnapshot();
           }
@@ -1530,7 +1590,8 @@ class RuntimeStory extends RuntimeObject {
       return;
     }
 
-    // Step directly to the first element of content in a container (if necessary)
+    // Step directly to the first element of content in a container
+    // (if necessary)
     RuntimeContainer? containerToEnter = pointer.resolve() as RuntimeContainer?;
     while (containerToEnter != null) {
       // Mark container as being entered
@@ -1553,7 +1614,8 @@ class RuntimeStory extends RuntimeObject {
     // Is the current content object:
     //  - Normal content
     //  - Or a logic/flow statement - if so, do it
-    // Stop flow if we hit a stack pop when we're unable to pop (e.g. return/done statement in knot
+    // Stop flow if we hit a stack pop when we're unable to pop
+    // (e.g. return/done statement in knot
     // that was diverted to rather than called as a function)
     var currentContentObj = pointer.resolve();
     bool isLogicOrFlowControl = _performLogicAndFlowControl(currentContentObj);
@@ -1587,9 +1649,10 @@ class RuntimeStory extends RuntimeObject {
 
     // Content to add to evaluation stack or the output stream
     if (shouldAddToStream) {
-      // If we're pushing a variable pointer onto the evaluation stack, ensure that it's specific
-      // to our current (possibly temporary) context index. And make a copy of the pointer
-      // so that we're not editing the original runtime object.
+      // If we're pushing a variable pointer onto the evaluation stack, ensure
+      // that it's specific to our current (possibly temporary) context index.
+      // And make a copy of the pointer so that we're not editing the original
+      // runtime object.
       var varPointer = currentContentObj as RuntimeVariablePointerValue?;
       if (varPointer != null && varPointer.contextIndex == -1) {
         // Create new object so we're not overwriting the story's own data
@@ -1615,8 +1678,9 @@ class RuntimeStory extends RuntimeObject {
     // Increment the content pointer, following diverts if necessary
     _nextContent();
 
-    // Starting a thread should be done after the increment to the content pointer,
-    // so that when returning from the thread, it returns to the content after this instruction.
+    // Starting a thread should be done after the increment to the content
+    // pointer, so that when returning from the thread, it returns to the
+    // content after this instruction.
     var controlCmd = currentContentObj as RuntimeControlCommand?;
     if (controlCmd != null &&
         controlCmd.commandType == RuntimeControlCommandType.startThread) {
@@ -1642,7 +1706,8 @@ class RuntimeStory extends RuntimeObject {
     var pointer = state.currentPointer;
 
     // Unless we're pointing *directly* at a piece of content, we don't do
-    // counting here. Otherwise, the main stepping function will do the counting.
+    // counting here. Otherwise, the main stepping function will do the
+    // counting.
     if (pointer.isNull || pointer.index == -1) {
       return;
     }
@@ -1659,8 +1724,10 @@ class RuntimeStory extends RuntimeObject {
       }
     }
 
-    // If the new object is a container itself, it will be visited automatically at the next actual
-    // content step. However, we need to walk up the new ancestry to see if there are more new containers
+    // If the new object is a container itself, it will be visited
+    // automatically at the next actual
+    // content step. However, we need to walk up the new ancestry to see if
+    // there are more new containers
     RuntimeObject? currentChildOfContainer = pointer.resolve();
 
     // Invalid pointer? May happen if attemptingto
@@ -1680,9 +1747,10 @@ class RuntimeStory extends RuntimeObject {
           currentChildOfContainer == currentContainerAncestor.content[0] &&
           allChildrenEnteredAtStart;
 
-      // Don't count it as entering at start if we're entering random somewhere within
-      // a container B that happens to be nested at index 0 of container A. It only counts
-      // if we're diverting directly to the first leaf node.
+      // Don't count it as entering at start if we're entering random
+      // somewhere within a container B that happens to be nested at index 0 of
+      // container A. It only counts if we're diverting directly to the first
+      // leaf node.
       if (!enteringAtStart) {
         allChildrenEnteredAtStart = false;
       }
@@ -1775,7 +1843,9 @@ class RuntimeStory extends RuntimeObject {
     if (obj is RuntimeValue) {
       if (obj is RuntimeDivertTargetValue) {
         error(
-          "Shouldn't use a divert target (to ${obj.targetPath}) as a conditional value. Did you intend a function call 'likeThis()' or a read count check 'likeThis'? (no arrows)",
+          "Shouldn't use a divert target (to ${obj.targetPath}) as a "
+          "conditional value. Did you intend a function call 'likeThis()' or a "
+          "read count check 'likeThis'? (no arrows)",
         );
         return false;
       }
@@ -1785,10 +1855,11 @@ class RuntimeStory extends RuntimeObject {
     return truthy;
   }
 
-  /// Checks whether contentObj is a control or flow object rather than a piece of content,
-  /// and performs the required command if necessary.
+  /// Checks whether contentObj is a control or flow object rather than a piece
+  /// of content, and performs the required command if necessary.
   ///
-  /// Returns true if object was logic or flow control, false if it's normal content.
+  /// Returns true if object was logic or flow control, false if it's normal
+  /// content.
   bool _performLogicAndFlowControl(RuntimeObject? contentObj) {
     if (contentObj == null) {
       return false;
@@ -1813,12 +1884,14 @@ class RuntimeStory extends RuntimeObject {
 
         if (varContents == null) {
           error(
-            "Tried to divert using a target from a variable that could not be found ($varName)",
+            "Tried to divert using a target from a variable that could not "
+            "be found ($varName)",
           );
         } else if (varContents is! RuntimeDivertTargetValue) {
           var intContent = varContents as RuntimeIntValue?;
           String errorMessage =
-              "Tried to divert to a target from a variable, but the variable ($varName) didn't contain a divert target, it ";
+              "Tried to divert to a target from a variable, but the variable "
+              "($varName) didn't contain a divert target, it ";
 
           if (intContent != null && intContent.value == 0) {
             errorMessage += "was empty/null (the value 0).";
@@ -1849,10 +1922,12 @@ class RuntimeStory extends RuntimeObject {
       }
 
       if (state.divertedPointer.isNull && !currentDivert.isExternal) {
-        // Human readable name available - runtime divert is part of a hard-written divert that to missing content
+        // Human readable name available - runtime divert is part of a
+        // hard-written divert that to missing content
         if (currentDivert.debugMetadata?.sourceName != null) {
           error(
-            "Divert target doesn't exist: ${currentDivert.debugMetadata!.sourceName}",
+            "Divert target doesn't exist: "
+            "${currentDivert.debugMetadata!.sourceName}",
           );
         } else {
           error("Divert resolution failed: $currentDivert");
@@ -1883,15 +1958,18 @@ class RuntimeStory extends RuntimeObject {
           break;
 
         case RuntimeControlCommandType.evalOutput:
-          // If the expression turned out to be empty, there may not be anything on the stack
+          // If the expression turned out to be empty, there may not be
+          // anything on the stack
           if (state.evaluationStack.isNotEmpty) {
             var output = state.popEvaluationStack();
 
-            // Functions may evaluate to RuntimeVoid, in which case we skip output
+            // Functions may evaluate to RuntimeVoid, in which case we skip
+            // output
             if (output is! RuntimeVoid) {
               // INK-TODO: Should we really always blanket convert to string?
               // It would be okay to have numbers in the output stream the
-              // only problem is when exporting text for viewing, it skips over numbers etc.
+              // only problem is when exporting text for viewing, it skips over
+              // numbers etc.
               var text = RuntimeStringValue(output.toString());
               state.pushToOutputStream(text);
             }
@@ -1970,9 +2048,10 @@ class RuntimeStory extends RuntimeObject {
           state.inExpressionEvaluation = false;
           break;
 
-        // Leave it to story.currentText and story.currentTags to sort out the text from the tags
-        // This is mostly because we can't always rely on the existence of EndTag, and we don't want
-        // to try and flatten dynamic tags to strings every time \n is pushed to output
+        // Leave it to story.currentText and story.currentTags to sort out the
+        // text from the tags This is mostly because we can't always rely on
+        // the existence of EndTag, and we don't want to try and flatten
+        // dynamic tags to strings every time \n is pushed to output
         case RuntimeControlCommandType.beginTag:
           state.pushToOutputStream(evalCommand);
           break;
@@ -2119,10 +2198,12 @@ class RuntimeStory extends RuntimeObject {
             String extraNote = "";
             if (target is RuntimeIntValue) {
               extraNote =
-                  ". Did you accidentally pass a read count ('knot_name') instead of a target ('-> knot_name')?";
+                  ". Did you accidentally pass a read count ('knot_name') "
+                  "instead of a target ('-> knot_name')?";
             }
             error(
-              "TURNS_SINCE expected a divert target (knot, stitch, label name), but saw $target$extraNote",
+              "TURNS_SINCE expected a divert target (knot, stitch, label "
+              "name), but saw $target$extraNote",
             );
             break;
           }
@@ -2150,7 +2231,8 @@ class RuntimeStory extends RuntimeObject {
             }
 
             warning(
-              "Failed to find container for ${evalCommand.toString()} lookup at ${divertTarget.targetPath.toString()}",
+              "Failed to find container for ${evalCommand.toString()} lookup "
+              "at ${divertTarget.targetPath.toString()}",
             );
           }
 
@@ -2176,19 +2258,22 @@ class RuntimeStory extends RuntimeObject {
               error("Invalid value for maximum parameter of RANDOM(min, max)");
             }
 
-            // +1 because it's inclusive of min and max, for e.g. RANDOM(1,6) for a dice roll.
+            // +1 because it's inclusive of min and max, for e.g. RANDOM(1,6)
+            // for a dice roll.
             int randomRange;
             try {
               randomRange = maxInt!.value - minInt!.value + 1;
             } catch (e) {
               randomRange = 0x7fffffff; // int.MaxValue equivalent
               error(
-                "RANDOM was called with a range that exceeds the size that ink numbers can use.",
+                "RANDOM was called with a range that exceeds the size that "
+                "ink numbers can use.",
               );
             }
             if (randomRange <= 0) {
               error(
-                "RANDOM was called with minimum as ${minInt!.value} and maximum as ${maxInt!.value}. The maximum must be larger",
+                "RANDOM was called with minimum as ${minInt!.value} and "
+                "maximum as ${maxInt!.value}. The maximum must be larger",
               );
             }
 
@@ -2268,7 +2353,8 @@ class RuntimeStory extends RuntimeObject {
 
           if (intVal == null) {
             throw RuntimeStoryException(
-              "Passed non-integer when creating a list element from a numerical value.",
+              "Passed non-integer when creating a list element from a "
+              "numerical value.",
             );
           }
 
@@ -2409,7 +2495,10 @@ class RuntimeStory extends RuntimeObject {
 
         if (foundValue == null) {
           warning(
-            "Variable not found: '${varRef.name}'. Using default value of 0 (false). This can happen with temporary variables if the declaration hasn't yet been hit. Globals are always given a default value on load if a value doesn't exist in the save state.",
+            "Variable not found: '${varRef.name}'. Using default value of 0 "
+            "(false). This can happen with temporary variables if the "
+            "declaration hasn't yet been hit. Globals are always given a "
+            "default value on load if a value doesn't exist in the save state.",
           );
           foundValue = RuntimeIntValue(0);
         }
@@ -2436,7 +2525,9 @@ class RuntimeStory extends RuntimeObject {
   void _ifAsyncWeCant(String activityStr) {
     if (_asyncContinueActive) {
       throw Exception(
-        "Can't $activityStr. Story is in the middle of a ContinueAsync(). Make more ContinueAsync() calls or a single Continue() call beforehand.",
+        "Can't $activityStr. Story is in the middle of a ContinueAsync(). "
+        "Make more ContinueAsync() calls or a single Continue() call "
+        "beforehand.",
       );
     }
   }
@@ -2522,7 +2613,8 @@ class RuntimeStory extends RuntimeObject {
       }
     }
 
-    // Any initial tag objects count as the "main tags" associated with that story/knot/stitch
+    // Any initial tag objects count as the "main tags" associated with that
+    // story/knot/stitch
     bool inTag = false;
     List<String>? tags;
     for (var c in flowContainer?.content ?? []) {
@@ -2540,7 +2632,9 @@ class RuntimeStory extends RuntimeObject {
           tags.add(str.value);
         } else {
           error(
-            "Tag contained non-text content. Only plain text is allowed when using globalTags or TagsAtContentPath. If you want to evaluate dynamic content, you need to use story.Continue().",
+            "Tag contained non-text content. Only plain text is allowed when "
+            "using globalTags or TagsAtContentPath. If you want to evaluate "
+            "dynamic content, you need to use story.Continue().",
           );
         }
       } else {
@@ -2554,7 +2648,8 @@ class RuntimeStory extends RuntimeObject {
   }
 
   void _nextContent() {
-    // Setting previousContentObject is critical for VisitChangedContainersDueToDivert
+    // Setting previousContentObject is critical for
+    // VisitChangedContainersDueToDivert
     state.previousPointer = state.currentPointer;
 
     // Divert step?
@@ -2562,7 +2657,8 @@ class RuntimeStory extends RuntimeObject {
       state.currentPointer = state.divertedPointer;
       state.divertedPointer = RuntimePointer.nullPointer;
 
-      // Internally uses state.previousContentObject and state.currentContentObject
+      // Internally uses state.previousContentObject and
+      // state.currentContentObject
       _visitChangedContainersDueToDivert();
 
       // Diverted location has valid content?
@@ -2587,8 +2683,9 @@ class RuntimeStory extends RuntimeObject {
         // Pop from the call stack
         state.popCallstack(RuntimePushPopType.function);
 
-        // This pop was due to dropping off the end of a function that didn't return anything,
-        // so in this case, we make sure that the evaluator has something to chomp on if it needs it
+        // This pop was due to dropping off the end of a function that didn't
+        // return anything, so in this case, we make sure that the evaluator
+        // has something to chomp on if it needs it
         if (state.inExpressionEvaluation) {
           state.pushEvaluationStack(RuntimeVoid());
         }
@@ -2758,8 +2855,9 @@ class RuntimeStory extends RuntimeObject {
 
 // ============ASSOCIATED DEFINITIONS============
 
-// Assumption: prevText is the snapshot where we saw a newline, and we're checking whether we're really done
-//             with that line. Therefore prevText will definitely end in a newline.
+// Assumption: prevText is the snapshot where we saw a newline, and we're
+// checking whether we're really done with that line. Therefore prevText will
+// definitely end in a newline.
 //
 // We take tags into account too, so that a tag following a content line:
 //   Content

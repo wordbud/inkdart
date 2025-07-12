@@ -3,7 +3,9 @@ import 'dart:core';
 import 'call_stack.dart';
 import 'control_command.dart';
 
-/// Simple ink profiler that logs every instruction in the story and counts frequency and timing.
+/// Simple ink profiler that logs every instruction in the story and counts
+/// frequency and timing.
+///
 /// To use:
 ///
 ///   var profiler = story.startProfiling();
@@ -140,8 +142,9 @@ class RuntimeProfiler {
     return sb.toString();
   }
 
-  /// Create a large log of all the internal instructions that were evaluated while profiling was active.
-  /// Log is in a tab-separated format, for easy loading into a spreadsheet application.
+  /// Create a large log of all the internal instructions that were evaluated
+  /// while profiling was active. Log is in a tab-separated format, for easy
+  /// loading into a spreadsheet application.
   String megalog() {
     final sb = StringBuffer();
 
@@ -206,9 +209,11 @@ class RuntimeProfiler {
 }
 
 /// Node used in the hierarchical tree of timings used by the Profiler.
-/// Each node corresponds to a single line viewable in a UI-based representation.
+/// Each node corresponds to a single line viewable in a UI-based
+/// representation.
 class RuntimeProfileNode {
-  /// The key for the node corresponds to the printable name of the callstack element.
+  /// The key for the node corresponds to the printable name of the
+  /// callstack element.
   final String? key;
 
   /// Whether this node contains any sub-nodes - i.e. does it call anything else
@@ -274,10 +279,10 @@ class RuntimeProfileNode {
     }
   }
 
-  /// Generates a string giving timing information for this single node, including
-  /// total milliseconds spent on the piece of ink, the time spent within itself
-  /// (v.s. spent in children), as well as the number of samples (instruction steps)
-  /// recorded for both too.
+  /// Generates a string giving timing information for this single node,
+  /// including total milliseconds spent on the piece of ink, the time spent
+  /// within itself (v.s. spent in children), as well as the number of samples
+  /// (instruction steps) recorded for both too.
   String get ownReport {
     final sb = StringBuffer();
     sb.write('total ');
@@ -298,8 +303,9 @@ class RuntimeProfileNode {
     }
   }
 
-  /// String is a report of the sub-tree from this node, but without any of the header information
-  /// that's prepended by the Profiler in its report() method.
+  /// String is a report of the sub-tree from this node, but without any of the
+  /// header information that's prepended by the Profiler in its report()
+  /// method.
   @override
   String toString() {
     final sb = StringBuffer();

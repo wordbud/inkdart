@@ -51,7 +51,8 @@ class RuntimeStoryState {
   Function? onDidLoadState;
 
   // INK-TODO: Consider removing currentErrors / currentWarnings altogether
-  // and relying on client error handler code immediately handling StoryExceptions etc
+  // and relying on client error handler code immediately handling
+  // StoryExceptions etc
   // Or is there a specific reason we need to collect potentially multiple
   // errors before throwing/exiting?
   List<String>? currentErrors;
@@ -391,7 +392,8 @@ class RuntimeStoryState {
 
     if (!container.visitsShouldBeCounted) {
       story.error(
-        "Read count for target (${container.name} - on ${container.debugMetadata}) unknown.",
+        "Read count for target (${container.name} - "
+        "on ${container.debugMetadata}) unknown.",
       );
       return 0;
     }
@@ -434,7 +436,8 @@ class RuntimeStoryState {
   int turnsSinceForContainer(RuntimeContainer container) {
     if (!container.turnIndexShouldBeCounted) {
       story.error(
-        "TURNS_SINCE() for target (${container.name} - on ${container.debugMetadata}) unknown.",
+        "TURNS_SINCE() for target (${container.name} - "
+        "on ${container.debugMetadata}) unknown.",
       );
     }
 
@@ -455,7 +458,8 @@ class RuntimeStoryState {
   }
 
   // Cleans inline whitespace in the following way:
-  //  - Removes all whitespace from the start and end of line (including just before a \n)
+  //  - Removes all whitespace from the start and end of line (including just
+  //    before a \n)
   //  - Turns all consecutive space and tab runs into single spaces (HTML style)
   String cleanOutputWhitespace(String str) {
     var sb = StringBuffer();
@@ -502,7 +506,8 @@ class RuntimeStoryState {
   // Warning: Any Runtime.Object content referenced within the StoryState will
   // be re-referenced rather than cloned. This is generally okay though since
   // Runtime.Objects are treated as immutable after they've been set up.
-  // (e.g. we don't edit a Runtime.StringValue after it's been created an added.)
+  // (e.g. we don't edit a Runtime.StringValue after it's been created an
+  // added.)
   // I wonder if there's a sensible way to enforce that..??
   RuntimeStoryState copyAndStartPatching(bool forBackgroundSave) {
     var copy = RuntimeStoryState(story);
@@ -510,17 +515,20 @@ class RuntimeStoryState {
     copy._patch = RuntimeStatePatch(_patch);
 
     // Hijack the new default flow to become a copy of our current one
-    // If the patch is applied, then this new flow will replace the old one in _namedFlows
+    // If the patch is applied, then this new flow will replace the old one in
+    // _namedFlows
     copy._currentFlow.name = _currentFlow.name;
     copy._currentFlow.callStack = RuntimeCallStack.copy(_currentFlow.callStack);
     copy._currentFlow.outputStream.addAll(_currentFlow.outputStream);
     copy.outputStreamDirty();
 
-    // When background saving we need to make copies of choices since they each have
-    // a snapshot of the thread at the time of generation since the game could progress
-    // significantly and threads modified during the save process.
-    // However, when doing internal saving and restoring of snapshots this isn't an issue,
-    // and we can simply ref-copy the choices with their existing threads.
+    // When background saving we need to make copies of choices since they each
+    // have a snapshot of the thread at the time of generation since the game
+    // could progress significantly and threads modified during the save
+    // process.
+    // However, when doing internal saving and restoring of snapshots this isn't
+    // an issue, and we can simply ref-copy the choices with their existing
+    // threads.
     if (forBackgroundSave) {
       for (var choice in _currentFlow.currentChoices) {
         copy._currentFlow.currentChoices.add(choice.clone());
@@ -687,7 +695,9 @@ class RuntimeStoryState {
       throw Exception("ink save format incorrect, can't load.");
     } else if (jSaveVersion < kMinCompatibleLoadVersion) {
       throw Exception(
-        "Ink save format isn't compatible with the current version (saw '$jSaveVersion', but minimum is $kMinCompatibleLoadVersion), so can't load.",
+        "Ink save format isn't compatible with the current version "
+        "(saw '$jSaveVersion', but minimum is $kMinCompatibleLoadVersion), "
+        "so can't load.",
       );
     }
 
@@ -727,7 +737,8 @@ class RuntimeStoryState {
         _currentFlow = _namedFlows![currFlowName]!;
       }
     }
-    // Old format: individually load up callstack, output stream, choices in current/default flow
+    // Old format: individually load up callstack, output stream, choices in
+    // current/default flow
     else {
       _namedFlows = null;
       _currentFlow.name = kDefaultFlowName;
@@ -824,7 +835,8 @@ class RuntimeStoryState {
     outputStreamDirty();
   }
 
-  // At both the start and the end of the string, split out the new lines like so:
+  // At both the start and the end of the string, split out the new lines
+  // like so:
   //
   //  "   \n  \n     \n  the string \n is awesome \n     \n     "
   //      ^-----------^                           ^-------^
@@ -1028,7 +1040,8 @@ class RuntimeStoryState {
 
     // Work back from the end, and try to find the point where
     // we need to start removing content.
-    //  - Simply work backwards to find the first newline in a string of whitespace
+    //  - Simply work backwards to find the first newline in a string of
+    // whitespace
     // e.g. This is the content   \n   \n\n
     //                            ^---------^ whitespace to remove
     //                        ^--- first while loop stops here
@@ -1184,7 +1197,8 @@ class RuntimeStoryState {
     callStack.pop(popType);
   }
 
-  // Don't make public since the method need to be wrapped in Story for visit counting
+  // Don't make public since the method need to be wrapped in Story for visit
+  // counting
   void setChosenPath(RuntimePath path, bool incrementingTurnIndex) {
     // Changing direction, assume we need to clear current set of choices
     _currentFlow.currentChoices.clear();
@@ -1226,7 +1240,10 @@ class RuntimeStoryState {
             arguments[i] is bool ||
             arguments[i] is RuntimeInkList)) {
           throw Exception(
-            'ink arguments when calling EvaluateFunction / ChoosePathStringWithParameters must be int, float, string, bool or InkList. Argument was ${arguments[i] == null ? "null" : arguments[i].runtimeType}',
+            'ink arguments when calling EvaluateFunction / '
+            'ChoosePathStringWithParameters must be int, float, string, bool '
+            'or InkList. Argument was '
+            '${arguments[i] == null ? "null" : arguments[i].runtimeType}',
           );
         }
 
@@ -1252,7 +1269,8 @@ class RuntimeStoryState {
     if (callStack.currentElement.type !=
         RuntimePushPopType.functionEvaluationFromGame) {
       throw Exception(
-        'Expected external function evaluation to be complete. Stack trace: ${callStack.callStackTrace}',
+        'Expected external function evaluation to be complete. '
+        'Stack trace: ${callStack.callStackTrace}',
       );
     }
 
@@ -1262,7 +1280,8 @@ class RuntimeStoryState {
     // Do we have a returned value?
     // Potentially pop multiple values off the stack, in case we need
     // to clean up after ourselves (e.g. caller of EvaluateFunction may
-    // have passed too many arguments, and we currently have no way to check for that)
+    // have passed too many arguments, and we currently have no way to check
+    // for that)
     RuntimeObject? returnedObj;
     while (evaluationStack.length > originalEvaluationStackHeight) {
       var poppedObj = popEvaluationStack();
@@ -1351,7 +1370,8 @@ class RuntimeStoryState {
       throw Exception("Cannot destroy default flow");
     }
 
-    // If we're currently in the flow that's being removed, switch back to default
+    // If we're currently in the flow that's being removed, switch back to
+    // default
     if (_currentFlow.name == flowName) {
       switchToDefaultFlowInternal();
     }

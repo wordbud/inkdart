@@ -59,9 +59,10 @@ class RuntimeVariablesState extends Iterable<String> {
   //----------------------------
   // PUBLIC METHODS
 
-  /// This function allows registering a callback that will be called when a variable changes.
-  /// This matches the inkjs version which supports multiple callbacks;
-  /// the original C# code uses `state.variableChangedEvent += callback` instead.
+  /// This function allows registering a callback that will be called when a
+  /// variable changes. This matches the inkjs version which supports multiple
+  /// callbacks; the original C# code uses `state.variableChangedEvent +=
+  /// callback` instead.
   void observeVariableChange(RuntimeVariableChanged callback) {
     _variableChangedEventCallbacks.add(callback);
   }
@@ -96,7 +97,8 @@ class RuntimeVariablesState extends Iterable<String> {
       }
     }
 
-    // Patch may still be active - e.g. if we were in the middle of a background save
+    // Patch may still be active - e.g. if we were in the middle of a
+    // background save
     if (patch != null) {
       for (final variableName in patch!.changedVariables) {
         final patchedVal = patch!.tryGetGlobal(variableName);
@@ -214,7 +216,8 @@ class RuntimeVariablesState extends Iterable<String> {
     }
 
     throw Exception(
-      "FastRoughDefinitelyEquals: Unsupported runtime object type: ${obj1.runtimeType}",
+      "FastRoughDefinitelyEquals: Unsupported runtime object type: "
+      "${obj1.runtimeType}",
     );
   }
 
@@ -266,11 +269,13 @@ class RuntimeVariablesState extends Iterable<String> {
         return _globalVariables[name];
       }
 
-      // Getting variables can actually happen during globals set up since you can do
+      // Getting variables can actually happen during globals set up since you
+      // can do:
       //  VAR x = A_LIST_ITEM
       // So _defaultGlobalVariables may be null.
-      // We need to do this check though in case a new global is added, so we need to
-      // revert to the default globals dictionary since an initial value hasn't yet been set.
+      // We need to do this check though in case a new global is added, so we
+      // need to revert to the default globals dictionary since an initial
+      // value hasn't yet been set.
       if (_defaultGlobalVariables != null &&
           _defaultGlobalVariables!.containsKey(name)) {
         return _defaultGlobalVariables![name];
@@ -395,14 +400,14 @@ class RuntimeVariablesState extends Iterable<String> {
 
     // Extra layer of indirection:
     // When accessing a pointer to a pointer (e.g. when calling nested or
-    // recursive functions that take a variable references, ensure we don't create
-    // a chain of indirection by just returning the final target.
+    // recursive functions that take a variable references, ensure we don't
+    // create a chain of indirection by just returning the final target.
     if (valueOfVariablePointedTo is RuntimeVariablePointerValue) {
       return valueOfVariablePointedTo;
     }
 
-    // Make copy of the variable pointer so we're not using the value direct from
-    // the runtime. Temporary must be local to the current scope.
+    // Make copy of the variable pointer so we're not using the value direct
+    // from the runtime. Temporary must be local to the current scope.
     return RuntimeVariablePointerValue(varPointer.variableName, contextIndex);
   }
 
@@ -448,7 +453,8 @@ class RuntimeVariablesState extends Iterable<String> {
     if (_defaultGlobalVariables == null ||
         !_defaultGlobalVariables!.containsKey(variableName)) {
       throw RuntimeStoryException(
-        "Cannot assign to a variable ($variableName) that hasn't been declared in the story",
+        "Cannot assign to a variable ($variableName) that hasn't been "
+        "declared in the story",
       );
     }
 

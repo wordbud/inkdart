@@ -298,7 +298,8 @@ class RuntimeSimpleJsonWriter {
   void clear() {
     if (_stream != null) {
       throw UnsupportedError(
-        'Writer.clear() is only supported for the StringBuffer variant, not for streams',
+        'Writer.clear() is only supported for the StringBuffer variant, '
+        'not for streams',
       );
     }
     _writer.clear();
