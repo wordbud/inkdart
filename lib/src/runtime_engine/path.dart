@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class Path extends Equatable {
+class RuntimePath extends Equatable {
   //----------------------------
   // CONSTANTS
 
@@ -9,7 +9,7 @@ class Path extends Equatable {
   //----------------------------
   // INSTANCE VARIABLES
 
-  final List<PathComponent> _components = [];
+  final List<RuntimePathComponent> _components = [];
   final String _componentsString;
   final bool _isRelative;
 
@@ -22,7 +22,7 @@ class Path extends Equatable {
 
   int get length => _components.length;
 
-  PathComponent? get lastComponent =>
+  RuntimePathComponent? get lastComponent =>
       _components.isNotEmpty ? _components.last : null;
 
   bool get containsNamedComponent {
@@ -34,14 +34,15 @@ class Path extends Equatable {
     return false;
   }
 
-  PathComponent? get head => _components.isNotEmpty ? _components.first : null;
+  RuntimePathComponent? get head =>
+      _components.isNotEmpty ? _components.first : null;
 
-  Path get tail {
+  RuntimePath get tail {
     if (_components.length > 1) {
       final tailComps = _components.sublist(1, _components.length);
-      return Path.fromComponents(tailComps);
+      return RuntimePath.fromComponents(tailComps);
     } else {
-      return Path.fromComponents([], isRelative: true);
+      return RuntimePath.fromComponents([], isRelative: true);
     }
   }
 
@@ -51,11 +52,11 @@ class Path extends Equatable {
   //----------------------------
   // CONSTRUCTORS
 
-  Path()
+  RuntimePath()
     : _componentsString = componentsStringFromNull([], false),
       _isRelative = false;
 
-  Path.fromHeadTail(PathComponent head, Path tail)
+  RuntimePath.fromHeadTail(RuntimePathComponent head, RuntimePath tail)
     : _componentsString = componentsStringFromNull(
         [head] + tail._components,
         false,
@@ -65,16 +66,18 @@ class Path extends Equatable {
     _components.addAll(tail._components);
   }
 
-  Path.fromComponents(List<PathComponent> components, {bool? isRelative})
-    : _componentsString = componentsStringFromNull(
-        components,
-        isRelative ?? false,
-      ),
-      _isRelative = isRelative ?? false {
+  RuntimePath.fromComponents(
+    List<RuntimePathComponent> components, {
+    bool? isRelative,
+  }) : _componentsString = componentsStringFromNull(
+         components,
+         isRelative ?? false,
+       ),
+       _isRelative = isRelative ?? false {
     _components.addAll(components);
   }
 
-  Path.fromComponentsString(String componentsString)
+  RuntimePath.fromComponentsString(String componentsString)
     : _componentsString = componentsString,
       // When components start with ".", it indicates a relative path, e.g.
       //   .^.^.hello.5
@@ -93,9 +96,9 @@ class Path extends Equatable {
       }
       final int? index = int.tryParse(str);
       if (index != null) {
-        _components.add(PathComponent.fromIndex(index));
+        _components.add(RuntimePathComponent.fromIndex(index));
       } else {
-        _components.add(PathComponent.fromName(str));
+        _components.add(RuntimePathComponent.fromName(str));
       }
     }
   }
@@ -104,7 +107,7 @@ class Path extends Equatable {
   // STATIC METHODS
 
   static String componentsStringFromNull(
-    List<PathComponent> components,
+    List<RuntimePathComponent> components,
     bool isRelative,
   ) {
     var generatedComponentsString = components.join('.');
@@ -115,10 +118,10 @@ class Path extends Equatable {
   //----------------------------
   // PUBLIC METHODS
 
-  PathComponent getComponent(int index) => _components[index];
+  RuntimePathComponent getComponent(int index) => _components[index];
 
-  Path pathByAppendingPath(Path pathToAppend) {
-    final p = Path();
+  RuntimePath pathByAppendingPath(RuntimePath pathToAppend) {
+    final p = RuntimePath();
 
     var upwardMoves = 0;
     for (var i = 0; i < pathToAppend._components.length; i++) {
@@ -140,8 +143,8 @@ class Path extends Equatable {
     return p;
   }
 
-  Path pathByAppendingComponent(PathComponent c) {
-    final p = Path();
+  RuntimePath pathByAppendingComponent(RuntimePathComponent c) {
+    final p = RuntimePath();
     p._components.addAll(_components);
     p._components.add(c);
     return p;
@@ -153,7 +156,7 @@ class Path extends Equatable {
   }
 }
 
-class PathComponent extends Equatable {
+class RuntimePathComponent extends Equatable {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -170,7 +173,7 @@ class PathComponent extends Equatable {
   }
 
   bool get isParent {
-    return _name == Path.parentId;
+    return _name == RuntimePath.parentId;
   }
 
   @override
@@ -179,19 +182,19 @@ class PathComponent extends Equatable {
   //----------------------------
   // CONSTRUCTORS
 
-  PathComponent.fromIndex(int index) : _index = index, _name = null {
+  RuntimePathComponent.fromIndex(int index) : _index = index, _name = null {
     assert(index >= 0);
   }
 
-  PathComponent.fromName(String name) : _name = name, _index = -1 {
+  RuntimePathComponent.fromName(String name) : _name = name, _index = -1 {
     assert(name.isNotEmpty);
   }
 
   //----------------------------
   // STATIC METHODS
 
-  static PathComponent toParent() {
-    return PathComponent.fromName(Path.parentId);
+  static RuntimePathComponent toParent() {
+    return RuntimePathComponent.fromName(RuntimePath.parentId);
   }
 
   //----------------------------

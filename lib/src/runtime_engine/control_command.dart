@@ -1,67 +1,74 @@
 import 'object.dart';
 
-class ControlCommand extends RuntimeObject {
-  final ControlCommandType commandType;
+class RuntimeControlCommand extends RuntimeObject {
+  final RuntimeControlCommandType commandType;
 
-  ControlCommand([this.commandType = ControlCommandType.notSet]);
+  RuntimeControlCommand([this.commandType = RuntimeControlCommandType.notSet]);
 
   @override
   RuntimeObject copy() {
-    return ControlCommand(commandType);
+    return RuntimeControlCommand(commandType);
   }
 
   // Static methods for creating control commands
-  static ControlCommand evalStart() =>
-      ControlCommand(ControlCommandType.evalStart);
-  static ControlCommand evalOutput() =>
-      ControlCommand(ControlCommandType.evalOutput);
-  static ControlCommand evalEnd() => ControlCommand(ControlCommandType.evalEnd);
-  static ControlCommand duplicate() =>
-      ControlCommand(ControlCommandType.duplicate);
-  static ControlCommand popEvaluatedValue() =>
-      ControlCommand(ControlCommandType.popEvaluatedValue);
-  static ControlCommand popFunction() =>
-      ControlCommand(ControlCommandType.popFunction);
-  static ControlCommand popTunnel() =>
-      ControlCommand(ControlCommandType.popTunnel);
-  static ControlCommand beginString() =>
-      ControlCommand(ControlCommandType.beginString);
-  static ControlCommand endString() =>
-      ControlCommand(ControlCommandType.endString);
-  static ControlCommand noOp() => ControlCommand(ControlCommandType.noOp);
-  static ControlCommand choiceCount() =>
-      ControlCommand(ControlCommandType.choiceCount);
-  static ControlCommand turns() => ControlCommand(ControlCommandType.turns);
-  static ControlCommand turnsSince() =>
-      ControlCommand(ControlCommandType.turnsSince);
-  static ControlCommand readCount() =>
-      ControlCommand(ControlCommandType.readCount);
-  static ControlCommand random() => ControlCommand(ControlCommandType.random);
-  static ControlCommand seedRandom() =>
-      ControlCommand(ControlCommandType.seedRandom);
-  static ControlCommand visitIndex() =>
-      ControlCommand(ControlCommandType.visitIndex);
-  static ControlCommand sequenceShuffleIndex() =>
-      ControlCommand(ControlCommandType.sequenceShuffleIndex);
-  static ControlCommand startThread() =>
-      ControlCommand(ControlCommandType.startThread);
-  static ControlCommand done() => ControlCommand(ControlCommandType.done);
-  static ControlCommand end() => ControlCommand(ControlCommandType.end);
-  static ControlCommand listFromInt() =>
-      ControlCommand(ControlCommandType.listFromInt);
-  static ControlCommand listRange() =>
-      ControlCommand(ControlCommandType.listRange);
-  static ControlCommand listRandom() =>
-      ControlCommand(ControlCommandType.listRandom);
-  static ControlCommand beginTag() =>
-      ControlCommand(ControlCommandType.beginTag);
-  static ControlCommand endTag() => ControlCommand(ControlCommandType.endTag);
+  static RuntimeControlCommand evalStart() =>
+      RuntimeControlCommand(RuntimeControlCommandType.evalStart);
+  static RuntimeControlCommand evalOutput() =>
+      RuntimeControlCommand(RuntimeControlCommandType.evalOutput);
+  static RuntimeControlCommand evalEnd() =>
+      RuntimeControlCommand(RuntimeControlCommandType.evalEnd);
+  static RuntimeControlCommand duplicate() =>
+      RuntimeControlCommand(RuntimeControlCommandType.duplicate);
+  static RuntimeControlCommand popEvaluatedValue() =>
+      RuntimeControlCommand(RuntimeControlCommandType.popEvaluatedValue);
+  static RuntimeControlCommand popFunction() =>
+      RuntimeControlCommand(RuntimeControlCommandType.popFunction);
+  static RuntimeControlCommand popTunnel() =>
+      RuntimeControlCommand(RuntimeControlCommandType.popTunnel);
+  static RuntimeControlCommand beginString() =>
+      RuntimeControlCommand(RuntimeControlCommandType.beginString);
+  static RuntimeControlCommand endString() =>
+      RuntimeControlCommand(RuntimeControlCommandType.endString);
+  static RuntimeControlCommand noOp() =>
+      RuntimeControlCommand(RuntimeControlCommandType.noOp);
+  static RuntimeControlCommand choiceCount() =>
+      RuntimeControlCommand(RuntimeControlCommandType.choiceCount);
+  static RuntimeControlCommand turns() =>
+      RuntimeControlCommand(RuntimeControlCommandType.turns);
+  static RuntimeControlCommand turnsSince() =>
+      RuntimeControlCommand(RuntimeControlCommandType.turnsSince);
+  static RuntimeControlCommand readCount() =>
+      RuntimeControlCommand(RuntimeControlCommandType.readCount);
+  static RuntimeControlCommand random() =>
+      RuntimeControlCommand(RuntimeControlCommandType.random);
+  static RuntimeControlCommand seedRandom() =>
+      RuntimeControlCommand(RuntimeControlCommandType.seedRandom);
+  static RuntimeControlCommand visitIndex() =>
+      RuntimeControlCommand(RuntimeControlCommandType.visitIndex);
+  static RuntimeControlCommand sequenceShuffleIndex() =>
+      RuntimeControlCommand(RuntimeControlCommandType.sequenceShuffleIndex);
+  static RuntimeControlCommand startThread() =>
+      RuntimeControlCommand(RuntimeControlCommandType.startThread);
+  static RuntimeControlCommand done() =>
+      RuntimeControlCommand(RuntimeControlCommandType.done);
+  static RuntimeControlCommand end() =>
+      RuntimeControlCommand(RuntimeControlCommandType.end);
+  static RuntimeControlCommand listFromInt() =>
+      RuntimeControlCommand(RuntimeControlCommandType.listFromInt);
+  static RuntimeControlCommand listRange() =>
+      RuntimeControlCommand(RuntimeControlCommandType.listRange);
+  static RuntimeControlCommand listRandom() =>
+      RuntimeControlCommand(RuntimeControlCommandType.listRandom);
+  static RuntimeControlCommand beginTag() =>
+      RuntimeControlCommand(RuntimeControlCommandType.beginTag);
+  static RuntimeControlCommand endTag() =>
+      RuntimeControlCommand(RuntimeControlCommandType.endTag);
 
   @override
   String toString() => commandType.toString();
 }
 
-enum ControlCommandType {
+enum RuntimeControlCommandType {
   notSet(-1),
   evalStart(0),
   evalOutput(1),
@@ -91,5 +98,5 @@ enum ControlCommandType {
   endTag(25);
 
   final int value;
-  const ControlCommandType(this.value);
+  const RuntimeControlCommandType(this.value);
 }

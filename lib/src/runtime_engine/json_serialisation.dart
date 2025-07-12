@@ -22,33 +22,33 @@ class RuntimeJson {
   //----------------------------
   // CONSTANTS
 
-  static const Map<ControlCommandType, String> _controlCommandNames = {
-    ControlCommandType.evalStart: "ev",
-    ControlCommandType.evalOutput: "out",
-    ControlCommandType.evalEnd: "/ev",
-    ControlCommandType.duplicate: "du",
-    ControlCommandType.popEvaluatedValue: "pop",
-    ControlCommandType.popFunction: "~ret",
-    ControlCommandType.popTunnel: "->->",
-    ControlCommandType.beginString: "str",
-    ControlCommandType.endString: "/str",
-    ControlCommandType.noOp: "nop",
-    ControlCommandType.choiceCount: "choiceCnt",
-    ControlCommandType.turns: "turn",
-    ControlCommandType.turnsSince: "turns",
-    ControlCommandType.readCount: "readc",
-    ControlCommandType.random: "rnd",
-    ControlCommandType.seedRandom: "srnd",
-    ControlCommandType.visitIndex: "visit",
-    ControlCommandType.sequenceShuffleIndex: "seq",
-    ControlCommandType.startThread: "thread",
-    ControlCommandType.done: "done",
-    ControlCommandType.end: "end",
-    ControlCommandType.listFromInt: "listInt",
-    ControlCommandType.listRange: "range",
-    ControlCommandType.listRandom: "lrnd",
-    ControlCommandType.beginTag: "#",
-    ControlCommandType.endTag: "/#",
+  static const Map<RuntimeControlCommandType, String> _controlCommandNames = {
+    RuntimeControlCommandType.evalStart: "ev",
+    RuntimeControlCommandType.evalOutput: "out",
+    RuntimeControlCommandType.evalEnd: "/ev",
+    RuntimeControlCommandType.duplicate: "du",
+    RuntimeControlCommandType.popEvaluatedValue: "pop",
+    RuntimeControlCommandType.popFunction: "~ret",
+    RuntimeControlCommandType.popTunnel: "->->",
+    RuntimeControlCommandType.beginString: "str",
+    RuntimeControlCommandType.endString: "/str",
+    RuntimeControlCommandType.noOp: "nop",
+    RuntimeControlCommandType.choiceCount: "choiceCnt",
+    RuntimeControlCommandType.turns: "turn",
+    RuntimeControlCommandType.turnsSince: "turns",
+    RuntimeControlCommandType.readCount: "readc",
+    RuntimeControlCommandType.random: "rnd",
+    RuntimeControlCommandType.seedRandom: "srnd",
+    RuntimeControlCommandType.visitIndex: "visit",
+    RuntimeControlCommandType.sequenceShuffleIndex: "seq",
+    RuntimeControlCommandType.startThread: "thread",
+    RuntimeControlCommandType.done: "done",
+    RuntimeControlCommandType.end: "end",
+    RuntimeControlCommandType.listFromInt: "listInt",
+    RuntimeControlCommandType.listRange: "range",
+    RuntimeControlCommandType.listRandom: "lrnd",
+    RuntimeControlCommandType.beginTag: "#",
+    RuntimeControlCommandType.endTag: "/#",
   };
 
   //----------------------------
@@ -75,7 +75,7 @@ class RuntimeJson {
   }
 
   static void writeDictionaryRuntimeObjs(
-    SimpleJsonWriter writer,
+    RuntimeSimpleJsonWriter writer,
     Map<String, RuntimeObject> dictionary,
   ) {
     writer.writeObjectStart();
@@ -86,7 +86,7 @@ class RuntimeJson {
   }
 
   static void writeListRuntimeObjs(
-    SimpleJsonWriter writer,
+    RuntimeSimpleJsonWriter writer,
     List<RuntimeObject> list,
   ) {
     writer.writeArrayStart();
@@ -97,7 +97,7 @@ class RuntimeJson {
   }
 
   static void writeIntDictionary(
-    SimpleJsonWriter writer,
+    RuntimeSimpleJsonWriter writer,
     Map<String, int> dict,
   ) {
     writer.writeObjectStart();
@@ -107,20 +107,23 @@ class RuntimeJson {
     writer.writeObjectEnd();
   }
 
-  static void writeRuntimeObject(SimpleJsonWriter writer, RuntimeObject obj) {
+  static void writeRuntimeObject(
+    RuntimeSimpleJsonWriter writer,
+    RuntimeObject obj,
+  ) {
     if (obj is RuntimeContainer) {
       writeRuntimeContainer(writer, obj);
       return;
     }
 
-    if (obj is Divert) {
+    if (obj is RuntimeDivert) {
       String divTypeKey = "->";
       if (obj.isExternal) {
         divTypeKey = "x()";
       } else if (obj.pushesToStack) {
-        if (obj.stackPushType == PushPopType.function) {
+        if (obj.stackPushType == RuntimePushPopType.function) {
           divTypeKey = "f()";
-        } else if (obj.stackPushType == PushPopType.tunnel) {
+        } else if (obj.stackPushType == RuntimePushPopType.tunnel) {
           divTypeKey = "->t->";
         }
       }
@@ -151,7 +154,7 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is ChoicePoint) {
+    if (obj is RuntimeChoicePoint) {
       writer.writeObjectStart();
       writer.writePropertyString("*", obj.pathStringOnChoice);
       writer.writePropertyInt("flg", obj.flags);
@@ -159,22 +162,22 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is BoolValue) {
+    if (obj is RunimteBoolValue) {
       writer.writeBool(obj.value);
       return;
     }
 
-    if (obj is IntValue) {
+    if (obj is RuntimeIntValue) {
       writer.writeInt(obj.value);
       return;
     }
 
-    if (obj is FloatValue) {
+    if (obj is RuntimeFloatValue) {
       writer.writeDouble(obj.value);
       return;
     }
 
-    if (obj is StringValue) {
+    if (obj is RuntimeStringValue) {
       if (obj.isNewline) {
         writer.writeString("\\n", escape: false);
       } else {
@@ -183,19 +186,19 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is ListValue) {
+    if (obj is RuntimeListValue) {
       writeInkList(writer, obj);
       return;
     }
 
-    if (obj is DivertTargetValue) {
+    if (obj is RuntimeDivertTargetValue) {
       writer.writeObjectStart();
       writer.writePropertyString("^->", obj.value.componentsString);
       writer.writeObjectEnd();
       return;
     }
 
-    if (obj is VariablePointerValue) {
+    if (obj is RuntimeVariablePointerValue) {
       writer.writeObjectStart();
       writer.writePropertyString("^var", obj.value);
       writer.writePropertyInt("ci", obj.contextIndex);
@@ -203,24 +206,24 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is Glue) {
+    if (obj is RuntimeGlue) {
       writer.writeString("<>", escape: false);
       return;
     }
 
-    if (obj is ControlCommand) {
+    if (obj is RuntimeControlCommand) {
       writer.writeString(_controlCommandNames[obj.commandType]!);
       return;
     }
 
-    if (obj is NativeFunctionCall) {
+    if (obj is RuntimeNativeFunctionCall) {
       var name = obj.name;
       if (name == "^") name = "L^";
       writer.writeString(name);
       return;
     }
 
-    if (obj is VariableReference) {
+    if (obj is RuntimeVariableReference) {
       writer.writeObjectStart();
       String? readCountPath = obj.pathStringForCount;
       if (readCountPath != null) {
@@ -232,7 +235,7 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is VariableAssignment) {
+    if (obj is RuntimeVariableAssignment) {
       writer.writeObjectStart();
       String key = obj.isGlobal ? "VAR=" : "temp=";
       writer.writePropertyString(key, obj.variableName ?? "");
@@ -248,14 +251,14 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is Tag) {
+    if (obj is RuntimeTag) {
       writer.writeObjectStart();
       writer.writePropertyString("#", obj.text);
       writer.writeObjectEnd();
       return;
     }
 
-    if (obj is Choice) {
+    if (obj is RuntimeChoice) {
       writeChoice(writer, obj);
       return;
     }
@@ -329,7 +332,7 @@ class RuntimeJson {
   /// Tag:            {"#": "the tag text"}
   static RuntimeObject? jTokenToRuntimeObject(dynamic token) {
     if (token is int || token is double || token is bool) {
-      return AbstractValue.create(token);
+      return RuntimeAbstractValue.create(token);
     }
 
     if (token is String) {
@@ -337,32 +340,32 @@ class RuntimeJson {
 
       // String value
       if (str.isNotEmpty && str[0] == '^') {
-        return StringValue(str.substring(1));
+        return RuntimeStringValue(str.substring(1));
       } else if (str == '\n') {
-        return StringValue('\n');
+        return RuntimeStringValue('\n');
       }
 
       // Glue
-      if (str == '<>') return Glue();
+      if (str == '<>') return RuntimeGlue();
 
       // Control commands
       for (var entry in _controlCommandNames.entries) {
         if (str == entry.value) {
-          return ControlCommand(entry.key);
+          return RuntimeControlCommand(entry.key);
         }
       }
 
       // Native functions
       if (str == "L^") str = "^";
-      if (NativeFunctionCall.callExistsWithName(str)) {
-        return NativeFunctionCall.callWithName(str);
+      if (RuntimeNativeFunctionCall.callExistsWithName(str)) {
+        return RuntimeNativeFunctionCall.callWithName(str);
       }
 
       // Pop
       if (str == "->->") {
-        return ControlCommand.popTunnel();
+        return RuntimeControlCommand.popTunnel();
       } else if (str == "~ret") {
-        return ControlCommand.popFunction();
+        return RuntimeControlCommand.popFunction();
       }
 
       // Void
@@ -376,12 +379,14 @@ class RuntimeJson {
 
       // Divert target value to path
       if (obj.containsKey("^->")) {
-        return DivertTargetValue(Path.fromComponentsString(obj["^->"]));
+        return RuntimeDivertTargetValue(
+          RuntimePath.fromComponentsString(obj["^->"]),
+        );
       }
 
       // VariablePointerValue
       if (obj.containsKey("^var")) {
-        var varPtr = VariablePointerValue(obj["^var"]);
+        var varPtr = RuntimeVariablePointerValue(obj["^var"]);
         if (obj.containsKey("ci")) {
           varPtr.contextIndex = obj["ci"];
         }
@@ -391,7 +396,7 @@ class RuntimeJson {
       // Divert
       bool isDivert = false;
       bool pushesToStack = false;
-      PushPopType divPushType = PushPopType.function;
+      RuntimePushPopType divPushType = RuntimePushPopType.function;
       bool external = false;
       dynamic propValue;
 
@@ -401,23 +406,23 @@ class RuntimeJson {
       } else if (obj.containsKey("f()")) {
         isDivert = true;
         pushesToStack = true;
-        divPushType = PushPopType.function;
+        divPushType = RuntimePushPopType.function;
         propValue = obj["f()"];
       } else if (obj.containsKey("->t->")) {
         isDivert = true;
         pushesToStack = true;
-        divPushType = PushPopType.tunnel;
+        divPushType = RuntimePushPopType.tunnel;
         propValue = obj["->t->"];
       } else if (obj.containsKey("x()")) {
         isDivert = true;
         external = true;
         pushesToStack = false;
-        divPushType = PushPopType.function;
+        divPushType = RuntimePushPopType.function;
         propValue = obj["x()"];
       }
 
       if (isDivert) {
-        var divert = Divert();
+        var divert = RuntimeDivert();
         divert.pushesToStack = pushesToStack;
         divert.stackPushType = divPushType;
         divert.isExternal = external;
@@ -441,7 +446,7 @@ class RuntimeJson {
 
       // Choice
       if (obj.containsKey("*")) {
-        var choice = ChoicePoint();
+        var choice = RuntimeChoicePoint();
         choice.pathStringOnChoice = obj["*"].toString();
 
         if (obj.containsKey("flg")) {
@@ -453,9 +458,9 @@ class RuntimeJson {
 
       // Variable reference
       if (obj.containsKey("VAR?")) {
-        return VariableReference(obj["VAR?"].toString());
+        return RuntimeVariableReference(obj["VAR?"].toString());
       } else if (obj.containsKey("CNT?")) {
-        var readCountVarRef = VariableReference();
+        var readCountVarRef = RuntimeVariableReference();
         readCountVarRef.pathStringForCount = obj["CNT?"].toString();
         return readCountVarRef;
       }
@@ -476,29 +481,29 @@ class RuntimeJson {
       if (isVarAss) {
         var varName = propValue.toString();
         var isNewDecl = !obj.containsKey("re");
-        var varAss = VariableAssignment(varName, isNewDecl);
+        var varAss = RuntimeVariableAssignment(varName, isNewDecl);
         varAss.isGlobal = isGlobalVar;
         return varAss;
       }
 
       // Legacy Tag with text
       if (obj.containsKey("#")) {
-        return Tag(obj["#"].toString());
+        return RuntimeTag(obj["#"].toString());
       }
 
       // List value
       if (obj.containsKey("list")) {
         var listContent = obj["list"] as Map<String, dynamic>;
-        var rawList = InkList();
+        var rawList = RuntimeInkList();
         if (obj.containsKey("origins")) {
           var namesAsObjs = obj["origins"] as List<dynamic>;
           rawList.setInitialOriginNames(namesAsObjs.cast<String>().toList());
         }
         listContent.forEach((name, val) {
-          var item = InkListItem.fromFullName(name);
+          var item = RuntimeInkListItem.fromFullName(name);
           rawList[item] = val as int;
         });
-        return ListValue.fromInkList(rawList);
+        return RuntimeListValue.fromInkList(rawList);
       }
 
       // Used when serialising save state only
@@ -520,7 +525,7 @@ class RuntimeJson {
   }
 
   static void writeRuntimeContainer(
-    SimpleJsonWriter writer,
+    RuntimeSimpleJsonWriter writer,
     RuntimeContainer container, {
     bool withoutName = false,
   }) {
@@ -595,8 +600,8 @@ class RuntimeJson {
     return container;
   }
 
-  static Choice jObjectToChoice(Map<String, dynamic> jObj) {
-    var choice = Choice();
+  static RuntimeChoice jObjectToChoice(Map<String, dynamic> jObj) {
+    var choice = RuntimeChoice();
     choice.text = jObj["text"].toString();
     choice.index = jObj["index"] as int;
     choice.sourcePath = jObj["originalChoicePath"].toString();
@@ -606,7 +611,10 @@ class RuntimeJson {
     return choice;
   }
 
-  static List<String>? jArrayToTags(Map<String, dynamic> jObj, Choice choice) {
+  static List<String>? jArrayToTags(
+    Map<String, dynamic> jObj,
+    RuntimeChoice choice,
+  ) {
     if (!jObj.containsKey("tags")) return null;
 
     var tags = <String>[];
@@ -616,7 +624,10 @@ class RuntimeJson {
     return tags;
   }
 
-  static void writeChoice(SimpleJsonWriter writer, Choice choice) {
+  static void writeChoice(
+    RuntimeSimpleJsonWriter writer,
+    RuntimeChoice choice,
+  ) {
     writer.writeObjectStart();
     writer.writePropertyString("text", choice.text ?? "");
     writer.writePropertyInt("index", choice.index ?? 0);
@@ -630,7 +641,10 @@ class RuntimeJson {
     writer.writeObjectEnd();
   }
 
-  static void writeChoiceTags(SimpleJsonWriter writer, Choice choice) {
+  static void writeChoiceTags(
+    RuntimeSimpleJsonWriter writer,
+    RuntimeChoice choice,
+  ) {
     if (choice.tags == null || choice.tags!.isEmpty) return;
     writer.writeProperty("tags", (w) {
       w.writeArrayStart();
@@ -641,7 +655,10 @@ class RuntimeJson {
     });
   }
 
-  static void writeInkList(SimpleJsonWriter writer, ListValue listVal) {
+  static void writeInkList(
+    RuntimeSimpleJsonWriter writer,
+    RuntimeListValue listVal,
+  ) {
     var rawList = listVal.value;
 
     writer.writeObjectStart();
@@ -666,10 +683,10 @@ class RuntimeJson {
     writer.writeObjectEnd();
   }
 
-  static ListDefinitionsOrigin jTokenToListDefinitions(dynamic obj) {
+  static RuntimeListDefinitionsOrigin jTokenToListDefinitions(dynamic obj) {
     var defsObj = obj as Map<String, dynamic>;
 
-    var allDefs = <ListDefinition>[];
+    var allDefs = <RuntimeListDefinition>[];
 
     defsObj.forEach((name, listDefJson) {
       var items = <String, int>{};
@@ -677,10 +694,10 @@ class RuntimeJson {
         items[key] = value as int;
       });
 
-      var def = ListDefinition(name, items);
+      var def = RuntimeListDefinition(name, items);
       allDefs.add(def);
     });
 
-    return ListDefinitionsOrigin(allDefs);
+    return RuntimeListDefinitionsOrigin(allDefs);
   }
 }

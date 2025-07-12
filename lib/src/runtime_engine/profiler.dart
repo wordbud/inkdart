@@ -13,12 +13,12 @@ import 'control_command.dart';
 ///   var reportStr = profiler.report();
 ///
 ///   story.endProfiling();
-class Profiler {
+class RuntimeProfiler {
   /// The root node in the hierarchical tree of recorded ink timings.
-  ProfileNode get rootNode => _rootNode;
+  RuntimeProfileNode get rootNode => _rootNode;
 
-  Profiler() {
-    _rootNode = ProfileNode();
+  RuntimeProfiler() {
+    _rootNode = RuntimeProfileNode();
   }
 
   /// Generate a printable report based on the data recording during profiling.
@@ -51,7 +51,7 @@ class Profiler {
     _stepWatch.start();
   }
 
-  void step(CallStack callstack) {
+  void step(RuntimeCallStack callstack) {
     _stepWatch.stop();
 
     final stack = List<String>.filled(callstack.elements.length, '');
@@ -76,13 +76,13 @@ class Profiler {
     final currObj = callstack.currentElement.currentPointer.resolve();
 
     String stepType;
-    if (currObj is ControlCommand) {
+    if (currObj is RuntimeControlCommand) {
       stepType = '${currObj.commandType} CC';
     } else {
       stepType = currObj.runtimeType.toString();
     }
 
-    _currStepDetails = StepDetails(type: stepType, obj: currObj!);
+    _currStepDetails = RuntimeStepDetails(type: stepType, obj: currObj!);
 
     _stepWatch.start();
   }
@@ -196,18 +196,18 @@ class Profiler {
   double _stepTotal = 0;
 
   List<String>? _currStepStack;
-  StepDetails? _currStepDetails;
-  late ProfileNode _rootNode;
+  RuntimeStepDetails? _currStepDetails;
+  late RuntimeProfileNode _rootNode;
   int _numContinues = 0;
 
-  final List<StepDetails> _stepDetails = [];
+  final List<RuntimeStepDetails> _stepDetails = [];
 
   static final double _millisecsPerTick = 1000.0 / Stopwatch().frequency;
 }
 
 /// Node used in the hierarchical tree of timings used by the Profiler.
 /// Each node corresponds to a single line viewable in a UI-based representation.
-class ProfileNode {
+class RuntimeProfileNode {
   /// The key for the node corresponds to the printable name of the callstack element.
   final String? key;
 
@@ -218,7 +218,7 @@ class ProfileNode {
   /// Total number of milliseconds this node has been active for.
   int get totalMillisecs => _totalMillisecs.toInt();
 
-  ProfileNode([this.key]);
+  RuntimeProfileNode([this.key]);
 
   void addSample(List<String> stack, double duration) {
     _addSample(stack, -1, duration);
@@ -244,7 +244,7 @@ class ProfileNode {
 
     var node = _nodes![nodeKey];
     if (node == null) {
-      node = ProfileNode(nodeKey);
+      node = RuntimeProfileNode(nodeKey);
       _nodes![nodeKey] = node;
     }
 
@@ -253,7 +253,7 @@ class ProfileNode {
 
   /// Returns a sorted list of the nodes in descending order of
   /// how long they took to run.
-  List<MapEntry<String, ProfileNode>> get descendingOrderedNodes {
+  List<MapEntry<String, RuntimeProfileNode>> get descendingOrderedNodes {
     if (_nodes == null) return [];
     return _nodes!.entries.toList()..sort(
       (a, b) => b.value._totalMillisecs.compareTo(a.value._totalMillisecs),
@@ -281,9 +281,9 @@ class ProfileNode {
   String get ownReport {
     final sb = StringBuffer();
     sb.write('total ');
-    sb.write(Profiler.formatMillisecs(_totalMillisecs));
+    sb.write(RuntimeProfiler.formatMillisecs(_totalMillisecs));
     sb.write(', self ');
-    sb.write(Profiler.formatMillisecs(_selfMillisecs));
+    sb.write(RuntimeProfiler.formatMillisecs(_selfMillisecs));
     sb.write(' (');
     sb.write(_selfSampleCount);
     sb.write(' self samples, ');
@@ -307,26 +307,26 @@ class ProfileNode {
     return sb.toString();
   }
 
-  Map<String, ProfileNode>? _nodes;
+  Map<String, RuntimeProfileNode>? _nodes;
   double _selfMillisecs = 0;
   double _totalMillisecs = 0;
   int _selfSampleCount = 0;
   int _totalSampleCount = 0;
 }
 
-class StepDetails {
+class RuntimeStepDetails {
   final String type;
   final Object obj;
   double time;
 
-  StepDetails({required this.type, required this.obj, this.time = 0});
+  RuntimeStepDetails({required this.type, required this.obj, this.time = 0});
 }
 
-extension on List<StepDetails> {
-  Map<String, List<StepDetails>> groupBy(
-    String Function(StepDetails) keySelector,
+extension on List<RuntimeStepDetails> {
+  Map<String, List<RuntimeStepDetails>> groupBy(
+    String Function(RuntimeStepDetails) keySelector,
   ) {
-    final result = <String, List<StepDetails>>{};
+    final result = <String, List<RuntimeStepDetails>>{};
     for (final item in this) {
       final key = keySelector(item);
       result.putIfAbsent(key, () => []).add(item);

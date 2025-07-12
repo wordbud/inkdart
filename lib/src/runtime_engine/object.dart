@@ -18,27 +18,28 @@ class RuntimeObject {
   /// Usually parents are [RuntimeContainer] objects.
   RuntimeObject? parent;
 
-  DebugMetadata? _debugMetadata;
+  RuntimeDebugMetadata? _debugMetadata;
 
-  Path? _path;
+  RuntimePath? _path;
 
   //----------------------------
   // GETTERS & SETTERS
 
-  DebugMetadata? get debugMetadata => _debugMetadata ?? parent?.debugMetadata;
-  set debugMetadata(DebugMetadata? value) => _debugMetadata = value;
+  RuntimeDebugMetadata? get debugMetadata =>
+      _debugMetadata ?? parent?.debugMetadata;
+  set debugMetadata(RuntimeDebugMetadata? value) => _debugMetadata = value;
 
-  DebugMetadata? get ownDebugMetadata => _debugMetadata;
+  RuntimeDebugMetadata? get ownDebugMetadata => _debugMetadata;
 
-  Path get path {
+  RuntimePath get path {
     if (_path == null) {
       if (parent == null) {
-        _path = Path();
+        _path = RuntimePath();
       } else {
         // Maintain a Stack so that the order of the components
         // is reversed when they're added to the Path.
         // We're iterating up the hierarchy from the leaves/children to the root.
-        final List<PathComponent> comps = [];
+        final List<RuntimePathComponent> comps = [];
 
         RuntimeObject child = this;
         RuntimeContainer? container = child.parent is RuntimeContainer
@@ -46,15 +47,15 @@ class RuntimeObject {
             : null;
 
         while (container != null) {
-          final namedChild = child is INamedContent
-              ? child as INamedContent
+          final namedChild = child is RuntimeINamedContent
+              ? child as RuntimeINamedContent
               : null;
           if (namedChild != null && namedChild.hasValidName) {
-            comps.insert(0, PathComponent.fromName(namedChild.name));
+            comps.insert(0, RuntimePathComponent.fromName(namedChild.name));
           } else {
             comps.insert(
               0,
-              PathComponent.fromIndex(container.content.indexOf(child)),
+              RuntimePathComponent.fromIndex(container.content.indexOf(child)),
             );
           }
 
@@ -64,7 +65,7 @@ class RuntimeObject {
               : null;
         }
 
-        _path = Path.fromComponents(comps);
+        _path = RuntimePath.fromComponents(comps);
       }
     }
 
@@ -94,7 +95,7 @@ class RuntimeObject {
     );
   }
 
-  int? debugLineNumberOfPath(Path? path) {
+  int? debugLineNumberOfPath(RuntimePath? path) {
     if (path == null) {
       return null;
     }
@@ -113,7 +114,7 @@ class RuntimeObject {
     return null;
   }
 
-  SearchResult resolvePath(Path path) {
+  RuntimeSearchResult resolvePath(RuntimePath path) {
     if (path.isRelative) {
       RuntimeContainer? nearestContainer = this is RuntimeContainer
           ? this as RuntimeContainer
@@ -144,7 +145,7 @@ class RuntimeObject {
     }
   }
 
-  Path convertPathToRelative(Path globalPath) {
+  RuntimePath convertPathToRelative(RuntimePath globalPath) {
     // 1. Find last shared ancestor
     // 2. Drill up using ".." style (actually represented as "^")
     // 3. Re-build downward chain from common ancestor
@@ -170,10 +171,10 @@ class RuntimeObject {
 
     final numUpwardsMoves = (ownPath.length - 1) - lastSharedPathCompIndex;
 
-    final List<PathComponent> newPathComps = [];
+    final List<RuntimePathComponent> newPathComps = [];
 
     for (var up = 0; up < numUpwardsMoves; up++) {
-      newPathComps.add(PathComponent.toParent());
+      newPathComps.add(RuntimePathComponent.toParent());
     }
 
     for (
@@ -184,12 +185,15 @@ class RuntimeObject {
       newPathComps.add(globalPath.getComponent(down));
     }
 
-    final relativePath = Path.fromComponents(newPathComps, isRelative: true);
+    final relativePath = RuntimePath.fromComponents(
+      newPathComps,
+      isRelative: true,
+    );
     return relativePath;
   }
 
   /// Find most compact representation for a path, whether relative or global
-  String compactPathString(Path otherPath) {
+  String compactPathString(RuntimePath otherPath) {
     String? globalPathStr;
     String? relativePathStr;
     if (otherPath.isRelative) {

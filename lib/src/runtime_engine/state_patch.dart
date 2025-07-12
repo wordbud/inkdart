@@ -2,7 +2,7 @@ import 'container.dart';
 import 'object.dart';
 
 /// A patch to the story state that can be applied to a StoryState.
-class StatePatch {
+class RuntimeStatePatch {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -22,7 +22,7 @@ class StatePatch {
   //----------------------------
   // CONSTRUCTORS
 
-  StatePatch([StatePatch? toCopy]) {
+  RuntimeStatePatch([RuntimeStatePatch? toCopy]) {
     if (toCopy != null) {
       _globals = Map<String, RuntimeObject>.from(toCopy._globals);
       _changedVariables = Set<String>.from(toCopy._changedVariables);

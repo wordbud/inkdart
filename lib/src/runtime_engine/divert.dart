@@ -4,11 +4,11 @@ import 'object.dart';
 import 'container.dart';
 import 'push_pop.dart';
 
-class Divert extends RuntimeObject {
+class RuntimeDivert extends RuntimeObject {
   @override
   bool operator ==(covariant Object other) {
     if (identical(this, other)) return true;
-    if (other is! Divert) return false;
+    if (other is! RuntimeDivert) return false;
     if (hasVariableTarget != other.hasVariableTarget) return false;
     if (hasVariableTarget) {
       return variableDivertName == other.variableDivertName;
@@ -20,14 +20,14 @@ class Divert extends RuntimeObject {
   //----------------------------
   // INSTANCE VARIABLES
 
-  Path? _targetPath;
-  Pointer _targetPointer = Pointer.nullPointer;
+  RuntimePath? _targetPath;
+  RuntimePointer _targetPointer = RuntimePointer.nullPointer;
 
   String? variableDivertName;
 
   bool pushesToStack = false;
 
-  PushPopType stackPushType = PushPopType.tunnel;
+  RuntimePushPopType stackPushType = RuntimePushPopType.tunnel;
 
   bool isExternal = false;
 
@@ -38,7 +38,7 @@ class Divert extends RuntimeObject {
   //----------------------------
   // GETTERS & SETTERS
 
-  Path? get targetPath {
+  RuntimePath? get targetPath {
     // Resolve any relative paths to global ones as we come across them
     if (_targetPath != null && _targetPath!.isRelative) {
       final targetObj = targetPointer.resolve();
@@ -49,12 +49,12 @@ class Divert extends RuntimeObject {
     return _targetPath;
   }
 
-  set targetPath(Path? value) {
+  set targetPath(RuntimePath? value) {
     _targetPath = value;
-    _targetPointer = Pointer.nullPointer;
+    _targetPointer = RuntimePointer.nullPointer;
   }
 
-  Pointer get targetPointer {
+  RuntimePointer get targetPointer {
     if (_targetPointer.isNull) {
       final targetObj = resolvePath(_targetPath!).obj;
 
@@ -64,7 +64,7 @@ class Divert extends RuntimeObject {
             .getComponent(_targetPath!.length - 1)
             .index;
       } else {
-        _targetPointer = Pointer.startOf(targetObj as RuntimeContainer);
+        _targetPointer = RuntimePointer.startOf(targetObj as RuntimeContainer);
       }
     }
     return _targetPointer;
@@ -79,7 +79,7 @@ class Divert extends RuntimeObject {
     if (value == null) {
       targetPath = null;
     } else {
-      targetPath = Path.fromComponentsString(value);
+      targetPath = RuntimePath.fromComponentsString(value);
     }
   }
 
@@ -99,9 +99,9 @@ class Divert extends RuntimeObject {
   //----------------------------
   // CONSTRUCTORS
 
-  Divert() : pushesToStack = false;
+  RuntimeDivert() : pushesToStack = false;
 
-  Divert.withStackPush(this.stackPushType) : pushesToStack = true;
+  RuntimeDivert.withStackPush(this.stackPushType) : pushesToStack = true;
 
   //----------------------------
   // PUBLIC METHODS
@@ -128,7 +128,7 @@ class Divert extends RuntimeObject {
       }
 
       if (pushesToStack) {
-        if (stackPushType == PushPopType.function) {
+        if (stackPushType == RuntimePushPopType.function) {
           sb.write(' function');
         } else {
           sb.write(' tunnel');

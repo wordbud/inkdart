@@ -1,17 +1,17 @@
 import 'list_definition.dart';
 import 'value.dart';
 
-class ListDefinitionsOrigin {
+class RuntimeListDefinitionsOrigin {
   //----------------------------
   // INSTANCE VARIABLES
 
-  final Map<String, ListDefinition> _lists;
-  final Map<String, ListValue> _allUnambiguousListValueCache;
+  final Map<String, RuntimeListDefinition> _lists;
+  final Map<String, RuntimeListValue> _allUnambiguousListValueCache;
 
   //----------------------------
   // CONSTRUCTORS
 
-  ListDefinitionsOrigin(List<ListDefinition> lists)
+  RuntimeListDefinitionsOrigin(List<RuntimeListDefinition> lists)
     : _lists = {},
       _allUnambiguousListValueCache = {} {
     for (final list in lists) {
@@ -20,7 +20,7 @@ class ListDefinitionsOrigin {
       for (final itemWithValue in list.items.entries) {
         final item = itemWithValue.key;
         final val = itemWithValue.value;
-        final listValue = ListValue.fromInkListItem(item, val);
+        final listValue = RuntimeListValue.fromInkListItem(item, val);
 
         // May be ambiguous, but compiler should've caught that,
         // so we may be doing some replacement here, but that's okay.
@@ -33,8 +33,8 @@ class ListDefinitionsOrigin {
   //----------------------------
   // GETTERS & SETTERS
 
-  List<ListDefinition> get lists {
-    final List<ListDefinition> listOfLists = [];
+  List<RuntimeListDefinition> get lists {
+    final List<RuntimeListDefinition> listOfLists = [];
     for (final namedList in _lists.entries) {
       listOfLists.add(namedList.value);
     }
@@ -47,7 +47,7 @@ class ListDefinitionsOrigin {
   /// Returns ListDefinition if value in _lists Map;
   /// returns null if value not present in Map.
   /// (changed from C# out parameter implementation)
-  ListDefinition? tryListGetDefinition(String? name) {
+  RuntimeListDefinition? tryListGetDefinition(String? name) {
     if (name == null) {
       return null;
     }
@@ -57,7 +57,7 @@ class ListDefinitionsOrigin {
   /// Returns ListValue if value in _lists Map;
   /// returns null if value not present in Map.
   /// (changed from C# out parameter implementation)
-  ListValue? findSingleItemListWithName(String? name) {
+  RuntimeListValue? findSingleItemListWithName(String? name) {
     if (name != null && name.isNotEmpty) {
       return _allUnambiguousListValueCache[name];
     }

@@ -5,46 +5,46 @@ import 'object.dart';
 import 'path.dart';
 import 'story_exception.dart';
 
-abstract class AbstractValue extends RuntimeObject {
-  ValueType get valueType;
+abstract class RuntimeAbstractValue extends RuntimeObject {
+  RuntimeValueType get valueType;
   bool get isTruthy;
 
-  AbstractValue cast(ValueType newType);
+  RuntimeAbstractValue cast(RuntimeValueType newType);
 
   dynamic get valueObject;
 
-  static Value? create(Object val) {
+  static RuntimeValue? create(Object val) {
     if (val is bool) {
-      return BoolValue(val);
+      return RunimteBoolValue(val);
     } else if (val is int) {
-      return IntValue(val);
+      return RuntimeIntValue(val);
     } else if (val is double) {
-      return FloatValue(val);
+      return RuntimeFloatValue(val);
     } else if (val is String) {
-      return StringValue(val);
-    } else if (val is Path) {
-      return DivertTargetValue(val);
-    } else if (val is InkList) {
-      return ListValue.fromInkList(val);
+      return RuntimeStringValue(val);
+    } else if (val is RuntimePath) {
+      return RuntimeDivertTargetValue(val);
+    } else if (val is RuntimeInkList) {
+      return RuntimeListValue.fromInkList(val);
     }
 
     return null;
   }
 
-  StoryException _badCastException(ValueType targetType) {
-    return StoryException(
+  RuntimeStoryException _badCastException(RuntimeValueType targetType) {
+    return RuntimeStoryException(
       "Can't cast $valueObject from $valueType to $targetType",
     );
   }
 }
 
-abstract class Value<T extends Object> extends AbstractValue {
+abstract class RuntimeValue<T extends Object> extends RuntimeAbstractValue {
   T value;
 
   @override
   Object get valueObject => value;
 
-  Value(T val) : value = val;
+  RuntimeValue(T val) : value = val;
 
   @override
   String toString() {
@@ -52,30 +52,30 @@ abstract class Value<T extends Object> extends AbstractValue {
   }
 }
 
-class BoolValue extends Value<bool> {
+class RunimteBoolValue extends RuntimeValue<bool> {
   @override
-  ValueType get valueType => ValueType.boolType;
+  RuntimeValueType get valueType => RuntimeValueType.boolType;
   @override
   bool get isTruthy => value;
 
-  BoolValue([super.boolVal = false]);
+  RunimteBoolValue([super.boolVal = false]);
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
 
-    if (newType == ValueType.intType) {
-      return IntValue(value ? 1 : 0);
+    if (newType == RuntimeValueType.intType) {
+      return RuntimeIntValue(value ? 1 : 0);
     }
 
-    if (newType == ValueType.floatType) {
-      return FloatValue(value ? 1.0 : 0.0);
+    if (newType == RuntimeValueType.floatType) {
+      return RuntimeFloatValue(value ? 1.0 : 0.0);
     }
 
-    if (newType == ValueType.stringType) {
-      return StringValue(value ? "true" : "false");
+    if (newType == RuntimeValueType.stringType) {
+      return RuntimeStringValue(value ? "true" : "false");
     }
 
     throw _badCastException(newType);
@@ -88,72 +88,72 @@ class BoolValue extends Value<bool> {
   }
 }
 
-class IntValue extends Value<int> {
+class RuntimeIntValue extends RuntimeValue<int> {
   @override
-  ValueType get valueType => ValueType.intType;
+  RuntimeValueType get valueType => RuntimeValueType.intType;
   @override
   bool get isTruthy => value != 0;
 
-  IntValue([super.intVal = 0]);
+  RuntimeIntValue([super.intVal = 0]);
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
 
-    if (newType == ValueType.boolType) {
-      return BoolValue(value == 0 ? false : true);
+    if (newType == RuntimeValueType.boolType) {
+      return RunimteBoolValue(value == 0 ? false : true);
     }
 
-    if (newType == ValueType.floatType) {
-      return FloatValue(value as double);
+    if (newType == RuntimeValueType.floatType) {
+      return RuntimeFloatValue(value as double);
     }
 
-    if (newType == ValueType.stringType) {
-      return StringValue(value as String);
+    if (newType == RuntimeValueType.stringType) {
+      return RuntimeStringValue(value as String);
     }
 
     throw _badCastException(newType);
   }
 }
 
-class FloatValue extends Value<double> {
+class RuntimeFloatValue extends RuntimeValue<double> {
   @override
-  ValueType get valueType => ValueType.floatType;
+  RuntimeValueType get valueType => RuntimeValueType.floatType;
   @override
   bool get isTruthy => value != 0.0;
 
-  FloatValue([super.val = 0.0]);
+  RuntimeFloatValue([super.val = 0.0]);
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
 
-    if (newType == ValueType.boolType) {
-      return BoolValue(value == 0.0 ? false : true);
+    if (newType == RuntimeValueType.boolType) {
+      return RunimteBoolValue(value == 0.0 ? false : true);
     }
 
-    if (newType == ValueType.intType) {
-      return IntValue(value as int);
+    if (newType == RuntimeValueType.intType) {
+      return RuntimeIntValue(value as int);
     }
 
-    if (newType == ValueType.stringType) {
-      return StringValue(value.toString());
+    if (newType == RuntimeValueType.stringType) {
+      return RuntimeStringValue(value.toString());
     }
 
     throw _badCastException(newType);
   }
 }
 
-class StringValue extends Value<String> {
+class RuntimeStringValue extends RuntimeValue<String> {
   final bool _isNewline;
   final bool _isInlineWhitespace;
 
   @override
-  ValueType get valueType => ValueType.stringType;
+  RuntimeValueType get valueType => RuntimeValueType.stringType;
   @override
   bool get isTruthy => value.isNotEmpty;
 
@@ -161,7 +161,7 @@ class StringValue extends Value<String> {
   bool get isInlineWhitespace => _isInlineWhitespace;
   bool get isNonWhitespace => !isNewline && !isInlineWhitespace;
 
-  StringValue([super.str = ""])
+  RuntimeStringValue([super.str = ""])
     : _isNewline = str == "\n",
       _isInlineWhitespace = (() {
         // Classify whitespace status
@@ -176,24 +176,24 @@ class StringValue extends Value<String> {
       }());
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
 
-    if (newType == ValueType.intType) {
+    if (newType == RuntimeValueType.intType) {
       final parsedInt = int.tryParse(value);
       if (parsedInt != null) {
-        return IntValue(parsedInt);
+        return RuntimeIntValue(parsedInt);
       } else {
         throw _badCastException(newType);
       }
     }
 
-    if (newType == ValueType.floatType) {
+    if (newType == RuntimeValueType.floatType) {
       final parsedFloat = double.tryParse(value);
       if (parsedFloat != null) {
-        return FloatValue(parsedFloat);
+        return RuntimeFloatValue(parsedFloat);
       } else {
         throw _badCastException(newType);
       }
@@ -203,21 +203,21 @@ class StringValue extends Value<String> {
   }
 }
 
-class DivertTargetValue extends Value<Path> {
-  Path get targetPath => value;
-  set targetPath(Path val) => value = val;
+class RuntimeDivertTargetValue extends RuntimeValue<RuntimePath> {
+  RuntimePath get targetPath => value;
+  set targetPath(RuntimePath val) => value = val;
 
   @override
-  ValueType get valueType => ValueType.divertTarget;
+  RuntimeValueType get valueType => RuntimeValueType.divertTarget;
   @override
   bool get isTruthy => throw Exception(
     "Shouldn't be checking the truthiness of a divert target",
   );
 
-  DivertTargetValue(super.targetPath);
+  RuntimeDivertTargetValue(super.targetPath);
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
@@ -231,12 +231,12 @@ class DivertTargetValue extends Value<Path> {
   }
 }
 
-class VariablePointerValue extends Value<String> {
+class RuntimeVariablePointerValue extends RuntimeValue<String> {
   String get variableName => value;
   set variableName(String val) => value = val;
 
   @override
-  ValueType get valueType => ValueType.variablePointer;
+  RuntimeValueType get valueType => RuntimeValueType.variablePointer;
   @override
   bool get isTruthy => throw Exception(
     "Shouldn't be checking the truthiness of a variable pointer",
@@ -249,10 +249,10 @@ class VariablePointerValue extends Value<String> {
   // special global scope)
   int contextIndex;
 
-  VariablePointerValue(super.variableName, [this.contextIndex = -1]);
+  RuntimeVariablePointerValue(super.variableName, [this.contextIndex = -1]);
 
   @override
-  Value cast(ValueType newType) {
+  RuntimeValue cast(RuntimeValueType newType) {
     if (newType == valueType) {
       return this;
     }
@@ -266,27 +266,32 @@ class VariablePointerValue extends Value<String> {
   }
 }
 
-class ListValue extends Value<InkList> {
+class RuntimeListValue extends RuntimeValue<RuntimeInkList> {
   @override
-  ValueType get valueType => ValueType.listType;
+  RuntimeValueType get valueType => RuntimeValueType.listType;
 
   // Truthy if it is non-empty
   @override
   bool get isTruthy => value.isNotEmpty;
 
-  ListValue() : super(InkList());
+  RuntimeListValue() : super(RuntimeInkList());
 
-  ListValue.fromInkList(InkList list) : super(InkList.fromOtherList(list));
+  RuntimeListValue.fromInkList(RuntimeInkList list)
+    : super(RuntimeInkList.fromOtherList(list));
 
-  ListValue.fromInkListItem(InkListItem singleItem, int singleValue)
-    : super(InkList.fromSingleElement(MapEntry(singleItem, singleValue)));
+  RuntimeListValue.fromInkListItem(
+    RuntimeInkListItem singleItem,
+    int singleValue,
+  ) : super(
+        RuntimeInkList.fromSingleElement(MapEntry(singleItem, singleValue)),
+      );
 
   static void retainListOriginsForAssignment(
     RuntimeObject oldValue,
     RuntimeObject newValue,
   ) {
-    final oldList = oldValue is ListValue ? oldValue : null;
-    final newList = newValue is ListValue ? newValue : null;
+    final oldList = oldValue is RuntimeListValue ? oldValue : null;
+    final newList = newValue is RuntimeListValue ? newValue : null;
 
     // When assigning the emtpy list, try to retain any initial origin names
     if (oldList != null && newList != null && newList.value.isEmpty) {
@@ -295,28 +300,28 @@ class ListValue extends Value<InkList> {
   }
 
   @override
-  Value cast(ValueType newType) {
-    if (newType == ValueType.intType) {
+  RuntimeValue cast(RuntimeValueType newType) {
+    if (newType == RuntimeValueType.intType) {
       final max = value.maxItem;
       if (max.key.isNull) {
-        return IntValue(0);
+        return RuntimeIntValue(0);
       } else {
-        return IntValue(max.value);
+        return RuntimeIntValue(max.value);
       }
-    } else if (newType == ValueType.floatType) {
+    } else if (newType == RuntimeValueType.floatType) {
       final max = value.maxItem;
       if (max.key.isNull) {
-        return FloatValue(0.0);
+        return RuntimeFloatValue(0.0);
       } else {
-        return FloatValue(max.value.toDouble());
+        return RuntimeFloatValue(max.value.toDouble());
       }
-    } else if (newType == ValueType.stringType) {
+    } else if (newType == RuntimeValueType.stringType) {
       final max = value.maxItem;
       if (max.key.isNull) {
-        return StringValue("");
+        return RuntimeStringValue("");
       } else {
         {
-          return StringValue(max.key.toString());
+          return RuntimeStringValue(max.key.toString());
         }
       }
     }
@@ -334,7 +339,7 @@ class ListValue extends Value<InkList> {
 // they're coerced to the same type, downward.
 // Higher value types "infect" an operation.
 // (This may not be the most sensible thing to do, but it's worked so far!)
-enum ValueType {
+enum RuntimeValueType {
   // Bool is new addition, keep enum values the same, with Int==0, Float==1 etc,
   // but for coersion rules, we want to keep bool with a lower value than Int
   // so that it converts in the right direction

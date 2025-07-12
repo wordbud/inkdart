@@ -8,7 +8,7 @@ import 'path.dart';
 /// the current piece of content within that container. This scheme makes it as
 /// fast and efficient as possible to increment the pointer (move the story
 /// forwards) in a way that's as native to the internal engine as possible.
-class Pointer {
+class RuntimePointer {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -20,12 +20,12 @@ class Pointer {
 
   bool get isNull => container == null;
 
-  Path? get path {
+  RuntimePath? get path {
     if (isNull) return null;
 
     if (index >= 0) {
       return container!.path.pathByAppendingComponent(
-        PathComponent.fromIndex(index),
+        RuntimePathComponent.fromIndex(index),
       );
     } else {
       return container!.path;
@@ -35,13 +35,13 @@ class Pointer {
   //----------------------------
   // CONSTRUCTORS
 
-  Pointer(this.container, this.index);
+  RuntimePointer(this.container, this.index);
 
-  static Pointer startOf(RuntimeContainer? container) {
-    return Pointer(container, 0);
+  static RuntimePointer startOf(RuntimeContainer? container) {
+    return RuntimePointer(container, 0);
   }
 
-  static final Pointer nullPointer = Pointer(null, -1);
+  static final RuntimePointer nullPointer = RuntimePointer(null, -1);
 
   //----------------------------
   // PUBLIC METHODS

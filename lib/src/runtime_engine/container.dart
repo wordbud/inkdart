@@ -4,7 +4,7 @@ import 'path.dart';
 import 'search_result.dart';
 import 'value.dart';
 
-class RuntimeContainer extends RuntimeObject implements INamedContent {
+class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -12,13 +12,13 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   String name = "";
 
   final List<RuntimeObject> _content = [];
-  final Map<String, INamedContent> namedContent = {};
+  final Map<String, RuntimeINamedContent> namedContent = {};
 
   bool visitsShouldBeCounted = false;
   bool turnIndexShouldBeCounted = false;
   bool countingAtStartOnly = false;
 
-  Path? _pathToFirstLeafContent;
+  RuntimePath? _pathToFirstLeafContent;
 
   //----------------------------
   // GETTERS & SETTERS
@@ -33,7 +33,9 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     }
 
     for (var c in content) {
-      final named = c is INamedContent ? c as INamedContent : null;
+      final named = c is RuntimeINamedContent
+          ? c as RuntimeINamedContent
+          : null;
       if (named != null && named.hasValidName) {
         namedOnlyContentDict.remove(named.name);
       }
@@ -59,8 +61,8 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     }
 
     for (final kvPair in value.entries) {
-      final named = kvPair.value is INamedContent
-          ? kvPair.value as INamedContent
+      final named = kvPair.value is RuntimeINamedContent
+          ? kvPair.value as RuntimeINamedContent
           : null;
       if (named != null) {
         addToNamedContentOnly(named);
@@ -71,13 +73,13 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   int get countFlags {
     int flags = 0;
     if (visitsShouldBeCounted) {
-      flags |= _intForCountFlagsValue(CountFlags.visits);
+      flags |= _intForCountFlagsValue(_CountFlags.visits);
     }
     if (turnIndexShouldBeCounted) {
-      flags |= _intForCountFlagsValue(CountFlags.turns);
+      flags |= _intForCountFlagsValue(_CountFlags.turns);
     }
     if (countingAtStartOnly) {
-      flags |= _intForCountFlagsValue(CountFlags.countStartOnly);
+      flags |= _intForCountFlagsValue(_CountFlags.countStartOnly);
     }
 
     // If we're only storing CountStartOnly, it serves no purpose,
@@ -85,7 +87,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     // (e.g. for setting the fact that *if* a gather or choice's
     // content is counted, then is should only be counter at the start)
     // So this is just an optimisation for storage.
-    if (flags == _intForCountFlagsValue(CountFlags.countStartOnly)) {
+    if (flags == _intForCountFlagsValue(_CountFlags.countStartOnly)) {
       flags = 0;
     }
 
@@ -93,13 +95,13 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   }
 
   set countFlags(int value) {
-    if ((value & _intForCountFlagsValue(CountFlags.visits)) > 0) {
+    if ((value & _intForCountFlagsValue(_CountFlags.visits)) > 0) {
       visitsShouldBeCounted = true;
     }
-    if ((value & _intForCountFlagsValue(CountFlags.turns)) > 0) {
+    if ((value & _intForCountFlagsValue(_CountFlags.turns)) > 0) {
       turnIndexShouldBeCounted = true;
     }
-    if ((value & _intForCountFlagsValue(CountFlags.countStartOnly)) > 0) {
+    if ((value & _intForCountFlagsValue(_CountFlags.countStartOnly)) > 0) {
       countingAtStartOnly = true;
     }
   }
@@ -107,7 +109,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   @override
   bool get hasValidName => name.isNotEmpty;
 
-  Path get pathToFirstLeafContent {
+  RuntimePath get pathToFirstLeafContent {
     _pathToFirstLeafContent ??= path.pathByAppendingPath(
       internalPathToFirstLeafContent,
     );
@@ -115,12 +117,12 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     return _pathToFirstLeafContent!;
   }
 
-  Path get internalPathToFirstLeafContent {
-    final List<PathComponent> components = [];
+  RuntimePath get internalPathToFirstLeafContent {
+    final List<RuntimePathComponent> components = [];
     RuntimeContainer? container = this;
     while (container != null) {
       if (container.content.isNotEmpty) {
-        components.add(PathComponent.fromIndex(0));
+        components.add(RuntimePathComponent.fromIndex(0));
         container = container.content.first is RuntimeContainer
             ? container.content.first as RuntimeContainer
             : null;
@@ -128,7 +130,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
         container = null;
       }
     }
-    return Path.fromComponents(components);
+    return RuntimePath.fromComponents(components);
   }
 
   //----------------------------
@@ -165,15 +167,15 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   }
 
   void tryAddNamedContent(RuntimeObject contentObj) {
-    final namedContentObj = contentObj is INamedContent
-        ? contentObj as INamedContent
+    final namedContentObj = contentObj is RuntimeINamedContent
+        ? contentObj as RuntimeINamedContent
         : null;
     if (namedContentObj != null && namedContentObj.hasValidName) {
       addToNamedContentOnly(namedContentObj);
     }
   }
 
-  void addToNamedContentOnly(INamedContent namedContentObj) {
+  void addToNamedContentOnly(RuntimeINamedContent namedContentObj) {
     assert(
       namedContentObj is RuntimeObject,
       "Can only add RuntimeObjects to a Runtime.Container",
@@ -192,8 +194,8 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     }
   }
 
-  SearchResult contentAtPath(
-    Path path, {
+  RuntimeSearchResult contentAtPath(
+    RuntimePath path, {
     int partialPathStart = 0,
     int partialPathLength = -1,
   }) {
@@ -201,7 +203,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
       partialPathLength = path.length;
     }
 
-    final result = SearchResult();
+    final result = RuntimeSearchResult();
     result.approximate = false;
 
     RuntimeContainer? currentContainer = this;
@@ -279,7 +281,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
         container.buildStringOfHierarchy(sb, indentation, pointedObj);
       } else {
         appendIndentation();
-        if (obj is StringValue) {
+        if (obj is RuntimeStringValue) {
           sb.write("\"");
           sb.write(obj.toString().replaceAll("\n", "\\n"));
           sb.write("\"");
@@ -299,7 +301,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
       sb.write("\n");
     }
 
-    final Map<String, INamedContent> onlyNamed = {};
+    final Map<String, RuntimeINamedContent> onlyNamed = {};
 
     for (final objKV in namedContent.entries) {
       if (content.contains(objKV.value as RuntimeObject)) {
@@ -334,7 +336,7 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
   //----------------------------
   // PRIVATE METHODS
 
-  RuntimeObject? _contentWithPathComponent(PathComponent component) {
+  RuntimeObject? _contentWithPathComponent(RuntimePathComponent component) {
     if (component.isIndex) {
       if (component.index >= 0 && component.index < content.length) {
         return content[component.index];
@@ -356,19 +358,19 @@ class RuntimeContainer extends RuntimeObject implements INamedContent {
     }
   }
 
-  int _intForCountFlagsValue(CountFlags enumValue) {
+  int _intForCountFlagsValue(_CountFlags enumValue) {
     switch (enumValue) {
-      case CountFlags.visits:
+      case _CountFlags.visits:
         return 1;
-      case CountFlags.turns:
+      case _CountFlags.turns:
         return 2;
-      case CountFlags.countStartOnly:
+      case _CountFlags.countStartOnly:
         return 4;
     }
   }
 }
 
-enum CountFlags {
+enum _CountFlags {
   visits, // = 1,
   turns, // = 2,
   countStartOnly, // = 4

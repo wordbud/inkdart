@@ -5,29 +5,29 @@ import 'story.dart';
 import 'object.dart';
 import 'simple_json.dart';
 
-class Flow {
+class RuntimeFlow {
   //----------------------------
   // INSTANCE VARIABLES
 
   String name;
-  CallStack callStack;
+  RuntimeCallStack callStack;
   List<RuntimeObject> outputStream;
-  List<Choice> currentChoices;
+  List<RuntimeChoice> currentChoices;
 
   //----------------------------
   // CONSTRUCTORS
 
-  Flow(this.name, Story story)
-    : callStack = CallStack(story),
+  RuntimeFlow(this.name, RuntimeStory story)
+    : callStack = RuntimeCallStack(story),
       outputStream = [],
       currentChoices = [];
 
-  Flow.fromJson(this.name, Story story, Map<String, dynamic> json)
-    : callStack = CallStack(story),
+  RuntimeFlow.fromJson(this.name, RuntimeStory story, Map<String, dynamic> json)
+    : callStack = RuntimeCallStack(story),
       outputStream = RuntimeJson.jArrayToRuntimeObjList(
         json['outputStream'] as List,
       ),
-      currentChoices = RuntimeJson.jArrayToRuntimeObjList<Choice>(
+      currentChoices = RuntimeJson.jArrayToRuntimeObjList<RuntimeChoice>(
         json['currentChoices'] as List,
       ) {
     callStack.setJsonToken(json['callstack'] as Map<String, dynamic>, story);
@@ -44,7 +44,7 @@ class Flow {
   //----------------------------
   // PUBLIC METHODS
 
-  void writeJson(SimpleJsonWriter writer) {
+  void writeJson(RuntimeSimpleJsonWriter writer) {
     writer.writeObjectStart();
 
     writer.writeProperty("callstack", (w) => callStack.writeJson(w));
@@ -95,7 +95,10 @@ class Flow {
   }
 
   // Used both to load old format and current
-  void loadFlowChoiceThreads(Map<String, dynamic> jChoiceThreads, Story story) {
+  void loadFlowChoiceThreads(
+    Map<String, dynamic> jChoiceThreads,
+    RuntimeStory story,
+  ) {
     for (var choice in currentChoices) {
       final threadIndex = choice.originalThreadIndex;
       if (threadIndex != null) {
@@ -105,7 +108,7 @@ class Flow {
         } else {
           var jSavedChoiceThread =
               jChoiceThreads[threadIndex.toString()] as Map<String, dynamic>;
-          choice.threadAtGeneration = CallStackThread.fromJson(
+          choice.threadAtGeneration = RuntimeCallStackThread.fromJson(
             jSavedChoiceThread,
             story,
           );

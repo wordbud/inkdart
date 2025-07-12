@@ -1,18 +1,18 @@
 /// Simple custom JSON serialisation implementation that takes JSON-able
 /// collections and converts to and from JSON text.
-class SimpleJson {
+class RuntimeSimpleJson {
   static Map<String, dynamic> textToDictionary(String text) {
-    return SimpleJsonReader(text).toDictionary();
+    return RuntimeSimpleJsonReader(text).toDictionary();
   }
 
   static List<dynamic> textToArray(String text) {
-    return SimpleJsonReader(text).toArray();
+    return RuntimeSimpleJsonReader(text).toArray();
   }
 }
 
 // ============================================================================
 
-class SimpleJsonReader {
+class RuntimeSimpleJsonReader {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -23,7 +23,7 @@ class SimpleJsonReader {
   //----------------------------
   // CONSTRUCTORS
 
-  SimpleJsonReader(String text) {
+  RuntimeSimpleJsonReader(String text) {
     _text = text;
     _offset = 0;
     _skipWhitespace();
@@ -259,20 +259,20 @@ class SimpleJsonReader {
 
 // ============================================================================
 
-class SimpleJsonWriter {
+class RuntimeSimpleJsonWriter {
   //----------------------------
   // INSTANCE VARIABLES
 
   late StringBuffer _writer;
   Stream<List<int>>? _stream;
-  final List<StateElement> _stateStack = [];
+  final List<_StateElement> _stateStack = [];
 
   //----------------------------
   // GETTERS & SETTERS
 
-  State get _state {
+  _State get _state {
     if (_stateStack.isNotEmpty) return _stateStack.last.type;
-    return State.none;
+    return _State.none;
   }
 
   int get _childCount {
@@ -283,11 +283,11 @@ class SimpleJsonWriter {
   //----------------------------
   // CONSTRUCTORS
 
-  SimpleJsonWriter() {
+  RuntimeSimpleJsonWriter() {
     _writer = StringBuffer();
   }
 
-  SimpleJsonWriter.fromStream(Stream<List<int>> stream) {
+  RuntimeSimpleJsonWriter.fromStream(Stream<List<int>> stream) {
     _stream = stream;
     _writer = StringBuffer();
   }
@@ -304,7 +304,7 @@ class SimpleJsonWriter {
     _writer.clear();
   }
 
-  void writeObject(void Function(SimpleJsonWriter) inner) {
+  void writeObject(void Function(RuntimeSimpleJsonWriter) inner) {
     writeObjectStart();
     inner(this);
     writeObjectEnd();
@@ -312,28 +312,34 @@ class SimpleJsonWriter {
 
   void writeObjectStart() {
     _startNewObject(container: true);
-    _stateStack.add(StateElement(State.object));
+    _stateStack.add(_StateElement(_State.object));
     _writer.write('{');
   }
 
   void writeObjectEnd() {
-    _assert(_state == State.object);
+    _assert(_state == _State.object);
     _writer.write('}');
     _stateStack.removeLast();
-    if (_state == State.none) {
+    if (_state == _State.none) {
       // In the original source code, this was `_writer.Flush();`, which does
       // not have a Dart StringBuffer equivalent, and I don't believe it's
       // necessary.
     }
   }
 
-  void writeProperty(String name, void Function(SimpleJsonWriter) inner) {
+  void writeProperty(
+    String name,
+    void Function(RuntimeSimpleJsonWriter) inner,
+  ) {
     writePropertyStart(name);
     inner(this);
     writePropertyEnd();
   }
 
-  void writePropertyWithId(int id, void Function(SimpleJsonWriter) inner) {
+  void writePropertyWithId(
+    int id,
+    void Function(RuntimeSimpleJsonWriter) inner,
+  ) {
     writePropertyStart(id.toString());
     inner(this);
     writePropertyEnd();
@@ -359,12 +365,12 @@ class SimpleJsonWriter {
 
   void writeArrayStart() {
     _startNewObject(container: true);
-    _stateStack.add(StateElement(State.array));
+    _stateStack.add(_StateElement(_State.array));
     _writer.write('[');
   }
 
   void writeArrayEnd() {
-    _assert(_state == State.array);
+    _assert(_state == _State.array);
     _writer.write(']');
     _stateStack.removeLast();
   }
@@ -413,7 +419,7 @@ class SimpleJsonWriter {
   }
 
   void writePropertyStart(String name) {
-    _assert(_state == State.object);
+    _assert(_state == _State.object);
 
     if (_childCount > 0) {
       _writer.write(',');
@@ -421,11 +427,11 @@ class SimpleJsonWriter {
 
     _writer.write('"$name":');
     _incrementChildCount();
-    _stateStack.add(StateElement(State.property));
+    _stateStack.add(_StateElement(_State.property));
   }
 
   void writePropertyEnd() {
-    _assert(_state == State.property);
+    _assert(_state == _State.property);
     _assert(_childCount == 1);
     _stateStack.removeLast();
   }
@@ -467,23 +473,23 @@ class SimpleJsonWriter {
   void _startNewObject({required bool container}) {
     if (container) {
       _assert(
-        _state == State.none ||
-            _state == State.property ||
-            _state == State.array,
+        _state == _State.none ||
+            _state == _State.property ||
+            _state == _State.array,
       );
     } else {
-      _assert(_state == State.property || _state == State.array);
+      _assert(_state == _State.property || _state == _State.array);
     }
 
-    if (_state == State.array && _childCount > 0) {
+    if (_state == _State.array && _childCount > 0) {
       _writer.write(',');
     }
 
-    if (_state == State.property) {
+    if (_state == _State.property) {
       _assert(_childCount == 0);
     }
 
-    if (_state == State.array || _state == State.property) {
+    if (_state == _State.array || _state == _State.property) {
       _incrementChildCount();
     }
   }
@@ -504,10 +510,11 @@ class SimpleJsonWriter {
 
 // ============================================================================
 
-enum State { none, object, array, property, propertyName, string }
+// ignore: unused_field
+enum _State { none, object, array, property, propertyName, string }
 
-class StateElement {
-  StateElement(this.type);
-  final State type;
+class _StateElement {
+  _StateElement(this.type);
+  final _State type;
   int childCount = 0;
 }

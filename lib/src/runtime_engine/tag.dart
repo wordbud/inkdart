@@ -7,10 +7,10 @@ import 'object.dart';
 /// The only place this is used is when flattening tags down
 /// to string in advance, during dynamic string generation if
 /// there's a tag embedded in it.
-class Tag extends RuntimeObject {
+class RuntimeTag extends RuntimeObject {
   final String text;
 
-  Tag(this.text);
+  RuntimeTag(this.text);
 
   @override
   String toString() {

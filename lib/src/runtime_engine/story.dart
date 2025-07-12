@@ -32,7 +32,7 @@ import 'void.dart';
 
 /// A Story is the core class that represents a complete Ink narrative, and
 /// manages the evaluation and state of it.
-class Story extends RuntimeObject {
+class RuntimeStory extends RuntimeObject {
   //----------------------------
   // CONSTANTS
 
@@ -63,13 +63,13 @@ class Story extends RuntimeObject {
   /// the story.
   /// It's strongly recommended that you assign an error handler to your
   /// story instance to avoid getting exceptions for ink errors.
-  ErrorHandler? onError;
+  InkErrorHandler? onError;
 
   /// Callback for when ContinueInternal is complete
   void Function()? onDidContinue;
 
   /// Callback for when a choice is about to be executed
-  void Function(Choice)? onMakeChoice;
+  void Function(RuntimeChoice)? onMakeChoice;
 
   /// Callback for when a function is about to be evaluated
   void Function(String, List<Object>)? onEvaluateFunction;
@@ -91,7 +91,7 @@ class Story extends RuntimeObject {
   bool allowExternalFunctionFallbacks = false;
 
   late RuntimeContainer _mainContentContainer;
-  ListDefinitionsOrigin? _listDefinitions;
+  RuntimeListDefinitionsOrigin? _listDefinitions;
 
   Map<String, ExternalFunctionDef> _externals = {};
   final Map<String, List<VariableObserver>> _variableObservers = {};
@@ -99,17 +99,17 @@ class Story extends RuntimeObject {
 
   RuntimeContainer? _temporaryEvaluationContainer;
 
-  late StoryState _state;
+  late RuntimeStoryState _state;
 
   bool _asyncContinueActive = false;
-  StoryState? _stateSnapshotAtLastNewline;
+  RuntimeStoryState? _stateSnapshotAtLastNewline;
   bool _sawLookaheadUnsafeFunctionAfterNewline = false;
 
   int _recursiveContinueCount = 0;
 
   bool _asyncSaving = false;
 
-  Profiler? _profiler;
+  RuntimeProfiler? _profiler;
 
   //----------------------------
   // GETTERS & SETTERS
@@ -119,9 +119,9 @@ class Story extends RuntimeObject {
   /// through with the Continue() method. Once canContinue becomes
   /// false, this list will be populated, and is usually
   /// (but not always) on the final Continue() step.
-  List<Choice> get currentChoices {
+  List<RuntimeChoice> get currentChoices {
     // Don't include invisible choices for external usage.
-    var choices = <Choice>[];
+    var choices = <RuntimeChoice>[];
     for (var c in _state.currentChoices) {
       if (!c.isInvisibleDefault) {
         c.index = choices.length;
@@ -176,9 +176,9 @@ class Story extends RuntimeObject {
   /// The VariablesState object contains all the global variables in the story.
   /// However, note that there's more to the state of a Story than just the
   /// global variables. This is a convenience accessor to the full state object.
-  VariablesState get variablesState => state.variablesState;
+  RuntimeVariablesState get variablesState => state.variablesState;
 
-  ListDefinitionsOrigin? get listDefinitions => _listDefinitions;
+  RuntimeListDefinitionsOrigin? get listDefinitions => _listDefinitions;
 
   /// The entire current state of the story including (but not limited to):
   ///
@@ -188,7 +188,7 @@ class Story extends RuntimeObject {
   ///  * The callstack and evaluation stacks
   ///  * The current threads
   ///
-  StoryState get state => _state;
+  RuntimeStoryState get state => _state;
 
   /// Check whether more content is available if you were to call [continue()] - i.e.
   /// are we mid story rather than at a choice point or at the end.
@@ -208,8 +208,8 @@ class Story extends RuntimeObject {
     return _tagsAtStartOfFlowContainerWithPathString("");
   }
 
-  DebugMetadata? get currentDebugMetadata {
-    DebugMetadata? dm;
+  RuntimeDebugMetadata? get currentDebugMetadata {
+    RuntimeDebugMetadata? dm;
 
     // Try to get from the current path first
     var pointer = state.currentPointer;
@@ -267,33 +267,35 @@ class Story extends RuntimeObject {
   /// Warning: When creating a Story using this constructor, you need to
   /// call ResetState on it before use. Intended for compiler use only.
   /// For normal use, use the constructor that takes a json string.
-  Story(RuntimeContainer contentContainer, {List<ListDefinition>? lists})
-    : _mainContentContainer = contentContainer {
+  RuntimeStory(
+    RuntimeContainer contentContainer, {
+    List<RuntimeListDefinition>? lists,
+  }) : _mainContentContainer = contentContainer {
     if (lists != null) {
-      _listDefinitions = ListDefinitionsOrigin(lists);
+      _listDefinitions = RuntimeListDefinitionsOrigin(lists);
     }
 
     _externals = <String, ExternalFunctionDef>{};
   }
 
   /// Construct a Story object using a JSON string compiled through inklecate.
-  Story.fromJson(String jsonString) {
+  RuntimeStory.fromJson(String jsonString) {
     Map<String, dynamic> rootObject = json.decode(jsonString);
 
     dynamic versionObj = rootObject['inkVersion'];
     if (versionObj == null) {
-      throw StoryException(
+      throw RuntimeStoryException(
         'ink version number not found. Are you sure it\'s a valid .ink.json file?',
       );
     }
 
     int formatFromFile = versionObj as int;
     if (formatFromFile > inkVersionCurrent) {
-      throw StoryException(
+      throw RuntimeStoryException(
         'Version of ink used to build story was newer than the current version of the engine',
       );
     } else if (formatFromFile < inkVersionMinimumCompatible) {
-      throw StoryException(
+      throw RuntimeStoryException(
         'Version of ink used to build story is too old to be loaded by this version of the engine',
       );
     } else if (formatFromFile != inkVersionCurrent) {
@@ -304,7 +306,7 @@ class Story extends RuntimeObject {
 
     var rootToken = rootObject['root'];
     if (rootToken == null) {
-      throw StoryException(
+      throw RuntimeStoryException(
         'Root node for ink not found. Are you sure it\'s a valid .ink.json file?',
       );
     }
@@ -326,9 +328,9 @@ class Story extends RuntimeObject {
 
   /// Start recording ink profiling information during calls to Continue on Story.
   /// Return a Profiler instance that you can request a report from when you're finished.
-  Profiler startProfiling() {
+  RuntimeProfiler startProfiling() {
     _ifAsyncWeCant("start profiling");
-    _profiler = Profiler();
+    _profiler = RuntimeProfiler();
     return _profiler!;
   }
 
@@ -341,14 +343,14 @@ class Story extends RuntimeObject {
   /// The Story itself in JSON representation.
   String toJson() {
     //return ToJsonOld();
-    var writer = SimpleJsonWriter();
+    var writer = RuntimeSimpleJsonWriter();
     _toJson(writer);
     return writer.toString();
   }
 
   /// The Story itself in JSON representation.
   void toJsonFromStream(Stream<List<int>> stream) {
-    var writer = SimpleJsonWriter.fromStream(stream);
+    var writer = RuntimeSimpleJsonWriter.fromStream(stream);
     _toJson(writer);
   }
 
@@ -358,7 +360,7 @@ class Story extends RuntimeObject {
     // INK-TODO: Could make this possible
     _ifAsyncWeCant("ResetState");
 
-    _state = StoryState(this);
+    _state = RuntimeStoryState(this);
     _state.variablesState.observeVariableChange(_variableStateDidChangeEvent);
 
     resetGlobals();
@@ -384,7 +386,7 @@ class Story extends RuntimeObject {
       var originalPointer = state.currentPointer;
 
       choosePath(
-        Path.fromComponentsString("global decl"),
+        RuntimePath.fromComponentsString("global decl"),
         incrementingTurnIndex: false,
       );
 
@@ -501,28 +503,29 @@ class Story extends RuntimeObject {
     return sb.toString();
   }
 
-  SearchResult contentAtPath(Path path) {
+  RuntimeSearchResult contentAtPath(RuntimePath path) {
     return _mainContentContainer.contentAtPath(path);
   }
 
   RuntimeContainer? knotContainerWithName(String name) {
-    INamedContent? namedContainer = _mainContentContainer.namedContent[name];
+    RuntimeINamedContent? namedContainer =
+        _mainContentContainer.namedContent[name];
     if (namedContainer != null) {
       return namedContainer as RuntimeContainer;
     }
     return null;
   }
 
-  Pointer pointerAtPath(Path path) {
+  RuntimePointer pointerAtPath(RuntimePath path) {
     if (path.length == 0) {
-      return Pointer.nullPointer;
+      return RuntimePointer.nullPointer;
     }
 
-    var p = Pointer.nullPointer;
+    var p = RuntimePointer.nullPointer;
 
     int pathLengthToUse = path.length;
 
-    SearchResult result;
+    RuntimeSearchResult result;
     if (path.lastComponent?.isIndex ?? false) {
       pathLengthToUse = path.length - 1;
       result = _mainContentContainer.contentAtPath(
@@ -560,7 +563,7 @@ class Story extends RuntimeObject {
   /// in its usual mode.
   ///
   /// Returns the state for background thread save.
-  StoryState copyStateForBackgroundThreadSave() {
+  RuntimeStoryState copyStateForBackgroundThreadSave() {
     _ifAsyncWeCant("start saving on a background thread");
     if (_asyncSaving) {
       throw Exception(
@@ -639,7 +642,7 @@ class Story extends RuntimeObject {
     } else {
       // ChoosePathString is potentially dangerous since you can call it when the stack is
       // pretty much in any state. Let's catch one of the worst offenders.
-      if (state.callStack.currentElement.type == PushPopType.function) {
+      if (state.callStack.currentElement.type == RuntimePushPopType.function) {
         String funcDetail = "";
         var container = state.callStack.currentElement.currentPointer.container;
         if (container != null) {
@@ -652,10 +655,10 @@ class Story extends RuntimeObject {
     }
 
     state.passArgumentsToEvaluationStack(arguments);
-    choosePath(Path.fromComponentsString(path));
+    choosePath(RuntimePath.fromComponentsString(path));
   }
 
-  void choosePath(Path p, {bool incrementingTurnIndex = true}) {
+  void choosePath(RuntimePath p, {bool incrementingTurnIndex = true}) {
     state.setChosenPath(p, incrementingTurnIndex);
 
     // Take a note of newly visited containers for read counts etc
@@ -768,7 +771,7 @@ class Story extends RuntimeObject {
   RuntimeObject? evaluateExpression(RuntimeContainer exprContainer) {
     int startCallStackHeight = state.callStack.elements.length;
 
-    state.callStack.push(PushPopType.tunnel);
+    state.callStack.push(RuntimePushPopType.tunnel);
 
     _temporaryEvaluationContainer = exprContainer;
 
@@ -869,10 +872,12 @@ class Story extends RuntimeObject {
 
         // Divert direct into fallback function and we're done
         state.callStack.push(
-          PushPopType.function,
+          RuntimePushPopType.function,
           outputStreamLengthWithPushed: state.outputStream.length,
         );
-        state.divertedPointer = Pointer.startOf(fallbackFunctionContainer);
+        state.divertedPointer = RuntimePointer.startOf(
+          fallbackFunctionContainer,
+        );
         return;
       } else {
         _storyAssert(
@@ -885,7 +890,7 @@ class Story extends RuntimeObject {
     // Pop arguments
     var arguments = <dynamic>[];
     for (var i = 0; i < numberOfArguments; ++i) {
-      var poppedObj = state.popEvaluationStack() as Value;
+      var poppedObj = state.popEvaluationStack() as RuntimeValue;
       var valueObj = poppedObj.valueObject;
       arguments.add(valueObj);
     }
@@ -900,7 +905,7 @@ class Story extends RuntimeObject {
     // Convert return value (if any) to the a type that the ink engine can use
     RuntimeObject? returnObj;
     if (funcResult != null) {
-      returnObj = AbstractValue.create(funcResult);
+      returnObj = RuntimeAbstractValue.create(funcResult);
       _storyAssert(
         returnObj != null,
         "Could not create ink value from returned object of type ${funcResult.runtimeType}",
@@ -1153,7 +1158,7 @@ class Story extends RuntimeObject {
   // Throw an exception that gets caught and causes AddError to be called,
   // then exits the flow.
   void error(String message, {bool useEndLineNumber = false}) {
-    var e = StoryException(message);
+    var e = RuntimeStoryException(message);
     e.useEndLineNumber = useEndLineNumber;
     throw e;
   }
@@ -1165,7 +1170,7 @@ class Story extends RuntimeObject {
   //----------------------------
   // PRIVATE METHODS
 
-  void _toJson(SimpleJsonWriter writer) {
+  void _toJson(RuntimeSimpleJsonWriter writer) {
     writer.writeObjectStart();
 
     writer.writePropertyInt("inkVersion", inkVersionCurrent);
@@ -1247,7 +1252,7 @@ class Story extends RuntimeObject {
     do {
       try {
         outputStreamEndsInNewline = _continueSingleStep();
-      } on StoryException catch (e) {
+      } on RuntimeStoryException catch (e) {
         _addError(e.message, useEndLineNumber: e.useEndLineNumber);
         break;
       }
@@ -1291,11 +1296,11 @@ class Story extends RuntimeObject {
         if (state.generatedChoices.isEmpty &&
             !state.didSafeExit &&
             _temporaryEvaluationContainer == null) {
-          if (state.callStack.canPopType(PushPopType.tunnel)) {
+          if (state.callStack.canPopType(RuntimePushPopType.tunnel)) {
             _addError(
               "unexpectedly reached end of content. Do you need a '->->' to return from a tunnel?",
             );
-          } else if (state.callStack.canPopType(PushPopType.function)) {
+          } else if (state.callStack.canPopType(RuntimePushPopType.function)) {
             _addError(
               "unexpectedly reached end of content. Do you need a '~ return'?",
             );
@@ -1336,12 +1341,12 @@ class Story extends RuntimeObject {
       if (onError != null) {
         if (state.hasError) {
           for (var err in state.currentErrors ?? <String>[]) {
-            onError!(err, ErrorType.error);
+            onError!(err, InkErrorType.error);
           }
         }
         if (state.hasWarning) {
           for (var err in state.currentWarnings ?? <String>[]) {
-            onError!(err, ErrorType.warning);
+            onError!(err, InkErrorType.warning);
           }
         }
         resetErrors();
@@ -1381,7 +1386,7 @@ class Story extends RuntimeObject {
         // };
         //
         //
-        throw StoryException(sb.toString());
+        throw RuntimeStoryException(sb.toString());
       }
     }
 
@@ -1536,7 +1541,7 @@ class Story extends RuntimeObject {
         break;
       }
 
-      pointer = Pointer.startOf(containerToEnter);
+      pointer = RuntimePointer.startOf(containerToEnter);
       containerToEnter = pointer.resolve() as RuntimeContainer?;
     }
     state.currentPointer = pointer;
@@ -1563,7 +1568,7 @@ class Story extends RuntimeObject {
     }
 
     // Choice with condition?
-    var choicePoint = currentContentObj as ChoicePoint?;
+    var choicePoint = currentContentObj as RuntimeChoicePoint?;
     if (choicePoint != null) {
       var choice = _processChoice(choicePoint);
       if (choice != null) {
@@ -1585,13 +1590,13 @@ class Story extends RuntimeObject {
       // If we're pushing a variable pointer onto the evaluation stack, ensure that it's specific
       // to our current (possibly temporary) context index. And make a copy of the pointer
       // so that we're not editing the original runtime object.
-      var varPointer = currentContentObj as VariablePointerValue?;
+      var varPointer = currentContentObj as RuntimeVariablePointerValue?;
       if (varPointer != null && varPointer.contextIndex == -1) {
         // Create new object so we're not overwriting the story's own data
         var contextIdx = state.callStack.contextForVariableNamed(
           varPointer.variableName,
         );
-        currentContentObj = VariablePointerValue(
+        currentContentObj = RuntimeVariablePointerValue(
           varPointer.variableName,
           contextIdx,
         );
@@ -1612,9 +1617,9 @@ class Story extends RuntimeObject {
 
     // Starting a thread should be done after the increment to the content pointer,
     // so that when returning from the thread, it returns to the content after this instruction.
-    var controlCmd = currentContentObj as ControlCommand?;
+    var controlCmd = currentContentObj as RuntimeControlCommand?;
     if (controlCmd != null &&
-        controlCmd.commandType == ControlCommandType.startThread) {
+        controlCmd.commandType == RuntimeControlCommandType.startThread) {
       state.callStack.pushThread();
     }
   }
@@ -1692,19 +1697,19 @@ class Story extends RuntimeObject {
   }
 
   String _popChoiceStringAndTags(List<String>? tags) {
-    var choiceOnlyStrVal = state.popEvaluationStack() as StringValue;
+    var choiceOnlyStrVal = state.popEvaluationStack() as RuntimeStringValue;
 
     while (state.evaluationStack.isNotEmpty &&
-        state.peekEvaluationStack() is Tag) {
+        state.peekEvaluationStack() is RuntimeTag) {
       tags ??= <String>[];
-      var tag = state.popEvaluationStack() as Tag;
+      var tag = state.popEvaluationStack() as RuntimeTag;
       tags.insert(0, tag.text); // popped in reverse order
     }
 
     return choiceOnlyStrVal.value;
   }
 
-  Choice? _processChoice(ChoicePoint choicePoint) {
+  RuntimeChoice? _processChoice(RuntimeChoicePoint choicePoint) {
     bool showChoice = true;
 
     // Don't create choice if choice point doesn't pass conditional
@@ -1742,7 +1747,7 @@ class Story extends RuntimeObject {
       return null;
     }
 
-    var choice = Choice();
+    var choice = RuntimeChoice();
     choice.targetPath = choicePoint.pathOnChoice;
     choice.sourcePath = choicePoint.path.toString();
     choice.isInvisibleDefault = choicePoint.isInvisibleDefault;
@@ -1767,8 +1772,8 @@ class Story extends RuntimeObject {
   // e.g. is it a Number that's not equal to 1?
   bool _isTruthy(RuntimeObject obj) {
     bool truthy = false;
-    if (obj is Value) {
-      if (obj is DivertTargetValue) {
+    if (obj is RuntimeValue) {
+      if (obj is RuntimeDivertTargetValue) {
         error(
           "Shouldn't use a divert target (to ${obj.targetPath}) as a conditional value. Did you intend a function call 'likeThis()' or a read count check 'likeThis'? (no arrows)",
         );
@@ -1790,8 +1795,8 @@ class Story extends RuntimeObject {
     }
 
     // Divert
-    if (contentObj is Divert) {
-      Divert currentDivert = contentObj;
+    if (contentObj is RuntimeDivert) {
+      RuntimeDivert currentDivert = contentObj;
 
       if (currentDivert.isConditional) {
         var conditionValue = state.popEvaluationStack();
@@ -1810,8 +1815,8 @@ class Story extends RuntimeObject {
           error(
             "Tried to divert using a target from a variable that could not be found ($varName)",
           );
-        } else if (varContents is! DivertTargetValue) {
-          var intContent = varContents as IntValue?;
+        } else if (varContents is! RuntimeDivertTargetValue) {
+          var intContent = varContents as RuntimeIntValue?;
           String errorMessage =
               "Tried to divert to a target from a variable, but the variable ($varName) didn't contain a divert target, it ";
 
@@ -1824,7 +1829,7 @@ class Story extends RuntimeObject {
           error(errorMessage);
         }
 
-        var target = varContents as DivertTargetValue;
+        var target = varContents as RuntimeDivertTargetValue;
         state.divertedPointer = pointerAtPath(target.targetPath);
       } else if (currentDivert.isExternal) {
         callExternalFunction(
@@ -1857,11 +1862,11 @@ class Story extends RuntimeObject {
       return true;
     }
     // Start/end an expression evaluation? Or print out the result?
-    else if (contentObj is ControlCommand) {
+    else if (contentObj is RuntimeControlCommand) {
       var evalCommand = contentObj;
 
       switch (evalCommand.commandType) {
-        case ControlCommandType.evalStart:
+        case RuntimeControlCommandType.evalStart:
           _storyAssert(
             state.inExpressionEvaluation == false,
             "Already in expression evaluation?",
@@ -1869,7 +1874,7 @@ class Story extends RuntimeObject {
           state.inExpressionEvaluation = true;
           break;
 
-        case ControlCommandType.evalEnd:
+        case RuntimeControlCommandType.evalEnd:
           _storyAssert(
             state.inExpressionEvaluation == true,
             "Not in expression evaluation mode",
@@ -1877,7 +1882,7 @@ class Story extends RuntimeObject {
           state.inExpressionEvaluation = false;
           break;
 
-        case ControlCommandType.evalOutput:
+        case RuntimeControlCommandType.evalOutput:
           // If the expression turned out to be empty, there may not be anything on the stack
           if (state.evaluationStack.isNotEmpty) {
             var output = state.popEvaluationStack();
@@ -1887,36 +1892,36 @@ class Story extends RuntimeObject {
               // INK-TODO: Should we really always blanket convert to string?
               // It would be okay to have numbers in the output stream the
               // only problem is when exporting text for viewing, it skips over numbers etc.
-              var text = StringValue(output.toString());
+              var text = RuntimeStringValue(output.toString());
               state.pushToOutputStream(text);
             }
           }
           break;
 
-        case ControlCommandType.noOp:
+        case RuntimeControlCommandType.noOp:
           break;
 
-        case ControlCommandType.duplicate:
+        case RuntimeControlCommandType.duplicate:
           state.pushEvaluationStack(state.peekEvaluationStack());
           break;
 
-        case ControlCommandType.popEvaluatedValue:
+        case RuntimeControlCommandType.popEvaluatedValue:
           state.popEvaluationStack();
           break;
 
-        case ControlCommandType.popFunction:
-        case ControlCommandType.popTunnel:
+        case RuntimeControlCommandType.popFunction:
+        case RuntimeControlCommandType.popTunnel:
           var popType =
-              evalCommand.commandType == ControlCommandType.popFunction
-              ? PushPopType.function
-              : PushPopType.tunnel;
+              evalCommand.commandType == RuntimeControlCommandType.popFunction
+              ? RuntimePushPopType.function
+              : RuntimePushPopType.tunnel;
 
           // Tunnel onwards is allowed to specify an optional override
           // divert to go to immediately after returning: ->-> target
-          DivertTargetValue? overrideTunnelReturnTarget;
-          if (popType == PushPopType.tunnel) {
+          RuntimeDivertTargetValue? overrideTunnelReturnTarget;
+          if (popType == RuntimePushPopType.tunnel) {
             var popped = state.popEvaluationStack();
-            if (popped is DivertTargetValue) {
+            if (popped is RuntimeDivertTargetValue) {
               overrideTunnelReturnTarget = popped;
             } else {
               overrideTunnelReturnTarget = null;
@@ -1931,9 +1936,10 @@ class Story extends RuntimeObject {
             break;
           } else if (state.callStack.currentElement.type != popType ||
               !state.callStack.canPop) {
-            var names = <PushPopType, String>{
-              PushPopType.function: "function return statement (~ return)",
-              PushPopType.tunnel: "tunnel onwards statement (->->)",
+            var names = <RuntimePushPopType, String>{
+              RuntimePushPopType.function:
+                  "function return statement (~ return)",
+              RuntimePushPopType.tunnel: "tunnel onwards statement (->->)",
             };
 
             String expected = names[state.callStack.currentElement.type]!;
@@ -1955,7 +1961,7 @@ class Story extends RuntimeObject {
           }
           break;
 
-        case ControlCommandType.beginString:
+        case RuntimeControlCommandType.beginString:
           state.pushToOutputStream(evalCommand);
           _storyAssert(
             state.inExpressionEvaluation == true,
@@ -1967,11 +1973,11 @@ class Story extends RuntimeObject {
         // Leave it to story.currentText and story.currentTags to sort out the text from the tags
         // This is mostly because we can't always rely on the existence of EndTag, and we don't want
         // to try and flatten dynamic tags to strings every time \n is pushed to output
-        case ControlCommandType.beginTag:
+        case RuntimeControlCommandType.beginTag:
           state.pushToOutputStream(evalCommand);
           break;
 
-        case ControlCommandType.endTag:
+        case RuntimeControlCommandType.endTag:
           // EndTag has 2 modes:
           //  - When in string evaluation (for choices)
           //  - Normal
@@ -2007,9 +2013,9 @@ class Story extends RuntimeObject {
               var obj = state.outputStream[i];
               outputCountConsumed++;
 
-              if (obj is ControlCommand) {
+              if (obj is RuntimeControlCommand) {
                 var command = obj;
-                if (command.commandType == ControlCommandType.beginTag) {
+                if (command.commandType == RuntimeControlCommandType.beginTag) {
                   break;
                 } else {
                   error(
@@ -2019,7 +2025,7 @@ class Story extends RuntimeObject {
                 }
               }
 
-              if (obj is StringValue) {
+              if (obj is RuntimeStringValue) {
                 contentStackForTag.add(obj);
               }
             }
@@ -2029,10 +2035,12 @@ class Story extends RuntimeObject {
 
             var sb = StringBuffer();
             for (var strVal in contentStackForTag) {
-              sb.write((strVal as StringValue).value);
+              sb.write((strVal as RuntimeStringValue).value);
             }
 
-            var choiceTag = Tag(state.cleanOutputWhitespace(sb.toString()));
+            var choiceTag = RuntimeTag(
+              state.cleanOutputWhitespace(sb.toString()),
+            );
 
             // Pushing to the evaluation stack means it gets picked up
             // when a Choice is generated from the next Choice Point.
@@ -2045,7 +2053,7 @@ class Story extends RuntimeObject {
           break;
 
         // Dynamic strings and tags are built in the same way
-        case ControlCommandType.endString:
+        case RuntimeControlCommandType.endString:
           // Since we're iterating backward through the content,
           // build a stack so that when we build the string,
           // it's in the right order
@@ -2057,16 +2065,16 @@ class Story extends RuntimeObject {
             var obj = state.outputStream[i];
             outputCountConsumed++;
 
-            var command = obj as ControlCommand;
-            if (command.commandType == ControlCommandType.beginString) {
+            var command = obj as RuntimeControlCommand;
+            if (command.commandType == RuntimeControlCommandType.beginString) {
               break;
             }
 
-            if (obj is Tag) {
+            if (obj is RuntimeTag) {
               contentToRetain.add(obj);
             }
 
-            if (obj is StringValue) {
+            if (obj is RuntimeStringValue) {
               contentStackForString.add(obj);
             }
           }
@@ -2090,24 +2098,26 @@ class Story extends RuntimeObject {
 
           // Return to expression evaluation (from content mode)
           state.inExpressionEvaluation = true;
-          state.pushEvaluationStack(StringValue(sb.toString()));
+          state.pushEvaluationStack(RuntimeStringValue(sb.toString()));
           break;
 
-        case ControlCommandType.choiceCount:
+        case RuntimeControlCommandType.choiceCount:
           var choiceCount = state.generatedChoices.length;
-          state.pushEvaluationStack(IntValue(choiceCount));
+          state.pushEvaluationStack(RuntimeIntValue(choiceCount));
           break;
 
-        case ControlCommandType.turns:
-          state.pushEvaluationStack(IntValue(state.currentTurnIndex + 1));
+        case RuntimeControlCommandType.turns:
+          state.pushEvaluationStack(
+            RuntimeIntValue(state.currentTurnIndex + 1),
+          );
           break;
 
-        case ControlCommandType.turnsSince:
-        case ControlCommandType.readCount:
+        case RuntimeControlCommandType.turnsSince:
+        case RuntimeControlCommandType.readCount:
           var target = state.popEvaluationStack();
-          if (target is! DivertTargetValue) {
+          if (target is! RuntimeDivertTargetValue) {
             String extraNote = "";
-            if (target is IntValue) {
+            if (target is RuntimeIntValue) {
               extraNote =
                   ". Did you accidentally pass a read count ('knot_name') instead of a target ('-> knot_name')?";
             }
@@ -2124,13 +2134,15 @@ class Story extends RuntimeObject {
 
           int eitherCount;
           if (container != null) {
-            if (evalCommand.commandType == ControlCommandType.turnsSince) {
+            if (evalCommand.commandType ==
+                RuntimeControlCommandType.turnsSince) {
               eitherCount = state.turnsSinceForContainer(container);
             } else {
               eitherCount = state.visitCountForContainer(container);
             }
           } else {
-            if (evalCommand.commandType == ControlCommandType.turnsSince) {
+            if (evalCommand.commandType ==
+                RuntimeControlCommandType.turnsSince) {
               eitherCount = -1; // turn count, default to never/unknown
             } else {
               eitherCount =
@@ -2142,23 +2154,23 @@ class Story extends RuntimeObject {
             );
           }
 
-          state.pushEvaluationStack(IntValue(eitherCount));
+          state.pushEvaluationStack(RuntimeIntValue(eitherCount));
           break;
 
-        case ControlCommandType.random:
+        case RuntimeControlCommandType.random:
           {
             var maxObj = state.popEvaluationStack();
             var minObj = state.popEvaluationStack();
 
-            IntValue? maxInt, minInt;
+            RuntimeIntValue? maxInt, minInt;
 
-            if (minObj is IntValue) {
+            if (minObj is RuntimeIntValue) {
               minInt = minObj;
             } else {
               error("Invalid value for minimum parameter of RANDOM(min, max)");
             }
 
-            if (maxObj is IntValue) {
+            if (maxObj is RuntimeIntValue) {
               maxInt = maxObj;
             } else {
               error("Invalid value for maximum parameter of RANDOM(min, max)");
@@ -2185,16 +2197,16 @@ class Story extends RuntimeObject {
 
             var nextRandom = random.nextInt(0x7fffffff);
             var chosenValue = (nextRandom % randomRange) + minInt!.value;
-            state.pushEvaluationStack(IntValue(chosenValue));
+            state.pushEvaluationStack(RuntimeIntValue(chosenValue));
 
             // Next random number (rather than keeping the Random object around)
             state.previousRandom = nextRandom;
             break;
           }
 
-        case ControlCommandType.seedRandom:
+        case RuntimeControlCommandType.seedRandom:
           var seedObj = state.popEvaluationStack();
-          IntValue? seed = seedObj is IntValue ? seedObj : null;
+          RuntimeIntValue? seed = seedObj is RuntimeIntValue ? seedObj : null;
           if (seed == null) {
             error("Invalid value passed to SEED_RANDOM");
           }
@@ -2207,23 +2219,23 @@ class Story extends RuntimeObject {
           state.pushEvaluationStack(RuntimeVoid());
           break;
 
-        case ControlCommandType.visitIndex:
+        case RuntimeControlCommandType.visitIndex:
           var count =
               state.visitCountForContainer(state.currentPointer.container) -
               1; // index not count
-          state.pushEvaluationStack(IntValue(count));
+          state.pushEvaluationStack(RuntimeIntValue(count));
           break;
 
-        case ControlCommandType.sequenceShuffleIndex:
+        case RuntimeControlCommandType.sequenceShuffleIndex:
           var shuffleIndex = _nextSequenceShuffleIndex();
-          state.pushEvaluationStack(IntValue(shuffleIndex));
+          state.pushEvaluationStack(RuntimeIntValue(shuffleIndex));
           break;
 
-        case ControlCommandType.startThread:
+        case RuntimeControlCommandType.startThread:
           // Handled in main step function
           break;
 
-        case ControlCommandType.done:
+        case RuntimeControlCommandType.done:
           // We may exist in the context of the initial
           // act of creating the thread, or in the context of
           // evaluating the content.
@@ -2235,32 +2247,34 @@ class Story extends RuntimeObject {
             state.didSafeExit = true;
 
             // Stop flow in current thread
-            state.currentPointer = Pointer.nullPointer;
+            state.currentPointer = RuntimePointer.nullPointer;
           }
           break;
 
         // Force flow to end completely
-        case ControlCommandType.end:
+        case RuntimeControlCommandType.end:
           state.forceEnd();
           break;
 
-        case ControlCommandType.listFromInt:
+        case RuntimeControlCommandType.listFromInt:
           var intValRaw = state.popEvaluationStack();
-          IntValue? intVal = intValRaw is IntValue ? intValRaw : null;
+          RuntimeIntValue? intVal = intValRaw is RuntimeIntValue
+              ? intValRaw
+              : null;
           var listNameValRaw = state.popEvaluationStack();
-          StringValue? listNameVal = listNameValRaw is StringValue
+          RuntimeStringValue? listNameVal = listNameValRaw is RuntimeStringValue
               ? listNameValRaw
               : null;
 
           if (intVal == null) {
-            throw StoryException(
+            throw RuntimeStoryException(
               "Passed non-integer when creating a list element from a numerical value.",
             );
           }
 
-          ListValue? generatedListValue;
+          RuntimeListValue? generatedListValue;
 
-          ListDefinition? foundListDef;
+          RuntimeListDefinition? foundListDef;
           if (listDefinitions != null && listNameVal != null) {
             foundListDef = listDefinitions!.tryListGetDefinition(
               listNameVal.value,
@@ -2270,33 +2284,35 @@ class Story extends RuntimeObject {
           if (foundListDef != null) {
             final foundItem = foundListDef.tryGetItemWithValue(intVal.value);
             if (foundItem != null) {
-              generatedListValue = ListValue.fromInkListItem(
+              generatedListValue = RuntimeListValue.fromInkListItem(
                 foundItem,
                 intVal.value,
               );
             }
           } else {
-            throw StoryException(
+            throw RuntimeStoryException(
               "Failed to find LIST called ${listNameVal!.value}",
             );
           }
 
-          generatedListValue ??= ListValue();
+          generatedListValue ??= RuntimeListValue();
 
           state.pushEvaluationStack(generatedListValue);
           break;
 
-        case ControlCommandType.listRange:
+        case RuntimeControlCommandType.listRange:
           {
             var maxRaw = state.popEvaluationStack();
-            var max = maxRaw is Value ? maxRaw : null;
+            var max = maxRaw is RuntimeValue ? maxRaw : null;
             var minRaw = state.popEvaluationStack();
-            var min = minRaw is Value ? minRaw : null;
+            var min = minRaw is RuntimeValue ? minRaw : null;
             var targetListRaw = state.popEvaluationStack();
-            var targetList = targetListRaw is ListValue ? targetListRaw : null;
+            var targetList = targetListRaw is RuntimeListValue
+                ? targetListRaw
+                : null;
 
             if (targetList == null || min == null || max == null) {
-              throw StoryException(
+              throw RuntimeStoryException(
                 "Expected list, minimum and maximum for LIST_RANGE",
               );
             }
@@ -2305,24 +2321,24 @@ class Story extends RuntimeObject {
               min.valueObject,
               max.valueObject,
             );
-            state.pushEvaluationStack(ListValue.fromInkList(result));
+            state.pushEvaluationStack(RuntimeListValue.fromInkList(result));
             break;
           }
 
-        case ControlCommandType.listRandom:
+        case RuntimeControlCommandType.listRandom:
           {
             var listValRaw = state.popEvaluationStack();
-            var listVal = listValRaw is ListValue ? listValRaw : null;
+            var listVal = listValRaw is RuntimeListValue ? listValRaw : null;
             if (listVal == null) {
-              throw StoryException("Expected list for LIST_RANDOM");
+              throw RuntimeStoryException("Expected list for LIST_RANDOM");
             }
 
             var list = listVal.value;
-            InkList? newList;
+            RuntimeInkList? newList;
 
             // List was empty: return empty list
             if (list.isEmpty) {
-              newList = InkList();
+              newList = RuntimeInkList();
             }
             // Non-empty source list
             else {
@@ -2338,10 +2354,12 @@ class Story extends RuntimeObject {
 
               // Origin list is simply the origin of the one element
               if (randomItem.key.originName == null) {
-                throw StoryException("randomItem.key.originName is null");
+                throw RuntimeStoryException(
+                  "randomItem.key.originName is null",
+                );
               }
 
-              newList = InkList.emptyFromSingleOrigin(
+              newList = RuntimeInkList.emptyFromSingleOrigin(
                 randomItem.key.originName!,
                 this,
               );
@@ -2350,7 +2368,7 @@ class Story extends RuntimeObject {
               state.previousRandom = nextRandom;
             }
 
-            state.pushEvaluationStack(ListValue.fromInkList(newList));
+            state.pushEvaluationStack(RuntimeListValue.fromInkList(newList));
             break;
           }
 
@@ -2362,7 +2380,7 @@ class Story extends RuntimeObject {
       return true;
     }
     // Variable assignment
-    else if (contentObj is VariableAssignment) {
+    else if (contentObj is RuntimeVariableAssignment) {
       var varAss = contentObj;
       var assignedVal = state.popEvaluationStack();
 
@@ -2375,7 +2393,7 @@ class Story extends RuntimeObject {
       return true;
     }
     // Variable reference
-    else if (contentObj is VariableReference) {
+    else if (contentObj is RuntimeVariableReference) {
       var varRef = contentObj;
       RuntimeObject? foundValue;
 
@@ -2383,7 +2401,7 @@ class Story extends RuntimeObject {
       if (varRef.pathForCount != null) {
         var container = varRef.containerForCount;
         int count = state.visitCountForContainer(container);
-        foundValue = IntValue(count);
+        foundValue = RuntimeIntValue(count);
       }
       // Normal variable reference
       else {
@@ -2393,7 +2411,7 @@ class Story extends RuntimeObject {
           warning(
             "Variable not found: '${varRef.name}'. Using default value of 0 (false). This can happen with temporary variables if the declaration hasn't yet been hit. Globals are always given a default value on load if a value doesn't exist in the save state.",
           );
-          foundValue = IntValue(0);
+          foundValue = RuntimeIntValue(0);
         }
       }
 
@@ -2401,7 +2419,7 @@ class Story extends RuntimeObject {
       return true;
     }
     // Native function call
-    else if (contentObj is NativeFunctionCall) {
+    else if (contentObj is RuntimeNativeFunctionCall) {
       var func = contentObj;
       var funcParams = state.popEvaluationStackWithObjectCount(
         func.numberOfParameters,
@@ -2451,7 +2469,7 @@ class Story extends RuntimeObject {
       return;
     }
 
-    var divert = o as Divert?;
+    var divert = o as RuntimeDivert?;
     if (divert != null && divert.isExternal) {
       var name = divert.targetPathString;
 
@@ -2477,7 +2495,7 @@ class Story extends RuntimeObject {
     final List<VariableObserver>? observers = _variableObservers[variableName];
 
     if (observers != null) {
-      if (newValueObj is! AbstractValue) {
+      if (newValueObj is! RuntimeAbstractValue) {
         throw Exception(
           "Tried to get the value of a variable that isn't a standard type",
         );
@@ -2491,7 +2509,7 @@ class Story extends RuntimeObject {
   }
 
   List<String> _tagsAtStartOfFlowContainerWithPathString(String pathString) {
-    var path = Path.fromComponentsString(pathString);
+    var path = RuntimePath.fromComponentsString(pathString);
 
     // Expected to be global story, knot or stitch
     var flowContainer = contentAtPath(path).container;
@@ -2508,15 +2526,15 @@ class Story extends RuntimeObject {
     bool inTag = false;
     List<String>? tags;
     for (var c in flowContainer?.content ?? []) {
-      var command = c as ControlCommand?;
+      var command = c as RuntimeControlCommand?;
       if (command != null) {
-        if (command.commandType == ControlCommandType.beginTag) {
+        if (command.commandType == RuntimeControlCommandType.beginTag) {
           inTag = true;
-        } else if (command.commandType == ControlCommandType.endTag) {
+        } else if (command.commandType == RuntimeControlCommandType.endTag) {
           inTag = false;
         }
       } else if (inTag) {
-        var str = c as StringValue?;
+        var str = c as RuntimeStringValue?;
         if (str != null) {
           tags ??= <String>[];
           tags.add(str.value);
@@ -2542,7 +2560,7 @@ class Story extends RuntimeObject {
     // Divert step?
     if (!state.divertedPointer.isNull) {
       state.currentPointer = state.divertedPointer;
-      state.divertedPointer = Pointer.nullPointer;
+      state.divertedPointer = RuntimePointer.nullPointer;
 
       // Internally uses state.previousContentObject and state.currentContentObject
       _visitChangedContainersDueToDivert();
@@ -2565,9 +2583,9 @@ class Story extends RuntimeObject {
     if (!successfulPointerIncrement) {
       bool didPop = false;
 
-      if (state.callStack.canPopType(PushPopType.function)) {
+      if (state.callStack.canPopType(RuntimePushPopType.function)) {
         // Pop from the call stack
-        state.popCallstack(PushPopType.function);
+        state.popCallstack(RuntimePushPopType.function);
 
         // This pop was due to dropping off the end of a function that didn't return anything,
         // so in this case, we make sure that the evaluator has something to chomp on if it needs it
@@ -2611,7 +2629,7 @@ class Story extends RuntimeObject {
         break;
       }
 
-      pointer = Pointer(nextAncestor, indexInAncestor);
+      pointer = RuntimePointer(nextAncestor, indexInAncestor);
 
       // Increment to next content in outer container
       pointer.index++;
@@ -2619,7 +2637,7 @@ class Story extends RuntimeObject {
       successfulIncrement = true;
     }
 
-    if (!successfulIncrement) pointer = Pointer.nullPointer;
+    if (!successfulIncrement) pointer = RuntimePointer.nullPointer;
 
     state.callStack.currentElement.currentPointer = pointer;
 
@@ -2660,13 +2678,13 @@ class Story extends RuntimeObject {
   // from a consistent seed each time.
   // INK-TODO: Is this the best algorithm it can be?
   int _nextSequenceShuffleIndex() {
-    var numElementsIntVal = state.popEvaluationStack() as IntValue;
+    var numElementsIntVal = state.popEvaluationStack() as RuntimeIntValue;
 
     var seqContainer = state.currentPointer.container!;
 
     int numElements = numElementsIntVal.value;
 
-    var seqCountVal = state.popEvaluationStack() as IntValue;
+    var seqCountVal = state.popEvaluationStack() as RuntimeIntValue;
     var seqCount = seqCountVal.value;
     var loopIndex = seqCount ~/ numElements; // Integer division in Dart
     var iterationIndex = seqCount % numElements;
