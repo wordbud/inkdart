@@ -50,7 +50,7 @@ class StoryState {
   /// Callback for when a state is loaded
   Function? onDidLoadState;
 
-  // TODO: Consider removing currentErrors / currentWarnings altogether
+  // INK-TODO: Consider removing currentErrors / currentWarnings altogether
   // and relying on client error handler code immediately handling StoryExceptions etc
   // Or is there a specific reason we need to collect potentially multiple
   // errors before throwing/exiting?

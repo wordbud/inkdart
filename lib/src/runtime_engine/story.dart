@@ -355,7 +355,7 @@ class Story extends RuntimeObject {
   /// Reset the Story back to its initial state as it was when it was
   /// first constructed.
   void resetState() {
-    // SourceC#TODO: Could make this possible
+    // INK-TODO: Could make this possible
     _ifAsyncWeCant("ResetState");
 
     _state = StoryState(this);
@@ -1884,7 +1884,7 @@ class Story extends RuntimeObject {
 
             // Functions may evaluate to RuntimeVoid, in which case we skip output
             if (output is! RuntimeVoid) {
-              // TODO: Should we really always blanket convert to string?
+              // INK-TODO: Should we really always blanket convert to string?
               // It would be okay to have numbers in the output stream the
               // only problem is when exporting text for viewing, it skips over numbers etc.
               var text = StringValue(output.toString());
@@ -2658,7 +2658,7 @@ class Story extends RuntimeObject {
 
   // Note that this is O(n), since it re-evaluates the shuffle indices
   // from a consistent seed each time.
-  // TODO: Is this the best algorithm it can be?
+  // INK-TODO: Is this the best algorithm it can be?
   int _nextSequenceShuffleIndex() {
     var numElementsIntVal = state.popEvaluationStack() as IntValue;
 
