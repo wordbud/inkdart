@@ -18,8 +18,9 @@ class VariablesState extends Iterable<String> {
   //----------------------------
   // INSTANCE VARIABLES
 
-  /// Callback for when a variable changes
-  VariableChanged? variableChangedEvent; //TODO: subscriber issues
+  /// Callbacks for when a variable changes
+  /// This matches the inkjs implementation which supports multiple callbacks
+  final List<VariableChanged> _variableChangedEventCallbacks = [];
 
   /// Current state patch
   StatePatch? patch;
@@ -58,6 +59,21 @@ class VariablesState extends Iterable<String> {
   //----------------------------
   // PUBLIC METHODS
 
+  /// This function allows registering a callback that will be called when a variable changes.
+  /// This matches the inkjs version which supports multiple callbacks;
+  /// the original C# code uses `state.variableChangedEvent += callback` instead.
+  void observeVariableChange(VariableChanged callback) {
+    _variableChangedEventCallbacks.add(callback);
+  }
+
+  /// Call all registered callbacks when a variable changes
+  /// This matches the inkjs variableChangedEvent method
+  void variableChangedEvent(String variableName, RuntimeObject newValue) {
+    for (final callback in _variableChangedEventCallbacks) {
+      callback(variableName, newValue);
+    }
+  }
+
   /// Start observing variable changes in batch
   void startVariableObservation() {
     _batchObservingVariableChanges = true;
@@ -74,6 +90,8 @@ class VariablesState extends Iterable<String> {
         final currentValue = _globalVariables[variableName];
         if (currentValue != null) {
           changedVars[variableName] = currentValue;
+          // Call variableChangedEvent for each changed variable (matches inkjs)
+          variableChangedEvent(variableName, currentValue);
         }
       }
     }
@@ -95,9 +113,8 @@ class VariablesState extends Iterable<String> {
   /// Notify observers of variable changes
   void notifyObservers(Map<String, RuntimeObject> changedVars) {
     for (final varToVal in changedVars.entries) {
-      if (variableChangedEvent != null) {
-        variableChangedEvent!(varToVal.key, varToVal.value);
-      }
+      // Call variableChangedEvent for each changed variable (matches inkjs)
+      variableChangedEvent(varToVal.key, varToVal.value);
     }
   }
 
@@ -347,7 +364,7 @@ class VariablesState extends Iterable<String> {
       _globalVariables[variableName] = value;
     }
 
-    if (variableChangedEvent != null && value != oldValue) {
+    if (_variableChangedEventCallbacks.isNotEmpty && value != oldValue) {
       if (_batchObservingVariableChanges) {
         if (patch != null) {
           patch!.addChangedVariable(variableName);
@@ -355,7 +372,8 @@ class VariablesState extends Iterable<String> {
           _changedVariablesForBatchObs!.add(variableName);
         }
       } else {
-        variableChangedEvent!(variableName, value);
+        // Call variableChangedEvent directly (matches inkjs)
+        variableChangedEvent(variableName, value);
       }
     }
   }

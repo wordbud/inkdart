@@ -359,7 +359,7 @@ class Story extends RuntimeObject {
     _ifAsyncWeCant("ResetState");
 
     _state = StoryState(this);
-    _state.variablesState.variableChangedEvent = _variableStateDidChangeEvent;
+    _state.variablesState.observeVariableChange(_variableStateDidChangeEvent);
 
     resetGlobals();
   }
