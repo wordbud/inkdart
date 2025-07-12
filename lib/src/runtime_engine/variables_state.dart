@@ -95,7 +95,9 @@ class VariablesState extends Iterable<String> {
   /// Notify observers of variable changes
   void notifyObservers(Map<String, RuntimeObject> changedVars) {
     for (final varToVal in changedVars.entries) {
-      variableChangedEvent?.call(varToVal.key, varToVal.value);
+      if (variableChangedEvent != null) {
+        variableChangedEvent!(varToVal.key, varToVal.value);
+      }
     }
   }
 
