@@ -527,8 +527,8 @@ class RuntimeInkList extends DelegatingMap<RuntimeInkListItem, int> {
     if (maxBound is int) {
       maxValue = maxBound;
     } else {
-      if (minBound is RuntimeInkList && (minBound).isNotEmpty) {
-        maxValue = (maxBound as RuntimeInkList).maxItem.value;
+      if (maxBound is RuntimeInkList && (maxBound).isNotEmpty) {
+        maxValue = (maxBound).maxItem.value;
       }
     }
 
