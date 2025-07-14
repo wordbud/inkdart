@@ -7,6 +7,8 @@ import 'object.dart';
 /// The only place this is used is when flattening tags down
 /// to string in advance, during dynamic string generation if
 /// there's a tag embedded in it.
+/// See how RuntimeControlCommandType.endString
+/// is implemented in story.dart for more details + comment
 class RuntimeTag extends RuntimeObject {
   final String text;
 

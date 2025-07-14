@@ -223,6 +223,7 @@ class RuntimeJson {
       return;
     }
 
+    // Variable reference
     if (obj is RuntimeVariableReference) {
       writer.writeObjectStart();
       String? readCountPath = obj.pathStringForCount;
@@ -235,6 +236,7 @@ class RuntimeJson {
       return;
     }
 
+    // Variable assignment
     if (obj is RuntimeVariableAssignment) {
       writer.writeObjectStart();
       String key = obj.isGlobal ? "VAR=" : "temp=";
@@ -246,11 +248,13 @@ class RuntimeJson {
       return;
     }
 
+    // Void
     if (obj is RuntimeVoid) {
       writer.writeString("void", escape: false);
       return;
     }
 
+    // Legacy tag
     if (obj is RuntimeTag) {
       writer.writeObjectStart();
       writer.writePropertyString("#", obj.text);
@@ -258,6 +262,7 @@ class RuntimeJson {
       return;
     }
 
+    // Used when serialising save state only
     if (obj is RuntimeChoice) {
       writeChoice(writer, obj);
       return;
