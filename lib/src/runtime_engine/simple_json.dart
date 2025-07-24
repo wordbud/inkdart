@@ -328,6 +328,8 @@ class RuntimeSimpleJsonWriter {
     }
   }
 
+  // ---- the following were all called "WriteProperty" in the C# code ----
+
   void writeProperty(
     String name,
     void Function(RuntimeSimpleJsonWriter) inner,
@@ -364,6 +366,59 @@ class RuntimeSimpleJsonWriter {
     writePropertyEnd();
   }
 
+  // ------------------------------------------------------------
+
+  void writePropertyStart(String name) {
+    _assert(_state == _State.object);
+
+    if (_childCount > 0) {
+      _writer.write(',');
+    }
+
+    _writer.write('"$name":');
+    _incrementChildCount();
+    _stateStack.add(_StateElement(_State.property));
+  }
+
+  void writePropertyEnd() {
+    _assert(_state == _State.property);
+    _assert(_childCount == 1);
+    _stateStack.removeLast();
+  }
+
+  // ------------------------------------------------------------
+
+  void writePropertyNameStart() {
+    _assert(_state == _State.object);
+
+    if (_childCount > 0) {
+      _writer.write(',');
+    }
+
+    _writer.write('"');
+
+    _incrementChildCount();
+
+    _stateStack.add(_StateElement(_State.property));
+    _stateStack.add(_StateElement(_State.propertyName));
+  }
+
+  void writePropertyNameEnd() {
+    _assert(_state == _State.propertyName);
+
+    _writer.write('":');
+
+    // Pop PropertyName, leaving Property state
+    _stateStack.removeLast();
+  }
+
+  void writePropertyNameInner(String str) {
+    _assert(_state == _State.propertyName);
+    _writer.write(str);
+  }
+
+  // ------------------------------------------------------------
+
   void writeArrayStart() {
     _startNewObject(container: true);
     _stateStack.add(_StateElement(_State.array));
@@ -376,24 +431,33 @@ class RuntimeSimpleJsonWriter {
     _stateStack.removeLast();
   }
 
+  // ------------------------------------------------------------
+
   void writeInt(int i) {
     _startNewObject(container: false);
     _writer.write(i);
   }
 
+  // INK-TODO: Find an heap-allocation-free way to do this please!
+  // _writer.Write(formatStr, obj (the float)) requires boxing
+  // Following implementation seems to work ok but requires creating temporary garbage string.
   void writeDouble(double f) {
     _startNewObject(container: false);
     var floatStr = f.toString();
     if (floatStr == 'Infinity') {
-      _writer.write('3.4E+38');
+      _writer.write('3.4E+38'); // JSON doesn't support, do our best alternative
     } else if (floatStr == '-Infinity') {
-      _writer.write('-3.4E+38');
+      _writer.write(
+        '-3.4E+38',
+      ); // JSON doesn't support, do our best alternative
     } else if (floatStr == 'NaN') {
-      _writer.write('0.0');
+      _writer.write('0.0'); // JSON doesn't support, not much we can do
     } else {
       _writer.write(floatStr);
       if (!floatStr.contains('.') && !floatStr.contains('E')) {
-        _writer.write('.0');
+        _writer.write(
+          '.0',
+        ); // ensure it gets read back in as a floating point value
       }
     }
   }
@@ -419,23 +483,30 @@ class RuntimeSimpleJsonWriter {
     _writer.write('null');
   }
 
-  void writePropertyStart(String name) {
-    _assert(_state == _State.object);
+  // ------------------------------------------------------------
 
-    if (_childCount > 0) {
-      _writer.write(',');
-    }
-
-    _writer.write('"$name":');
-    _incrementChildCount();
-    _stateStack.add(_StateElement(_State.property));
+  void writeStringStart() {
+    _startNewObject(container: false);
+    _stateStack.add(_StateElement(_State.string));
+    _writer.write('"');
   }
 
-  void writePropertyEnd() {
-    _assert(_state == _State.property);
-    _assert(_childCount == 1);
+  void writeStringEnd() {
+    _assert(_state == _State.string);
+    _writer.write('"');
     _stateStack.removeLast();
   }
+
+  void writeStringInner(String str, {bool escape = true}) {
+    _assert(_state == _State.string);
+    if (escape) {
+      _writeEscapedString(str);
+    } else {
+      _writer.write(str);
+    }
+  }
+
+  // ------------------------------------------------------------
 
   @override
   String toString() {
