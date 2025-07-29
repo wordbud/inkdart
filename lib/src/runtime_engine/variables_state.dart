@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'call_stack.dart';
+import 'json_serialisation.dart';
 import 'list_definitions_origin.dart';
 import 'object.dart';
 import 'state_patch.dart';
@@ -169,26 +170,9 @@ class RuntimeVariablesState extends Iterable<String> {
         }
       }
 
-      writer.writeProperty(name, (w) {
-        if (val is RuntimeValue) {
-          final value = val.valueObject;
-          if (value is String) {
-            w.writeString(value);
-          } else if (value is int) {
-            w.writeInt(value);
-          } else if (value is double) {
-            w.writeDouble(value);
-          } else if (value is bool) {
-            w.writeBool(value);
-          } else {
-            throw Exception("Unsupported value type: ${value.runtimeType}");
-          }
-        } else {
-          throw Exception(
-            "Unsupported runtime object type: ${val.runtimeType}",
-          );
-        }
-      });
+      writer.writePropertyStart(name);
+      RuntimeJson.writeRuntimeObject(writer, val);
+      writer.writePropertyEnd();
     }
     writer.writeObjectEnd();
   }

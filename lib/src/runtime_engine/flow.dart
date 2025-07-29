@@ -56,31 +56,26 @@ class RuntimeFlow {
     // choiceThreads: optional
     // Has to come BEFORE the choices themselves are written out
     // since the originalThreadIndex of each choice needs to be set
-    bool hasChoiceThreads = false;
-    for (var choice in currentChoices) {
-      final threadIndex = choice.threadAtGeneration?.threadIndex;
-      if (threadIndex != null) {
-        choice.originalThreadIndex = threadIndex;
-      }
+    var hasChoiceThreads = false;
+    for (var c in currentChoices) {
+      c.originalThreadIndex = c.threadAtGeneration!.threadIndex;
 
-      if (threadIndex != null &&
-          callStack.threadWithIndex(threadIndex) == null) {
+      if (callStack.threadWithIndex(c.originalThreadIndex!) == null) {
         if (!hasChoiceThreads) {
           hasChoiceThreads = true;
-          writer.writeProperty("choiceThreads", (w) {
-            w.writeObjectStart();
-            for (var c in currentChoices) {
-              if (c.threadAtGeneration?.threadIndex == threadIndex) {
-                writer.writeProperty(
-                  threadIndex.toString(),
-                  (w) => c.threadAtGeneration?.writeJson(w),
-                );
-              }
-            }
-            w.writeObjectEnd();
-          });
+          writer.writePropertyStart("choiceThreads");
+          writer.writeObjectStart();
         }
+
+        writer.writePropertyStart(c.originalThreadIndex.toString());
+        c.threadAtGeneration!.writeJson(writer);
+        writer.writePropertyEnd();
       }
+    }
+
+    if (hasChoiceThreads) {
+      writer.writeObjectEnd();
+      writer.writePropertyEnd();
     }
 
     writer.writeProperty("currentChoices", (w) {

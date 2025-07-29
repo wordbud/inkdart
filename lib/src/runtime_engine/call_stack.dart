@@ -150,19 +150,15 @@ class RuntimeCallStackThread {
     for (var el in callstack) {
       writer.writeObjectStart();
       if (!el.currentPointer.isNull) {
-        writer.writeProperty(
+        writer.writePropertyString(
           "cPath",
-          (w) =>
-              w.writeString(el.currentPointer.container!.path.componentsString),
+          el.currentPointer.container!.path.componentsString,
         );
-        writer.writeProperty("idx", (w) => w.writeInt(el.currentPointer.index));
+        writer.writePropertyInt("idx", el.currentPointer.index);
       }
 
-      writer.writeProperty(
-        "exp",
-        (w) => w.writeBool(el.inExpressionEvaluation),
-      );
-      writer.writeProperty("type", (w) => w.writeInt(el.type.index));
+      writer.writePropertyBool("exp", el.inExpressionEvaluation);
+      writer.writePropertyInt("type", el.type.index);
 
       if (el.temporaryVariables.isNotEmpty) {
         writer.writePropertyStart("temp");
@@ -176,12 +172,12 @@ class RuntimeCallStackThread {
     writer.writePropertyEnd();
 
     // threadIndex
-    writer.writeProperty("threadIndex", (w) => w.writeInt(threadIndex));
+    writer.writePropertyInt("threadIndex", threadIndex);
 
     if (!previousPointer.isNull) {
-      writer.writeProperty(
+      writer.writePropertyString(
         "previousContentObject",
-        (w) => w.writeString(previousPointer.resolve()!.path.toString()),
+        previousPointer.resolve()!.path.toString(),
       );
     }
 

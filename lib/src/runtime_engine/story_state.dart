@@ -643,10 +643,7 @@ class RuntimeStoryState {
     writer.writeObjectEnd();
     writer.writePropertyEnd(); // end of flows
 
-    writer.writeProperty(
-      "currentFlowName",
-      (w) => w.writeString(_currentFlow.name),
-    );
+    writer.writePropertyString("currentFlowName", _currentFlow.name);
 
     writer.writeProperty("variablesState", (w) => variablesState.writeJson(w));
 
@@ -656,9 +653,9 @@ class RuntimeStoryState {
     );
 
     if (divertedPointer.isNull == false) {
-      writer.writeProperty(
+      writer.writePropertyString(
         "currentDivertTarget",
-        (w) => w.writeString(divertedPointer.path!.componentsString),
+        divertedPointer.path!.componentsString,
       );
     }
 
@@ -671,20 +668,14 @@ class RuntimeStoryState {
       (w) => RuntimeJson.writeIntDictionary(w, _turnIndices),
     );
 
-    writer.writeProperty("turnIdx", (w) => w.writeInt(currentTurnIndex));
-    writer.writeProperty("storySeed", (w) => w.writeInt(storySeed));
-    writer.writeProperty("previousRandom", (w) => w.writeInt(previousRandom));
+    writer.writePropertyInt("turnIdx", currentTurnIndex);
+    writer.writePropertyInt("storySeed", storySeed);
+    writer.writePropertyInt("previousRandom", previousRandom);
 
-    writer.writeProperty(
-      "inkSaveVersion",
-      (w) => w.writeInt(kInkSaveStateVersion),
-    );
+    writer.writePropertyInt("inkSaveVersion", kInkSaveStateVersion);
 
     // Not using this right now, but could do in future.
-    writer.writeProperty(
-      "inkFormatVersion",
-      (w) => w.writeInt(RuntimeStory.inkVersionCurrent),
-    );
+    writer.writePropertyInt("inkFormatVersion", RuntimeStory.inkVersionCurrent);
 
     writer.writeObjectEnd();
   }
