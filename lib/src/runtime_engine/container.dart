@@ -3,6 +3,7 @@ import 'object.dart';
 import 'path.dart';
 import 'search_result.dart';
 import 'value.dart';
+import '../misc_helpers.dart';
 
 class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
   //----------------------------
@@ -230,7 +231,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
       // Is the object a container as expected? It might
       // no longer be if the content has shuffled around, so what
       // was originally a container no longer is.
-      var nextContainer = foundObj as RuntimeContainer?;
+      var nextContainer = castOrNull<RuntimeContainer>(foundObj);
       if (i < partialPathLength - 1 && nextContainer == null) {
         result.approximate = true;
         break;

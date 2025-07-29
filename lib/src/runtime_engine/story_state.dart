@@ -20,6 +20,7 @@ import 'glue.dart';
 import 'list_definition.dart';
 import 'ink_list.dart';
 import 'void.dart';
+import '../misc_helpers.dart';
 
 // REMEMBER! REMEMBER! REMEMBER!
 // When adding state, update the Copy method, and serialisation.
@@ -150,11 +151,11 @@ class RuntimeStoryState {
 
       bool inTag = false;
       for (var outputObj in outputStream) {
-        var textContent = outputObj as RuntimeStringValue?;
+        var textContent = castOrNull<RuntimeStringValue>(outputObj);
         if (!inTag && textContent != null) {
           sb.write(textContent.value);
         } else {
-          var controlCommand = outputObj as RuntimeControlCommand?;
+          var controlCommand = castOrNull<RuntimeControlCommand>(outputObj);
           if (controlCommand != null) {
             if (controlCommand.commandType ==
                 RuntimeControlCommandType.beginTag) {
@@ -183,7 +184,7 @@ class RuntimeStoryState {
       var sb = StringBuffer();
 
       for (var outputObj in outputStream) {
-        var controlCommand = outputObj as RuntimeControlCommand?;
+        var controlCommand = castOrNull<RuntimeControlCommand>(outputObj);
 
         if (controlCommand != null) {
           if (controlCommand.commandType ==
@@ -204,12 +205,12 @@ class RuntimeStoryState {
             inTag = false;
           }
         } else if (inTag) {
-          var strVal = outputObj as RuntimeStringValue?;
+          var strVal = castOrNull<RuntimeStringValue>(outputObj);
           if (strVal != null) {
             sb.write(strVal.value);
           }
         } else {
-          var tag = outputObj as RuntimeTag?;
+          var tag = castOrNull<RuntimeTag>(outputObj);
           if (tag != null && tag.text.isNotEmpty) {
             _currentTags.add(
               tag.text,
@@ -269,7 +270,7 @@ class RuntimeStoryState {
           // e.g. BeginString
           break;
         }
-        var text = outputStream[i] as RuntimeStringValue?;
+        var text = castOrNull<RuntimeStringValue>(outputStream[i]);
         if (text != null) {
           if (text.isNewline) {
             return true;
@@ -293,7 +294,7 @@ class RuntimeStoryState {
 
   bool get inStringEvaluation {
     for (int i = outputStream.length - 1; i >= 0; i--) {
-      var cmd = outputStream[i] as RuntimeControlCommand?;
+      var cmd = castOrNull<RuntimeControlCommand>(outputStream[i]);
       if (cmd != null &&
           cmd.commandType == RuntimeControlCommandType.beginString) {
         return true;
@@ -805,7 +806,7 @@ class RuntimeStoryState {
   // Push to output stream, but split out newlines in text for consistency
   // in dealing with them later.
   void pushToOutputStream(RuntimeObject? obj) {
-    var text = obj as RuntimeStringValue?;
+    var text = castOrNull<RuntimeStringValue>(obj);
     if (text != null) {
       var listText = trySplittingHeadTailWhitespace(text);
       if (listText != null) {
@@ -922,8 +923,8 @@ class RuntimeStoryState {
   }
 
   void pushToOutputStreamIndividual(RuntimeObject? obj) {
-    var glue = obj as RuntimeGlue?;
-    var text = obj as RuntimeStringValue?;
+    var glue = castOrNull<RuntimeGlue>(obj);
+    var text = castOrNull<RuntimeStringValue>(obj);
 
     bool includeInOutput = true;
 
@@ -1039,8 +1040,8 @@ class RuntimeStoryState {
     int i = outputStream.length - 1;
     while (i >= 0) {
       var obj = outputStream[i];
-      var cmd = obj as RuntimeControlCommand?;
-      var txt = obj as RuntimeStringValue?;
+      var cmd = castOrNull<RuntimeControlCommand>(obj);
+      var txt = castOrNull<RuntimeStringValue>(obj);
 
       if (cmd != null || (txt != null && txt.isNonWhitespace)) {
         break;
@@ -1054,7 +1055,7 @@ class RuntimeStoryState {
     if (removeWhitespaceFrom >= 0) {
       i = removeWhitespaceFrom;
       while (i < outputStream.length) {
-        var text = outputStream[i] as RuntimeStringValue?;
+        var text = castOrNull<RuntimeStringValue>(outputStream[i]);
         if (text != null) {
           outputStream.removeAt(i);
         } else {
@@ -1086,7 +1087,7 @@ class RuntimeStoryState {
     // they're used, so that lower level functions can make use
     // of the origin list to get related items, or make comparisons
     // with the integer values etc.
-    var listValue = obj as RuntimeListValue?;
+    var listValue = castOrNull<RuntimeListValue>(obj);
     if (listValue != null) {
       // Update origin when list is has something to indicate the list origin
       var rawList = listValue.value;
@@ -1165,8 +1166,8 @@ class RuntimeStoryState {
     // Trim whitespace from END of function call
     for (var i = outputStream.length - 1; i >= functionStartPoint; i--) {
       var obj = outputStream[i];
-      var txt = obj as RuntimeStringValue?;
-      var cmd = obj as RuntimeControlCommand?;
+      var txt = castOrNull<RuntimeStringValue>(obj);
+      var cmd = castOrNull<RuntimeControlCommand>(obj);
       if (txt == null) continue;
       if (cmd != null) break;
 

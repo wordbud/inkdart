@@ -3,6 +3,7 @@ import 'pointer.dart';
 import 'object.dart';
 import 'container.dart';
 import 'push_pop.dart';
+import '../misc_helpers.dart';
 
 class RuntimeDivert extends RuntimeObject {
   @override
@@ -59,7 +60,9 @@ class RuntimeDivert extends RuntimeObject {
       final targetObj = resolvePath(_targetPath!).obj;
 
       if (_targetPath!.getComponent(_targetPath!.length - 1).isIndex) {
-        _targetPointer.container = targetObj?.parent as RuntimeContainer?;
+        _targetPointer.container = castOrNull<RuntimeContainer>(
+          targetObj?.parent,
+        );
         _targetPointer.index = _targetPath!
             .getComponent(_targetPath!.length - 1)
             .index;

@@ -8,6 +8,7 @@ import 'story_exception.dart';
 import 'value.dart';
 import 'variable_assignment.dart';
 import 'simple_json.dart';
+import '../misc_helpers.dart';
 
 typedef RuntimeVariableChanged =
     void Function(String variableName, RuntimeObject newValue);
@@ -310,9 +311,9 @@ class RuntimeVariablesState extends Iterable<String> {
       // Then assign to the variable that the pointer is pointing to by name.
       RuntimeVariablePointerValue? existingPointer;
       do {
-        existingPointer =
-            getRawVariableWithName(name!, contextIndex)
-                as RuntimeVariablePointerValue?;
+        existingPointer = castOrNull<RuntimeVariablePointerValue>(
+          getRawVariableWithName(name!, contextIndex),
+        );
         if (existingPointer != null) {
           name = existingPointer.variableName;
           contextIndex = existingPointer.contextIndex;

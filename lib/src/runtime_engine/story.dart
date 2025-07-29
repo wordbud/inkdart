@@ -29,6 +29,7 @@ import 'pointer.dart';
 import 'search_result.dart';
 import 'profiler.dart';
 import 'void.dart';
+import '../misc_helpers.dart';
 
 /// A Story is the core class that represents a complete Ink narrative, and
 /// manages the evaluation and state of it.
@@ -1592,7 +1593,9 @@ class RuntimeStory extends RuntimeObject {
 
     // Step directly to the first element of content in a container
     // (if necessary)
-    RuntimeContainer? containerToEnter = pointer.resolve() as RuntimeContainer?;
+    RuntimeContainer? containerToEnter = castOrNull<RuntimeContainer>(
+      pointer.resolve(),
+    );
     while (containerToEnter != null) {
       // Mark container as being entered
       _visitContainer(containerToEnter, true);
@@ -1603,7 +1606,7 @@ class RuntimeStory extends RuntimeObject {
       }
 
       pointer = RuntimePointer.startOf(containerToEnter);
-      containerToEnter = pointer.resolve() as RuntimeContainer?;
+      containerToEnter = castOrNull<RuntimeContainer>(pointer.resolve());
     }
     state.currentPointer = pointer;
 
@@ -1630,7 +1633,7 @@ class RuntimeStory extends RuntimeObject {
     }
 
     // Choice with condition?
-    var choicePoint = currentContentObj as RuntimeChoicePoint?;
+    var choicePoint = castOrNull<RuntimeChoicePoint>(currentContentObj);
     if (choicePoint != null) {
       var choice = _processChoice(choicePoint);
       if (choice != null) {
@@ -1653,7 +1656,9 @@ class RuntimeStory extends RuntimeObject {
       // that it's specific to our current (possibly temporary) context index.
       // And make a copy of the pointer so that we're not editing the original
       // runtime object.
-      var varPointer = currentContentObj as RuntimeVariablePointerValue?;
+      var varPointer = castOrNull<RuntimeVariablePointerValue>(
+        currentContentObj,
+      );
       if (varPointer != null && varPointer.contextIndex == -1) {
         // Create new object so we're not overwriting the story's own data
         var contextIdx = state.callStack.contextForVariableNamed(
@@ -1681,7 +1686,7 @@ class RuntimeStory extends RuntimeObject {
     // Starting a thread should be done after the increment to the content
     // pointer, so that when returning from the thread, it returns to the
     // content after this instruction.
-    var controlCmd = currentContentObj as RuntimeControlCommand?;
+    var controlCmd = castOrNull<RuntimeControlCommand>(currentContentObj);
     if (controlCmd != null &&
         controlCmd.commandType == RuntimeControlCommandType.startThread) {
       state.callStack.pushThread();
@@ -1716,11 +1721,11 @@ class RuntimeStory extends RuntimeObject {
     _prevContainers.clear();
     if (!previousPointer.isNull) {
       RuntimeContainer? prevAncestor =
-          previousPointer.resolve() as RuntimeContainer? ??
+          castOrNull<RuntimeContainer>(previousPointer.resolve()) ??
           previousPointer.container;
       while (prevAncestor != null) {
         _prevContainers.add(prevAncestor);
-        prevAncestor = prevAncestor.parent as RuntimeContainer?;
+        prevAncestor = castOrNull<RuntimeContainer>(prevAncestor.parent);
       }
     }
 
@@ -1733,8 +1738,9 @@ class RuntimeStory extends RuntimeObject {
     // Invalid pointer? May happen if attemptingto
     if (currentChildOfContainer == null) return;
 
-    RuntimeContainer? currentContainerAncestor =
-        currentChildOfContainer.parent as RuntimeContainer?;
+    RuntimeContainer? currentContainerAncestor = castOrNull<RuntimeContainer>(
+      currentChildOfContainer.parent,
+    );
 
     bool allChildrenEnteredAtStart = true;
     while (currentContainerAncestor != null &&
@@ -1759,8 +1765,9 @@ class RuntimeStory extends RuntimeObject {
       _visitContainer(currentContainerAncestor, enteringAtStart);
 
       currentChildOfContainer = currentContainerAncestor;
-      currentContainerAncestor =
-          currentContainerAncestor.parent as RuntimeContainer?;
+      currentContainerAncestor = castOrNull<RuntimeContainer>(
+        currentContainerAncestor.parent,
+      );
     }
   }
 
@@ -1888,7 +1895,7 @@ class RuntimeStory extends RuntimeObject {
             "be found ($varName)",
           );
         } else if (varContents is! RuntimeDivertTargetValue) {
-          var intContent = varContents as RuntimeIntValue?;
+          var intContent = castOrNull<RuntimeIntValue>(varContents);
           String errorMessage =
               "Tried to divert to a target from a variable, but the variable "
               "($varName) didn't contain a divert target, it ";
@@ -2209,9 +2216,9 @@ class RuntimeStory extends RuntimeObject {
           }
 
           var divertTarget = target;
-          var container =
-              contentAtPath(divertTarget.targetPath).correctObj
-                  as RuntimeContainer?;
+          var container = castOrNull<RuntimeContainer>(
+            contentAtPath(divertTarget.targetPath).correctObj,
+          );
 
           int eitherCount;
           if (container != null) {
@@ -2537,7 +2544,7 @@ class RuntimeStory extends RuntimeObject {
     Set<String> missingExternals,
   ) {
     for (var innerContent in c.content) {
-      var container = innerContent as RuntimeContainer?;
+      var container = castOrNull<RuntimeContainer>(innerContent);
       if (container == null || !container.hasValidName) {
         _validateExternalBindings3(innerContent, missingExternals);
       }
@@ -2554,13 +2561,13 @@ class RuntimeStory extends RuntimeObject {
     RuntimeObject? o,
     Set<String> missingExternals,
   ) {
-    var container = o as RuntimeContainer?;
+    var container = castOrNull<RuntimeContainer>(o);
     if (container != null) {
       _validateExternalBindings2(container, missingExternals);
       return;
     }
 
-    var divert = o as RuntimeDivert?;
+    var divert = castOrNull<RuntimeDivert>(o);
     if (divert != null && divert.isExternal) {
       var name = divert.targetPathString;
 
@@ -2618,7 +2625,7 @@ class RuntimeStory extends RuntimeObject {
     bool inTag = false;
     List<String>? tags;
     for (var c in flowContainer?.content ?? []) {
-      var command = c as RuntimeControlCommand?;
+      var command = castOrNull<RuntimeControlCommand>(c);
       if (command != null) {
         if (command.commandType == RuntimeControlCommandType.beginTag) {
           inTag = true;
@@ -2626,7 +2633,7 @@ class RuntimeStory extends RuntimeObject {
           inTag = false;
         }
       } else if (inTag) {
-        var str = c as RuntimeStringValue?;
+        var str = castOrNull<RuntimeStringValue>(c);
         if (str != null) {
           tags ??= <String>[];
           tags.add(str.value);
@@ -2716,7 +2723,9 @@ class RuntimeStory extends RuntimeObject {
     while (pointer.index >= pointer.container!.content.length) {
       successfulIncrement = false;
 
-      var nextAncestor = pointer.container!.parent as RuntimeContainer?;
+      var nextAncestor = castOrNull<RuntimeContainer>(
+        pointer.container!.parent,
+      );
       if (nextAncestor == null) {
         break;
       }
