@@ -393,7 +393,7 @@ class RuntimeStory extends RuntimeObject {
 
   void resetGlobals() {
     if (_mainContentContainer.namedContent.containsKey("global decl")) {
-      var originalPointer = state.currentPointer;
+      var originalPointer = state.currentPointer.copy();
 
       choosePath(
         RuntimePath.fromComponentsString("global decl"),
@@ -785,7 +785,7 @@ class RuntimeStory extends RuntimeObject {
 
     // Restore the output stream in case this was called
     // during main story evaluation.
-    state.resetOutput(objs: outputStreamBefore);
+    state.resetOutput(outputStreamBefore);
 
     // Finish evaluation, and see whether anything was produced
     final result = state.completeFunctionEvaluationFromGame();
@@ -1586,7 +1586,7 @@ class RuntimeStory extends RuntimeObject {
     bool shouldAddToStream = true;
 
     // Get current content
-    var pointer = state.currentPointer;
+    var pointer = state.currentPointer.copy();
     if (pointer.isNull) {
       return;
     }
@@ -1608,7 +1608,7 @@ class RuntimeStory extends RuntimeObject {
       pointer = RuntimePointer.startOf(containerToEnter);
       containerToEnter = castOrNull<RuntimeContainer>(pointer.resolve());
     }
-    state.currentPointer = pointer;
+    state.currentPointer = pointer.copy();
 
     if (_profiler != null) {
       _profiler!.step(state.callStack);
@@ -1707,8 +1707,8 @@ class RuntimeStory extends RuntimeObject {
   }
 
   void _visitChangedContainersDueToDivert() {
-    var previousPointer = state.previousPointer;
-    var pointer = state.currentPointer;
+    var previousPointer = state.previousPointer.copy();
+    var pointer = state.currentPointer.copy();
 
     // Unless we're pointing *directly* at a piece of content, we don't do
     // counting here. Otherwise, the main stepping function will do the
@@ -1918,7 +1918,7 @@ class RuntimeStory extends RuntimeObject {
         );
         return true;
       } else {
-        state.divertedPointer = currentDivert.targetPointer;
+        state.divertedPointer = currentDivert.targetPointer.copy();
       }
 
       if (currentDivert.pushesToStack) {
@@ -2657,11 +2657,11 @@ class RuntimeStory extends RuntimeObject {
   void _nextContent() {
     // Setting previousContentObject is critical for
     // VisitChangedContainersDueToDivert
-    state.previousPointer = state.currentPointer;
+    state.previousPointer = state.currentPointer.copy();
 
     // Divert step?
     if (!state.divertedPointer.isNull) {
-      state.currentPointer = state.divertedPointer;
+      state.currentPointer = state.divertedPointer.copy();
       state.divertedPointer = RuntimePointer.nullPointer;
 
       // Internally uses state.previousContentObject and
@@ -2715,7 +2715,7 @@ class RuntimeStory extends RuntimeObject {
   bool _incrementContentPointer() {
     bool successfulIncrement = true;
 
-    var pointer = state.callStack.currentElement.currentPointer;
+    var pointer = state.callStack.currentElement.currentPointer.copy();
     pointer.index++;
 
     // Each time we step off the end, we fall out to the next container, all the
@@ -2745,7 +2745,7 @@ class RuntimeStory extends RuntimeObject {
 
     if (!successfulIncrement) pointer = RuntimePointer.nullPointer;
 
-    state.callStack.currentElement.currentPointer = pointer;
+    state.callStack.currentElement.currentPointer = pointer.copy();
 
     return successfulIncrement;
   }

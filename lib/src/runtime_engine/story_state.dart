@@ -131,13 +131,15 @@ class RuntimeStoryState {
     }
   }
 
-  RuntimePointer get currentPointer => callStack.currentElement.currentPointer;
+  RuntimePointer get currentPointer =>
+      callStack.currentElement.currentPointer.copy();
   set currentPointer(RuntimePointer value) =>
-      callStack.currentElement.currentPointer = value;
+      callStack.currentElement.currentPointer = value.copy();
 
-  RuntimePointer get previousPointer => callStack.currentThread.previousPointer;
+  RuntimePointer get previousPointer =>
+      callStack.currentThread.previousPointer.copy();
   set previousPointer(RuntimePointer value) =>
-      callStack.currentThread.previousPointer = value;
+      callStack.currentThread.previousPointer = value.copy();
 
   bool get canContinue => !currentPointer.isNull && !hasError;
 
@@ -570,10 +572,10 @@ class RuntimeStoryState {
     copy.evaluationStack.addAll(evaluationStack);
 
     if (!divertedPointer.isNull) {
-      copy.divertedPointer = divertedPointer;
+      copy.divertedPointer = divertedPointer.copy();
     }
 
-    copy.previousPointer = previousPointer;
+    copy.previousPointer = previousPointer.copy();
 
     // visit counts and turn indicies will be read only, not modified
     // while in patch mode
@@ -797,9 +799,11 @@ class RuntimeStoryState {
     currentWarnings = null;
   }
 
-  void resetOutput({List<RuntimeObject>? objs}) {
+  void resetOutput([List<RuntimeObject>? objs]) {
     outputStream.clear();
-    if (objs != null) outputStream.addAll(objs);
+    if (objs != null) {
+      outputStream.addAll(objs);
+    }
     outputStreamDirty();
   }
 
@@ -813,11 +817,10 @@ class RuntimeStoryState {
         for (var textObj in listText) {
           pushToOutputStreamIndividual(textObj);
         }
+        outputStreamDirty();
+        return;
       }
-      outputStreamDirty();
-      return;
     }
-
     pushToOutputStreamIndividual(obj);
     outputStreamDirty();
   }
@@ -1101,11 +1104,13 @@ class RuntimeStoryState {
           rawList.origins!.add(def!);
         }
       }
-    } else {
+    }
+
+    if (obj == null) {
       throw Exception("pushEvaluationStack: obj is null");
     }
 
-    evaluationStack.add(obj!);
+    evaluationStack.add(obj);
   }
 
   RuntimeObject popEvaluationStack() {

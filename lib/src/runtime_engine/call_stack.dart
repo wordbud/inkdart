@@ -18,14 +18,15 @@ class RuntimeCallStackElement {
 
   RuntimeCallStackElement(
     this.type,
-    this.currentPointer, {
+    RuntimePointer currentPointer, {
     this.inExpressionEvaluation = false,
-  }) : temporaryVariables = HashMap<String, RuntimeObject>();
+  }) : temporaryVariables = HashMap<String, RuntimeObject>(),
+       currentPointer = currentPointer.copy();
 
   RuntimeCallStackElement copy() {
     var copy = RuntimeCallStackElement(
       type,
-      currentPointer,
+      currentPointer.copy(),
       inExpressionEvaluation: inExpressionEvaluation,
     );
     copy.temporaryVariables = HashMap<String, RuntimeObject>.from(
@@ -134,7 +135,7 @@ class RuntimeCallStackThread {
     for (var e in callstack) {
       copy.callstack.add(e.copy());
     }
-    copy.previousPointer = previousPointer;
+    copy.previousPointer = previousPointer.copy();
     return copy;
   }
 
@@ -273,7 +274,7 @@ class RuntimeCallStack {
       _threads.add(otherThread.copy());
     }
     _threadCounter = toCopy._threadCounter;
-    _startOfRoot = toCopy._startOfRoot;
+    _startOfRoot = toCopy._startOfRoot.copy();
   }
 
   //----------------------------

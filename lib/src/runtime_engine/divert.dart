@@ -70,7 +70,7 @@ class RuntimeDivert extends RuntimeObject {
         _targetPointer = RuntimePointer.startOf(targetObj as RuntimeContainer);
       }
     }
-    return _targetPointer;
+    return _targetPointer.copy();
   }
 
   String? get targetPathString {
