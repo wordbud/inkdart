@@ -2147,19 +2147,20 @@ class RuntimeStory extends RuntimeObject {
           var contentToRetain = <RuntimeObject>[];
 
           int outputCountConsumed = 0;
-          for (int i = state.outputStream.length - 1; i >= 0; --i) {
+          for (var i = state.outputStream.length - 1; i >= 0; --i) {
             var obj = state.outputStream[i];
+
             outputCountConsumed++;
 
-            var command = obj as RuntimeControlCommand;
-            if (command.commandType == RuntimeControlCommandType.beginString) {
+            // Check if obj is a RuntimeControlCommand
+            var command = castOrNull<RuntimeControlCommand>(obj);
+            if (command != null &&
+                command.commandType == RuntimeControlCommandType.beginString) {
               break;
             }
-
             if (obj is RuntimeTag) {
               contentToRetain.add(obj);
             }
-
             if (obj is RuntimeStringValue) {
               contentStackForString.add(obj);
             }
