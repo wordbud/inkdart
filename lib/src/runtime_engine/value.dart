@@ -287,7 +287,7 @@ class RuntimeListValue extends RuntimeValue<RuntimeInkList> {
       );
 
   static void retainListOriginsForAssignment(
-    RuntimeObject oldValue,
+    RuntimeObject? oldValue,
     RuntimeObject newValue,
   ) {
     final oldList = oldValue is RuntimeListValue ? oldValue : null;

@@ -342,11 +342,14 @@ class RuntimeVariablesState extends Iterable<String> {
   /// Set global variable
   void setGlobal(String variableName, RuntimeObject value) {
     RuntimeObject? oldValue;
-    if (patch == null || patch!.tryGetGlobal(variableName) == null) {
+    if (patch == null) {
       oldValue = _globalVariables[variableName];
+    } else {
+      oldValue = patch!.tryGetGlobal(variableName);
+      oldValue ??= _globalVariables[variableName];
     }
 
-    RuntimeListValue.retainListOriginsForAssignment(oldValue!, value);
+    RuntimeListValue.retainListOriginsForAssignment(oldValue, value);
 
     if (patch != null) {
       patch!.setGlobal(variableName, value);

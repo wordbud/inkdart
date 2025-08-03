@@ -9,7 +9,6 @@ void main() {
         'test/inkfiles/conditional/iftrue.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -23,7 +22,6 @@ void main() {
         'test/inkfiles/conditional/iffalse.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -37,7 +35,6 @@ void main() {
         'test/inkfiles/conditional/ifelse.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -51,7 +48,6 @@ void main() {
         'test/inkfiles/conditional/ifelse-ext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -65,7 +61,6 @@ void main() {
         'test/inkfiles/conditional/ifelse-ext-text1.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -85,7 +80,6 @@ void main() {
         'test/inkfiles/conditional/ifelse-ext-text2.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -105,7 +99,6 @@ void main() {
         'test/inkfiles/conditional/ifelse-ext-text3.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
 
       final text = <String>[];
       nextAll(story, text);
@@ -125,7 +118,6 @@ void main() {
         'test/inkfiles/conditional/condtext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -147,7 +139,6 @@ void main() {
         'test/inkfiles/conditional/condtext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -169,7 +160,6 @@ void main() {
         'test/inkfiles/conditional/condopt.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -185,7 +175,6 @@ void main() {
         'test/inkfiles/conditional/condopt.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -201,7 +190,6 @@ void main() {
         'test/inkfiles/conditional/stopping.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -233,7 +221,6 @@ void main() {
         'test/inkfiles/conditional/cycle.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -265,7 +252,6 @@ void main() {
         'test/inkfiles/conditional/once.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -294,7 +280,6 @@ void main() {
         'test/inkfiles/conditional/shuffle.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -333,7 +318,6 @@ void main() {
         'test/inkfiles/conditional/shuffle_stopping.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -364,7 +348,6 @@ void main() {
         'test/inkfiles/conditional/shuffle_once.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -393,7 +376,6 @@ void main() {
         'test/inkfiles/conditional/multiline.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -420,7 +402,6 @@ void main() {
         'test/inkfiles/conditional/multiline-divert.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
@@ -447,7 +428,6 @@ void main() {
         'test/inkfiles/conditional/multiline-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
-      print(story.buildStringOfHierarchy());
       final text = <String>[];
 
       nextAll(story, text);
