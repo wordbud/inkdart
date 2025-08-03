@@ -351,6 +351,9 @@ class RuntimeStory extends RuntimeObject {
   }
 
   /// The Story itself in JSON representation.
+  ///
+  /// Don't confuse this with [RuntimeStoryState.toJson], which is used to save
+  /// the player's state in the game.
   String toJson() {
     //return ToJsonOld();
     var writer = RuntimeSimpleJsonWriter();

@@ -51,7 +51,7 @@ void main() {
 
       expect(story.continueMaximally(), equals('a, x, c\n'));
 
-      final savedState = story.toJson();
+      final savedState = story.state.toJson();
 
       final story2 = RuntimeStory.fromJson(jsonString);
 
