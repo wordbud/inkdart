@@ -538,14 +538,14 @@ class RuntimeStory extends RuntimeObject {
     int pathLengthToUse = path.length;
 
     RuntimeSearchResult result;
-    if (path.lastComponent?.isIndex ?? false) {
+    if (path.lastComponent!.isIndex) {
       pathLengthToUse = path.length - 1;
       result = _mainContentContainer.contentAtPath(
         path,
         partialPathLength: pathLengthToUse,
       );
       p.container = result.container;
-      p.index = path.lastComponent?.index ?? -1;
+      p.index = path.lastComponent!.index;
     } else {
       result = _mainContentContainer.contentAtPath(path);
       p.container = result.container;

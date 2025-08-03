@@ -41,7 +41,7 @@ class RuntimePointer {
     return RuntimePointer(container, 0);
   }
 
-  static final RuntimePointer nullPointer = RuntimePointer(null, -1);
+  static RuntimePointer get nullPointer => RuntimePointer(null, -1);
 
   //----------------------------
   // PUBLIC METHODS
