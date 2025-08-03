@@ -97,8 +97,10 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
     return RuntimeNativeFunctionCall(functionName);
   }
 
-  RuntimeNativeFunctionCall(this._name) {
+  RuntimeNativeFunctionCall(String name) {
     _generateNativeFunctionsIfNecessary();
+    this.name = name;
+    // This triggers the setter; necessary to correctly set _prototype
   }
 
   // Require default constructor for serialization
@@ -146,18 +148,24 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
     RuntimeValueType coercedType = coercedParams[0].valueType;
 
     if (coercedType == RuntimeValueType.intType) {
-      return _call<int>(coercedParams as List<RuntimeValue<int>>);
+      return _call<int>(
+        coercedParams.map((p) => p as RuntimeValue<int>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.floatType) {
-      return _call<double>(coercedParams as List<RuntimeValue<double>>);
+      return _call<double>(
+        coercedParams.map((p) => p as RuntimeValue<double>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.stringType) {
-      return _call<String>(coercedParams as List<RuntimeValue<String>>);
+      return _call<String>(
+        coercedParams.map((p) => p as RuntimeValue<String>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.divertTarget) {
       return _call<RuntimePath>(
-        coercedParams as List<RuntimeValue<RuntimePath>>,
+        coercedParams.map((p) => p as RuntimeValue<RuntimePath>).toList(),
       );
     } else if (coercedType == RuntimeValueType.listType) {
       return _call<RuntimeInkList>(
-        coercedParams as List<RuntimeValue<RuntimeInkList>>,
+        coercedParams.map((p) => p as RuntimeValue<RuntimeInkList>).toList(),
       );
     }
 
