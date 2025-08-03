@@ -107,11 +107,11 @@ class RuntimeIntValue extends RuntimeValue<int> {
     }
 
     if (newType == RuntimeValueType.floatType) {
-      return RuntimeFloatValue(value as double);
+      return RuntimeFloatValue(value.toDouble());
     }
 
     if (newType == RuntimeValueType.stringType) {
-      return RuntimeStringValue(value as String);
+      return RuntimeStringValue(value.toString());
     }
 
     throw _badCastException(newType);
@@ -137,7 +137,7 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     }
 
     if (newType == RuntimeValueType.intType) {
-      return RuntimeIntValue(value as int);
+      return RuntimeIntValue(value.toInt());
     }
 
     if (newType == RuntimeValueType.stringType) {
