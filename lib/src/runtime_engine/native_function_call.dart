@@ -224,8 +224,15 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
       _addIntBinaryOp(max, (x, y) => math.max(x, y));
       _addIntBinaryOp(min, (x, y) => math.min(x, y));
 
-      // Have to cast to float since you could do POW(2, -1)
-      _addIntBinaryOp(pow, (x, y) => math.pow(x, y).toDouble());
+      _addIntBinaryOp(pow, (x, y) {
+        final result = math.pow(x, y);
+        // Return integer if the result is a whole number
+        if (result == result.toInt()) {
+          return result.toInt();
+        }
+        // Otherwise cast to double since you could do POW(2, -1)
+        return result.toDouble();
+      });
       _addIntUnaryOp(floor, (x) => x);
       _addIntUnaryOp(ceiling, (x) => x);
       _addIntUnaryOp(int_, (x) => x);

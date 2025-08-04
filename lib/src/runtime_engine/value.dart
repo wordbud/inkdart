@@ -141,10 +141,20 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     }
 
     if (newType == RuntimeValueType.stringType) {
-      return RuntimeStringValue(value.toString());
+      return RuntimeStringValue(toString());
     }
 
     throw _badCastException(newType);
+  }
+
+  @override
+  String toString() {
+    // Don't show decimal places for whole numbers
+    //TODO: format according to locale? (commas vs periods etc)
+    if (value == value.toInt()) {
+      return value.toInt().toString();
+    }
+    return value.toString();
   }
 }
 
