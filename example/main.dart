@@ -5,11 +5,11 @@ import 'package:inkdart/inkdart.dart';
 void main() {
   final inkStory = RuntimeStory.fromJson(
     // File('example/assets/hello_world.json').readAsStringSync(),
-    File('example/assets/basic.json').readAsStringSync(),
+    // File('example/assets/basic.json').readAsStringSync(),
     // File('example/assets/crime_scene.json').readAsStringSync(),
     // File('example/assets/pontoon_game.json').readAsStringSync(),
     // File('example/assets/swindlestones.json').readAsStringSync(),
-    // File('example/assets/the_intercept.json').readAsStringSync(),
+    File('example/assets/the_intercept.json').readAsStringSync(),
   );
   // ------------
 
