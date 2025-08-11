@@ -2182,7 +2182,10 @@ class RuntimeStory extends RuntimeObject {
 
           // Build string out of the content we collected
           var sb = StringBuffer();
-          for (var c in contentStackForString) {
+          // The C# version uses a Stack for contentStackForString, but we've
+          // been adding to the end of a List, so we need to reverse it before
+          // writing it to the StringBuffer.
+          for (var c in contentStackForString.reversed) {
             sb.write(c.toString());
           }
 
