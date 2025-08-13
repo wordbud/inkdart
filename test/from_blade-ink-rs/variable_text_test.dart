@@ -6,7 +6,7 @@ void main() {
   group('Variable Text Tests', () {
     test('sequence_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variabletext/sequence.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variabletext/sequence.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -59,7 +59,7 @@ void main() {
 
     test('cycle_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variabletext/cycle.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variabletext/cycle.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -100,7 +100,7 @@ void main() {
 
     test('once_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variabletext/once.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variabletext/once.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -141,7 +141,7 @@ void main() {
 
     test('empty_elements_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variabletext/empty-elements.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variabletext/empty-elements.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -168,7 +168,7 @@ void main() {
 
     test('list_in_choice_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variabletext/list-in-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variabletext/list-in-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

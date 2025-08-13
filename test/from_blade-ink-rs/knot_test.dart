@@ -6,7 +6,7 @@ void main() {
   group('Knot Tests', () {
     test('single_line_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/single-line.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/single-line.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -19,7 +19,7 @@ void main() {
 
     test('multi_line_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/multi-line.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/multi-line.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -34,7 +34,7 @@ void main() {
 
     test('strip_empty_lines_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/strip-empty-lines.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/strip-empty-lines.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -49,7 +49,7 @@ void main() {
 
     test('param_strings_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-strings.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-strings.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -66,7 +66,7 @@ void main() {
 
     test('param_ints_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-ints.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-ints.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -83,7 +83,7 @@ void main() {
 
     test('param_floats_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-floats.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-floats.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -100,7 +100,7 @@ void main() {
 
     test('param_vars_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-vars.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-vars.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -117,7 +117,7 @@ void main() {
 
     test('param_multi_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-multi.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-multi.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -134,7 +134,7 @@ void main() {
 
     test('param_recurse_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/knot/param-recurse.ink.json',
+        'test/from_blade-ink-rs/inkfiles/knot/param-recurse.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

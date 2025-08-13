@@ -6,7 +6,7 @@ void main() {
   group('Divert Tests', () {
     test('simple divert test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/divert/simple-divert.ink.json',
+        'test/from_blade-ink-rs/inkfiles/divert/simple-divert.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -23,7 +23,7 @@ void main() {
 
     test('invisible divert test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/divert/invisible-divert.ink.json',
+        'test/from_blade-ink-rs/inkfiles/divert/invisible-divert.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -39,7 +39,7 @@ void main() {
 
     test('divert on choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/divert/divert-on-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/divert/divert-on-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -56,7 +56,7 @@ void main() {
 
     test('complex branching1 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/divert/complex-branching.ink.json',
+        'test/from_blade-ink-rs/inkfiles/divert/complex-branching.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -77,7 +77,7 @@ void main() {
 
     test('complex branching2 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/divert/complex-branching.ink.json',
+        'test/from_blade-ink-rs/inkfiles/divert/complex-branching.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

@@ -6,7 +6,7 @@ void main() {
   group('Thread Tests', () {
     test('thread_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/threads/thread-bug.ink.json',
+        'test/from_blade-ink-rs/inkfiles/threads/thread-bug.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -30,7 +30,7 @@ void main() {
 
     test('thread_test_bug', () {
       final jsonString = getJsonString(
-        'test/inkfiles/threads/thread-bug.ink.json',
+        'test/from_blade-ink-rs/inkfiles/threads/thread-bug.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

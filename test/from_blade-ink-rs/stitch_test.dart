@@ -6,7 +6,7 @@ void main() {
   group('Stitch Tests', () {
     test('auto_stitch_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/stitch/auto-stitch.ink.json',
+        'test/from_blade-ink-rs/inkfiles/stitch/auto-stitch.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -19,7 +19,7 @@ void main() {
 
     test('auto_stitch2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/stitch/auto-stitch.ink.json',
+        'test/from_blade-ink-rs/inkfiles/stitch/auto-stitch.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -35,7 +35,7 @@ void main() {
 
     test('manual_stitch_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/stitch/manual-stitch.ink.json',
+        'test/from_blade-ink-rs/inkfiles/stitch/manual-stitch.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -55,7 +55,7 @@ void main() {
 
     test('manual_stitch2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/stitch/manual-stitch.ink.json',
+        'test/from_blade-ink-rs/inkfiles/stitch/manual-stitch.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

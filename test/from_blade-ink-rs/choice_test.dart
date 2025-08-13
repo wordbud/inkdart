@@ -8,7 +8,7 @@ void main() {
       final errors = <String>[];
 
       final text = runStory(
-        'test/inkfiles/choices/no-choice-text.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/no-choice-text.ink.json',
         null,
         errors,
       );
@@ -20,7 +20,11 @@ void main() {
     test('one test', () {
       final errors = <String>[];
 
-      final text = runStory('test/inkfiles/choices/one.ink.json', null, errors);
+      final text = runStory(
+        'test/from_blade-ink-rs/inkfiles/choices/one.ink.json',
+        null,
+        errors,
+      );
 
       expect(errors.length, equals(0));
       expect(
@@ -32,9 +36,11 @@ void main() {
     test('multi choice test', () {
       final errors = <String>[];
 
-      var text = runStory('test/inkfiles/choices/multi-choice.ink.json', [
-        0,
-      ], errors);
+      var text = runStory(
+        'test/from_blade-ink-rs/inkfiles/choices/multi-choice.ink.json',
+        [0],
+        errors,
+      );
 
       expect(errors.length, equals(0));
       expect(
@@ -45,9 +51,11 @@ void main() {
       );
 
       // Select second choice
-      text = runStory('test/inkfiles/choices/multi-choice.ink.json', [
-        1,
-      ], errors);
+      text = runStory(
+        'test/from_blade-ink-rs/inkfiles/choices/multi-choice.ink.json',
+        [1],
+        errors,
+      );
 
       expect(errors.length, equals(0));
       expect(
@@ -58,7 +66,7 @@ void main() {
 
     test('single choice1 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/single-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/single-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -70,7 +78,7 @@ void main() {
 
     test('single choice2 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/single-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/single-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -86,7 +94,7 @@ void main() {
 
     test('suppress choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/suppress-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/suppress-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -104,7 +112,7 @@ void main() {
 
     test('mixed choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/mixed-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/mixed-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -123,7 +131,7 @@ void main() {
 
     test('varying choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/varying-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/varying-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -144,7 +152,7 @@ void main() {
 
     test('sticky choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/sticky-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/sticky-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -161,7 +169,7 @@ void main() {
 
     test('fallback choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/fallback-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/fallback-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -172,7 +180,7 @@ void main() {
 
     test('fallback choice2 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/fallback-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/fallback-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -193,7 +201,7 @@ void main() {
 
     test('conditional choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/conditional-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/conditional-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -204,7 +212,7 @@ void main() {
 
     test('label flow test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/label-flow.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/label-flow.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -222,7 +230,7 @@ void main() {
 
     test('label flow2 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/label-flow.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/label-flow.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -240,7 +248,7 @@ void main() {
 
     test('label scope test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/label-scope.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/label-scope.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -257,7 +265,7 @@ void main() {
 
     test('divert choice test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/choices/divert-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/choices/divert-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

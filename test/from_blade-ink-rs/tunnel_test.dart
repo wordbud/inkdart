@@ -6,7 +6,7 @@ void main() {
   group('Tunnel Tests', () {
     test('tunnel_onwards_divert_override_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/tunnels/tunnel-onwards-divert-override.ink.json',
+        'test/from_blade-ink-rs/inkfiles/tunnels/tunnel-onwards-divert-override.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

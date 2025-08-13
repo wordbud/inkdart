@@ -6,7 +6,7 @@ void main() {
   group('Misc Tests', () {
     test('operations_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/misc/operations.ink.json',
+        'test/from_blade-ink-rs/inkfiles/misc/operations.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -18,7 +18,7 @@ void main() {
 
     test('read_counts_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/misc/read-counts.ink.json',
+        'test/from_blade-ink-rs/inkfiles/misc/read-counts.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -30,7 +30,7 @@ void main() {
 
     test('turns_since_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/misc/turns-since.ink.json',
+        'test/from_blade-ink-rs/inkfiles/misc/turns-since.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -43,7 +43,9 @@ void main() {
      * Issue: https://github.com/bladecoder/blade-ink/issues/15
      */
     test('issue15_test', () {
-      final jsonString = getJsonString('test/inkfiles/misc/issue15.ink.json');
+      final jsonString = getJsonString(
+        'test/from_blade-ink-rs/inkfiles/misc/issue15.ink.json',
+      );
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continue_(), equals('This is a test\n'));
@@ -61,7 +63,7 @@ void main() {
 
     test('newlines_with_string_eval_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/misc/newlines_with_string_eval.ink.json',
+        'test/from_blade-ink-rs/inkfiles/misc/newlines_with_string_eval.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -69,7 +71,9 @@ void main() {
     });
 
     test('i18n', () {
-      final jsonString = getJsonString('test/inkfiles/misc/i18n.ink.json');
+      final jsonString = getJsonString(
+        'test/from_blade-ink-rs/inkfiles/misc/i18n.ink.json',
+      );
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continue_(), equals('áéíóú ñ\n'));

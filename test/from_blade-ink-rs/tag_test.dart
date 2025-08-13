@@ -5,7 +5,9 @@ import 'common/test_convenience_methods.dart';
 void main() {
   group('Tag Tests', () {
     test('tags_test', () {
-      final jsonString = getJsonString('test/inkfiles/tags/tags.ink.json');
+      final jsonString = getJsonString(
+        'test/from_blade-ink-rs/inkfiles/tags/tags.ink.json',
+      );
       final story = RuntimeStory.fromJson(jsonString);
 
       final globalTags = story.globalTags;
@@ -40,7 +42,9 @@ void main() {
     });
 
     test('tags_in_seq_test', () {
-      final jsonString = getJsonString('test/inkfiles/tags/tagsInSeq.ink.json');
+      final jsonString = getJsonString(
+        'test/from_blade-ink-rs/inkfiles/tags/tagsInSeq.ink.json',
+      );
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continue_(), equals('A red sequence.\n'));
@@ -56,7 +60,7 @@ void main() {
 
     test('tags_in_choice_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/tags/tagsInChoice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/tags/tagsInChoice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -79,7 +83,7 @@ void main() {
 
     test('tags_in_choice_dynamic_content_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/tags/tagsInChoiceDynamic.ink.json',
+        'test/from_blade-ink-rs/inkfiles/tags/tagsInChoiceDynamic.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -102,7 +106,7 @@ void main() {
 
     test('tags_dynamic_content_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/tags/tagsDynamicContent.ink.json',
+        'test/from_blade-ink-rs/inkfiles/tags/tagsDynamicContent.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

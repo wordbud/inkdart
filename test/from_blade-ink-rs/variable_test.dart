@@ -6,7 +6,7 @@ void main() {
   group('Variable Tests', () {
     test('variable_declaration_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variable/variable-declaration.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variable/variable-declaration.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -24,7 +24,7 @@ void main() {
 
     test('var_calc_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variable/varcalc.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variable/varcalc.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -36,7 +36,7 @@ void main() {
 
     test('var_string_ink_bug_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variable/varstringinc.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variable/varstringinc.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -52,7 +52,7 @@ void main() {
 
     test('var_divert_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/variable/var-divert.ink.json',
+        'test/from_blade-ink-rs/inkfiles/variable/var-divert.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

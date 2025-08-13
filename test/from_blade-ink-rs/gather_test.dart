@@ -6,7 +6,7 @@ void main() {
   group('Gather Tests', () {
     test('gather_basic_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/gather-basic.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/gather-basic.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -25,7 +25,7 @@ void main() {
 
     test('gather_chain_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/gather-chain.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/gather-chain.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -65,7 +65,7 @@ void main() {
 
     test('nested_flow_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/nested-flow.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/nested-flow.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -92,7 +92,7 @@ void main() {
 
     test('deep_nesting_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/deep-nesting.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/deep-nesting.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -125,7 +125,7 @@ void main() {
 
     test('complex_flow1_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/complex-flow.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/complex-flow.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -144,7 +144,7 @@ void main() {
 
     test('complex_flow2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/gather/complex-flow.ink.json',
+        'test/from_blade-ink-rs/inkfiles/gather/complex-flow.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

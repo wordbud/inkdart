@@ -52,7 +52,7 @@ void main() {
   group('Runtime Tests', () {
     test('external_function', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/external-function-2-arg.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/external-function-2-arg.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -70,7 +70,7 @@ void main() {
 
     test('external_function_zero_arguments', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/external-function-0-arg.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/external-function-0-arg.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -88,7 +88,7 @@ void main() {
 
     test('external_function_one_arguments', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/external-function-1-arg.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/external-function-1-arg.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -110,7 +110,7 @@ void main() {
 
     // test('external_function_coerce_test', () {
     //   final jsonString = getJsonString(
-    //     'test/inkfiles/runtime/external-function-1-arg.ink.json',
+    //     'test/from_blade-ink-rs/inkfiles/runtime/external-function-1-arg.ink.json',
     //   );
     //   final story = RuntimeStory.fromJson(jsonString);
     //   final text = <String>[];
@@ -128,7 +128,7 @@ void main() {
 
     test('external_function_fallback_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/external-function-2-arg.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/external-function-2-arg.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -142,7 +142,7 @@ void main() {
 
     test('variable_observers_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/variable-observers.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/variable-observers.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -156,7 +156,7 @@ void main() {
 
     test('set_and_get_variable_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/set-get-variables.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/set-get-variables.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -179,7 +179,7 @@ void main() {
 
     test('set_non_existant_variable_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/set-get-variables.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/set-get-variables.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -208,7 +208,7 @@ void main() {
 
     test('jump_knot_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/jump-knot.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/jump-knot.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -235,7 +235,7 @@ void main() {
 
     test('jump_stitch_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/jump-stitch.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/jump-stitch.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -262,7 +262,7 @@ void main() {
 
     test('read_visit_counts_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/read-visit-counts.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/read-visit-counts.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -274,7 +274,7 @@ void main() {
 
     test('load_save_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/load-save.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/load-save.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

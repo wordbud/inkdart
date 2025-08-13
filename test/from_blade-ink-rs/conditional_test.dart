@@ -6,7 +6,7 @@ void main() {
   group('Conditional Tests', () {
     test('iftrue_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/iftrue.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/iftrue.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -19,7 +19,7 @@ void main() {
 
     test('iffalse_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/iffalse.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/iffalse.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -32,7 +32,7 @@ void main() {
 
     test('ifelse_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/ifelse.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/ifelse.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -45,7 +45,7 @@ void main() {
 
     test('ifelse_ext_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/ifelse-ext.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/ifelse-ext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -58,7 +58,7 @@ void main() {
 
     test('ifelse_ext_text1_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/ifelse-ext-text1.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/ifelse-ext-text1.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -77,7 +77,7 @@ void main() {
 
     test('ifelse_ext_text2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/ifelse-ext-text2.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/ifelse-ext-text2.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -96,7 +96,7 @@ void main() {
 
     test('ifelse_ext_text3_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/ifelse-ext-text3.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/ifelse-ext-text3.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -115,7 +115,7 @@ void main() {
 
     test('cond_text1_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/condtext.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/condtext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -136,7 +136,7 @@ void main() {
 
     test('cond_text2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/condtext.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/condtext.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -157,7 +157,7 @@ void main() {
 
     test('cond_opt1_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/condopt.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/condopt.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -172,7 +172,7 @@ void main() {
 
     test('cond_opt2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/condopt.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/condopt.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -187,7 +187,7 @@ void main() {
 
     test('stopping_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/stopping.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/stopping.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -218,7 +218,7 @@ void main() {
 
     test('cycle_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/cycle.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/cycle.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -249,7 +249,7 @@ void main() {
 
     test('once_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/once.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/once.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -277,7 +277,7 @@ void main() {
 
     test('shuffle_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/shuffle.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/shuffle.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -315,7 +315,7 @@ void main() {
 
     test('shuffle_stopping', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/shuffle_stopping.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/shuffle_stopping.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -345,7 +345,7 @@ void main() {
 
     test('shuffle_once', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/shuffle_once.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/shuffle_once.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -373,7 +373,7 @@ void main() {
 
     test('multiline_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/multiline.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/multiline.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -399,7 +399,7 @@ void main() {
 
     test('multiline_divert_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/multiline-divert.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/multiline-divert.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -425,7 +425,7 @@ void main() {
 
     test('multiline_choice_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/conditional/multiline-choice.ink.json',
+        'test/from_blade-ink-rs/inkfiles/conditional/multiline-choice.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];

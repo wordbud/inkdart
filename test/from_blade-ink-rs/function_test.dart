@@ -6,7 +6,7 @@ void main() {
   group('Function Tests', () {
     test('fun basic test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/func-basic.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/func-basic.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -18,7 +18,7 @@ void main() {
 
     test('fun none test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/func-none.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/func-none.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -30,7 +30,7 @@ void main() {
 
     test('fun inline test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/func-inline.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/func-inline.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -42,7 +42,7 @@ void main() {
 
     test('setvar test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/setvar-func.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/setvar-func.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -54,7 +54,7 @@ void main() {
 
     test('complex func1 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/complex-func1.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/complex-func1.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -66,7 +66,7 @@ void main() {
 
     test('complex func2 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/complex-func2.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/complex-func2.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -78,7 +78,7 @@ void main() {
 
     test('complex func3 test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/complex-func3.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/complex-func3.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -95,7 +95,7 @@ void main() {
 
     test('rnd', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/rnd-func.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/rnd-func.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
       final text = <String>[];
@@ -111,7 +111,7 @@ void main() {
 
     test('evaluating function variable state bug test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/function/evaluating-function-variablestate-bug.ink.json',
+        'test/from_blade-ink-rs/inkfiles/function/evaluating-function-variablestate-bug.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

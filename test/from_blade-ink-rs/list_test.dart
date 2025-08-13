@@ -6,7 +6,7 @@ void main() {
   group('List Tests', () {
     test('list_basic_operations_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/basic-operations.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/basic-operations.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -18,7 +18,7 @@ void main() {
 
     test('list_mixed_items_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/list-mixed-items.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/list-mixed-items.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -27,7 +27,7 @@ void main() {
 
     test('more_list_operations_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/more-list-operations.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/more-list-operations.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -36,7 +36,7 @@ void main() {
 
     test('empty_list_origin_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/empty-list-origin.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/empty-list-origin.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -45,7 +45,7 @@ void main() {
 
     test('list_save_load_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/list-save-load.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/list-save-load.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -64,7 +64,7 @@ void main() {
 
     test('empty_list_origin_after_assinment_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/empty-list-origin-after-assignment.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/empty-list-origin-after-assignment.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -73,7 +73,7 @@ void main() {
 
     test('list_range_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/list-range.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/list-range.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -90,7 +90,7 @@ void main() {
 
     test('list_bug_adding_element_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/bug-adding-element.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/bug-adding-element.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -105,7 +105,7 @@ void main() {
 
     test('more_list_operations2_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/more-list-operations2.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/more-list-operations2.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -120,7 +120,9 @@ void main() {
     });
 
     test('list_all_bug_test', () {
-      final jsonString = getJsonString('test/inkfiles/lists/list-all.ink.json');
+      final jsonString = getJsonString(
+        'test/from_blade-ink-rs/inkfiles/lists/list-all.ink.json',
+      );
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continueMaximally(), equals('A, B\n'));
@@ -128,7 +130,7 @@ void main() {
 
     test('list_comparison_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/lists/list-comparison.ink.json',
+        'test/from_blade-ink-rs/inkfiles/lists/list-comparison.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

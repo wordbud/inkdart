@@ -6,7 +6,7 @@ void main() {
   group('Basic Text Tests', () {
     test('oneline test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/basictext/oneline.ink.json',
+        'test/from_blade-ink-rs/inkfiles/basictext/oneline.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -18,7 +18,7 @@ void main() {
 
     test('twolines test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/basictext/twolines.ink.json',
+        'test/from_blade-ink-rs/inkfiles/basictext/twolines.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 

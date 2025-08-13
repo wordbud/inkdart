@@ -6,7 +6,7 @@ void main() {
   group('Multi Flow Tests', () {
     test('basics_test', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/multiflow-basics.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/multiflow-basics.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
@@ -27,7 +27,7 @@ void main() {
 
     test('multiflow_save_load_threads', () {
       final jsonString = getJsonString(
-        'test/inkfiles/runtime/multiflow-saveloadthreads.ink.json',
+        'test/from_blade-ink-rs/inkfiles/runtime/multiflow-saveloadthreads.ink.json',
       );
       final story = RuntimeStory.fromJson(jsonString);
 
