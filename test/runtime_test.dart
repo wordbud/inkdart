@@ -5,10 +5,8 @@ import 'common/mod.dart';
 // External function implementations
 class ExtFunc1 {
   dynamic call(List<dynamic> args) {
-    print('Calling externalFunction...');
-
-    final x = args[0] as int;
-    final y = args[1] as int;
+    final x = args[0];
+    final y = args[1];
 
     return x - y;
   }
@@ -29,7 +27,7 @@ class ExtFunc3 {
 
 class ExtFunc4 {
   dynamic call(List<dynamic> args) {
-    final value = args[0] as bool;
+    final value = args[0];
     return !value;
   }
 }
@@ -106,23 +104,27 @@ void main() {
       expect(text[0], equals('The value is false.'));
     });
 
-    test('external_function_coerce_test', () {
-      final jsonString = getJsonString(
-        'test/inkfiles/runtime/external-function-1-arg.ink.json',
-      );
-      final story = RuntimeStory.fromJson(jsonString);
-      final text = <String>[];
+    // Skipping this test below (ported from the Rust implementation) since the
+    // type coercion is not available in this Dart implementation - see comment
+    // in the `Story.tryCoerce` method.
 
-      story.bindExternalFunction(
-        'externalFunction',
-        ExtFunc4().call,
-        lookaheadSafe: true,
-      );
+    // test('external_function_coerce_test', () {
+    //   final jsonString = getJsonString(
+    //     'test/inkfiles/runtime/external-function-1-arg.ink.json',
+    //   );
+    //   final story = RuntimeStory.fromJson(jsonString);
+    //   final text = <String>[];
 
-      nextAll(story, text);
-      expect(text.length, equals(1));
-      expect(text[0], equals('The value is false.'));
-    });
+    //   story.bindExternalFunction(
+    //     'externalFunction',
+    //     ExtFunc4().call,
+    //     lookaheadSafe: true,
+    //   );
+
+    //   nextAll(story, text);
+    //   expect(text.length, equals(1));
+    //   expect(text[0], equals('The value is false.'));
+    // });
 
     test('external_function_fallback_test', () {
       final jsonString = getJsonString(
@@ -283,8 +285,6 @@ void main() {
 
       // save the game state
       final saveString = story.state.toJson();
-
-      print(saveString);
 
       // recreate game and load state
       RuntimeStory.fromJson(jsonString);

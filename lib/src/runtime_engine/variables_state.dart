@@ -93,8 +93,6 @@ class RuntimeVariablesState extends Iterable<String> {
         final currentValue = _globalVariables[variableName];
         if (currentValue != null) {
           changedVars[variableName] = currentValue;
-          // Call variableChangedEvent for each changed variable (matches inkjs)
-          variableChangedEvent(variableName, currentValue);
         }
       }
     }
@@ -357,7 +355,8 @@ class RuntimeVariablesState extends Iterable<String> {
       _globalVariables[variableName] = value;
     }
 
-    if (_variableChangedEventCallbacks.isNotEmpty && value != oldValue) {
+    if (_variableChangedEventCallbacks.isNotEmpty &&
+        (oldValue == null || !runtimeObjectsEqual(value, oldValue))) {
       if (_batchObservingVariableChanges) {
         if (patch != null) {
           patch!.addChangedVariable(variableName);

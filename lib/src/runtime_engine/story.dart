@@ -942,10 +942,10 @@ class RuntimeStory extends RuntimeObject {
 
     // Reverse arguments from the order they were popped,
     // so they're the right way round again.
-    arguments.reversed;
+    arguments = arguments.reversed.toList();
 
     // Run the function!
-    var funcResult = funcDef!.function(arguments.toList());
+    var funcResult = funcDef!.function(arguments);
 
     // Convert return value (if any) to the a type that the ink engine can use
     RuntimeObject? returnObj;
@@ -977,7 +977,7 @@ class RuntimeStory extends RuntimeObject {
   /// function to be called in this way (since the result and side effect
   /// of the function will not change), then you can pass 'true'.
   /// Usually, you want to pass 'false', especially if you want some action
-  /// to be performed in game code when this function is called.</param>
+  /// to be performed in game code when this function is called.
   void bindExternalFunctionGeneral(
     String funcName,
     ExternalFunction func, {
@@ -992,41 +992,10 @@ class RuntimeStory extends RuntimeObject {
   }
 
   dynamic tryCoerce<T>(dynamic value) {
-    if (value == null) {
-      return null;
-    }
-
-    if (value is T) {
-      return value;
-    }
-
-    if (value is double && T == int) {
-      int intVal = value.round();
-      return intVal;
-    }
-
-    if (value is int && T == double) {
-      double doubleVal = value.toDouble();
-      return doubleVal;
-    }
-
-    if (value is int && T == bool) {
-      int intVal = value;
-      return intVal != 0;
-    }
-
-    if (value is bool && T == int) {
-      bool boolVal = value;
-      return boolVal ? 1 : 0;
-    }
-
-    if (T == String) {
-      return value.toString();
-    }
-
-    _storyAssert(false, "Failed to cast ${value.runtimeType} to $T");
-
-    return null;
+    // As in the typescript version, we're not doing the type coercion in this
+    // implementation. Can add this later if there's a need for it and there
+    // is a clean way to do it in Dart.
+    return value;
   }
 
   // Convenience overloads for standard functions and actions of various arities
@@ -1054,7 +1023,7 @@ class RuntimeStory extends RuntimeObject {
 
     bindExternalFunctionGeneral(funcName, (List<dynamic> args) {
       var coercedArgs = args.map((a) => tryCoerce(a)).toList();
-      return Function.apply(func!, coercedArgs);
+      return func!(coercedArgs);
     }, lookaheadSafe: lookaheadSafe);
   }
 
@@ -2894,5 +2863,4 @@ class ExternalFunctionDef {
 typedef ExternalFunction = dynamic Function(List<dynamic> args);
 
 /// Delegate definition for variable observation - see ObserveVariable.
-typedef VariableObserver =
-    void Function(String variableName, RuntimeObject newValue);
+typedef VariableObserver = void Function(String variableName, dynamic newValue);
