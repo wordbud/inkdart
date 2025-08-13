@@ -1743,14 +1743,13 @@ class RuntimeStory extends RuntimeObject {
     }
   }
 
-  String _popChoiceStringAndTags(List<String>? tags) {
+  String _popChoiceStringAndTags(List<String> tags) {
     var choiceOnlyStrVal = state.popEvaluationStack() as RuntimeStringValue;
 
     while (state.evaluationStack.isNotEmpty &&
         state.peekEvaluationStack() is RuntimeTag) {
-      tags ??= <String>[];
       var tag = state.popEvaluationStack() as RuntimeTag;
-      tags.insert(0, tag.text); // popped in reverse order
+      tags.add(tag.text); // add to end, will be reversed later
     }
 
     return choiceOnlyStrVal.value;
@@ -1769,7 +1768,7 @@ class RuntimeStory extends RuntimeObject {
 
     String startText = "";
     String choiceOnlyText = "";
-    List<String>? tags;
+    List<String> tags = <String>[];
 
     if (choicePoint.hasChoiceOnlyContent) {
       choiceOnlyText = _popChoiceStringAndTags(tags);
@@ -1798,7 +1797,7 @@ class RuntimeStory extends RuntimeObject {
     choice.targetPath = choicePoint.pathOnChoice;
     choice.sourcePath = choicePoint.path.toString();
     choice.isInvisibleDefault = choicePoint.isInvisibleDefault;
-    choice.tags = tags;
+    choice.tags = tags.isEmpty ? null : tags.reversed.toList();
 
     // We need to capture the state of the callstack at the point where
     // the choice was generated, since after the generation of this choice
@@ -2092,7 +2091,7 @@ class RuntimeStory extends RuntimeObject {
             state.popFromOutputStream(outputCountConsumed);
 
             var sb = StringBuffer();
-            for (var strVal in contentStackForTag) {
+            for (var strVal in contentStackForTag.reversed) {
               sb.write((strVal as RuntimeStringValue).value);
             }
 

@@ -15,7 +15,7 @@ void main() {
 
       expect(story.continue_(), equals('This is the content\n'));
 
-      final currentTags = story.state.currentTags;
+      final currentTags = story.currentTags;
       expect(currentTags.length, equals(2));
       expect(currentTags[0], equals('author: Joe'));
       expect(currentTags[1], equals('title: My Great Story'));
@@ -30,12 +30,12 @@ void main() {
 
       story.choosePathString('knot');
       expect(story.continue_(), equals('Knot content\n'));
-      final currentTags2 = story.state.currentTags;
+      final currentTags2 = story.currentTags;
       expect(currentTags2.length, equals(1));
       expect(currentTags2[0], equals('knot tag'));
 
       expect(story.continue_(), equals(''));
-      final currentTags3 = story.state.currentTags;
+      final currentTags3 = story.currentTags;
       expect(currentTags3[0], equals('end of knot tag'));
     });
 
@@ -44,12 +44,12 @@ void main() {
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continue_(), equals('A red sequence.\n'));
-      final currentTags = story.state.currentTags;
+      final currentTags = story.currentTags;
       expect(currentTags.length, equals(1));
       expect(currentTags[0], equals('red'));
 
       expect(story.continue_(), equals('A white sequence.\n'));
-      final currentTags2 = story.state.currentTags;
+      final currentTags2 = story.currentTags;
       expect(currentTags2.length, equals(1));
       expect(currentTags2[0], equals('white'));
     });
@@ -61,7 +61,7 @@ void main() {
       final story = RuntimeStory.fromJson(jsonString);
 
       story.continue_();
-      final currentTags = story.state.currentTags;
+      final currentTags = story.currentTags;
       expect(currentTags.length, equals(0));
       expect(story.currentChoices.length, equals(1));
       expect(story.currentChoices[0].tags?.length, equals(2));
@@ -71,7 +71,7 @@ void main() {
       story.chooseChoiceIndex(0);
 
       expect(story.continue_(), equals('one three'));
-      final currentTags2 = story.state.currentTags;
+      final currentTags2 = story.currentTags;
       expect(currentTags2.length, equals(2));
       expect(currentTags2[0], equals('one'));
       expect(currentTags2[1], equals('three'));
@@ -84,7 +84,7 @@ void main() {
       final story = RuntimeStory.fromJson(jsonString);
 
       story.continue_(); // Advance once
-      final currentTags = story.state.currentTags;
+      final currentTags = story.currentTags;
       expect(currentTags.length, equals(0));
 
       final choices = story.currentChoices;
@@ -107,7 +107,7 @@ void main() {
       final story = RuntimeStory.fromJson(jsonString);
 
       expect(story.continue_(), equals('tag\n'));
-      final currentTags = story.state.currentTags;
+      final currentTags = story.currentTags;
       expect(currentTags.length, equals(1));
       expect(currentTags[0], equals('pic8red.jpg'));
     });
