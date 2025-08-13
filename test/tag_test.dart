@@ -1,6 +1,6 @@
 import 'package:test/test.dart';
 import 'package:inkdart/inkdart.dart';
-import 'common/mod.dart';
+import 'common/test_convenience_methods.dart';
 
 void main() {
   group('Tag Tests', () {
