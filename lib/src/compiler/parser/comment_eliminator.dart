@@ -10,6 +10,8 @@ class CommentEliminator extends StringParser {
   final CharacterSet _commentBlockEndCharacter = CharacterSet("*");
   final CharacterSet _newlineCharacters = CharacterSet("\n\r");
 
+  CommentEliminator(String str) : super(str);
+
   String process() {
     // Make both comments and non-comments optional to handle trivial empty file case (or *only* comments)
     final stringList = interleave<String>(

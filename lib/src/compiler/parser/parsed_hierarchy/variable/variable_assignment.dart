@@ -83,9 +83,9 @@ class VariableAssignment extends ParsedObject {
 
     // The expression's runtimeObject is actually another nested container
     if (expression != null) {
-      container.addContent(expression!.runtimeObject);
+      container.addContentObj(expression!.runtimeObject);
     } else if (listDefinition != null) {
-      container.addContent(listDefinition!.runtimeObject);
+      container.addContentObj(listDefinition!.runtimeObject);
     }
 
     _runtimeAssignment = RuntimeVariableAssignment(
@@ -93,7 +93,7 @@ class VariableAssignment extends ParsedObject {
       isNewTemporaryDeclaration,
     );
 
-    container.addContent(_runtimeAssignment!);
+    container.addContentObj(_runtimeAssignment!);
 
     return container;
   }

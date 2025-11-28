@@ -16,7 +16,7 @@ class UnaryExpression extends Expression {
     return op;
   }
 
-  Expression innerExpression;
+  late final Expression innerExpression;
   final String op;
 
   // Attempt to flatten inner expression immediately
@@ -51,7 +51,7 @@ class UnaryExpression extends Expression {
   }
 
   UnaryExpression(Expression inner, this.op) : super() {
-    innerExpression = addContent<Expression>(inner)!;
+    innerExpression = addContent<Expression>(inner) as Expression;
   }
 
   @override
@@ -60,7 +60,7 @@ class UnaryExpression extends Expression {
   @override
   void generateIntoContainer(RuntimeContainer container) {
     innerExpression.generateIntoContainer(container);
-    container.addContent(
+    container.addContentObj(
       RuntimeNativeFunctionCall.callWithName(nativeNameForOp),
     );
   }

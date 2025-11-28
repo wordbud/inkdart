@@ -7,16 +7,15 @@ import 'text.dart';
 class ContentList extends ParsedObject {
   bool dontFlatten = false;
 
-  RuntimeContainer get runtimeContainer =>
-      runtimeObject as RuntimeContainer;
+  RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
 
-  ContentList([List<ParsedObject>? objects, ...List<ParsedObject> moreObjects])
-      : super() {
+  ContentList([List<ParsedObject>? objects, List<ParsedObject>? moreObjects])
+    : super() {
     if (objects != null) {
       addContent(objects);
     }
 
-    if (moreObjects.isNotEmpty) {
+    if (moreObjects != null && moreObjects.isNotEmpty) {
       addContent(moreObjects);
     }
   }
@@ -49,7 +48,7 @@ class ContentList extends ParsedObject {
 
         // Some objects (e.g. author warnings) don't generate runtime objects
         if (contentObjRuntime != null) {
-          container.addContent(contentObjRuntime);
+          container.addContentObj(contentObjRuntime);
         }
       }
     }
@@ -64,4 +63,3 @@ class ContentList extends ParsedObject {
   @override
   String toString() => 'ContentList(${content.join(', ')})';
 }
-

@@ -95,7 +95,7 @@ class ConditionalSingleBranch extends ParsedObject {
     final duplicatesStackValue = matchingEquality && !isElse;
 
     if (duplicatesStackValue) {
-      container.addContent(RuntimeControlCommand.duplicate());
+      container.addContentObj(RuntimeControlCommand.duplicate());
     }
 
     _conditionalDivert = RuntimeDivert();
@@ -107,7 +107,7 @@ class ConditionalSingleBranch extends ParsedObject {
     if (!isTrueBranch && !isElse) {
       final needsEval = ownExpression != null;
       if (needsEval) {
-        container.addContent(RuntimeControlCommand.evalStart());
+        container.addContentObj(RuntimeControlCommand.evalStart());
       }
 
       if (ownExpression != null) {
@@ -116,16 +116,16 @@ class ConditionalSingleBranch extends ParsedObject {
 
       // Uses existing duplicated value
       if (matchingEquality) {
-        container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
+        container.addContentObj(RuntimeNativeFunctionCall.callWithName('=='));
       }
 
       if (needsEval) {
-        container.addContent(RuntimeControlCommand.evalEnd());
+        container.addContentObj(RuntimeControlCommand.evalEnd());
       }
     }
 
     // Will pop from stack if conditional
-    container.addContent(_conditionalDivert!);
+    container.addContentObj(_conditionalDivert!);
 
     _contentContainer = generateRuntimeForContent();
     _contentContainer!.name = 'b';
@@ -147,7 +147,7 @@ class ConditionalSingleBranch extends ParsedObject {
     container.addToNamedContentOnly(_contentContainer!);
 
     returnDivert = RuntimeDivert();
-    _contentContainer!.addContent(returnDivert!);
+    _contentContainer!.addContentObj(returnDivert!);
 
     return container;
   }

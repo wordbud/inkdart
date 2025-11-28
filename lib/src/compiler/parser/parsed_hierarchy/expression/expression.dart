@@ -14,17 +14,17 @@ abstract class Expression extends ParsedObject {
     final container = RuntimeContainer();
 
     // Tell Runtime to start evaluating the following content as an expression
-    container.addContent(RuntimeControlCommand.evalStart());
+    container.addContentObj(RuntimeControlCommand.evalStart());
 
     generateIntoContainer(container);
 
     // Tell Runtime to output the result of the expression evaluation to the output stream
     if (outputWhenComplete) {
-      container.addContent(RuntimeControlCommand.evalOutput());
+      container.addContentObj(RuntimeControlCommand.evalOutput());
     }
 
     // Tell Runtime to stop evaluating the content as an expression
-    container.addContent(RuntimeControlCommand.evalEnd());
+    container.addContentObj(RuntimeControlCommand.evalEnd());
 
     return container;
   }
@@ -45,7 +45,7 @@ abstract class Expression extends ParsedObject {
     for (final runtimeObj in _prototypeRuntimeConstantExpression!.content) {
       final copy = runtimeObj.copy();
       if (copy != null) {
-        container.addContent(copy);
+        container.addContentObj(copy);
       }
     }
   }

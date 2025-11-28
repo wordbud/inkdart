@@ -2,6 +2,7 @@ import '../../../runtime_engine/container.dart';
 import '../../../runtime_engine/control_command.dart';
 import '../../../runtime_engine/divert.dart';
 import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/path.dart';
 import '../../../runtime_engine/value.dart';
 import '../../../runtime_engine/variable_reference.dart';
 import '../../../runtime_engine/void.dart';
@@ -31,7 +32,7 @@ class TunnelOnwards extends ParsedObject {
     final container = RuntimeContainer();
 
     // Set override path for tunnel onwards (or nothing)
-    container.addContent(RuntimeControlCommand.evalStart());
+    container.addContentObj(RuntimeControlCommand.evalStart());
 
     if (divertAfter != null) {
       // Generate runtime object's generated code and steal the arguments runtime code
@@ -64,7 +65,7 @@ class TunnelOnwards extends ParsedObject {
           for (var ii = evalStart + 1; ii < evalEnd; ii += 1) {
             final obj = returnRuntimeContainer.content[ii];
             obj.parent = null; // prevent error of being moved between owners
-            container.addContent(returnRuntimeContainer.content[ii]);
+            container.addContentObj(returnRuntimeContainer.content[ii]);
           }
         }
       }
@@ -75,18 +76,18 @@ class TunnelOnwards extends ParsedObject {
         final runtimeVarRef = RuntimeVariableReference(
           returnDivertObj.variableDivertName,
         );
-        container.addContent(runtimeVarRef);
+        container.addContentObj(runtimeVarRef);
       } else {
-        _overrideDivertTarget = RuntimeDivertTargetValue();
-        container.addContent(_overrideDivertTarget!);
+        _overrideDivertTarget = RuntimeDivertTargetValue(RuntimePath());
+        container.addContentObj(_overrideDivertTarget!);
       }
     } else {
       // No divert after tunnel onwards
-      container.addContent(RuntimeVoid());
+      container.addContentObj(RuntimeVoid());
     }
 
-    container.addContent(RuntimeControlCommand.evalEnd());
-    container.addContent(RuntimeControlCommand.popTunnel());
+    container.addContentObj(RuntimeControlCommand.evalEnd());
+    container.addContentObj(RuntimeControlCommand.popTunnel());
 
     return container;
   }

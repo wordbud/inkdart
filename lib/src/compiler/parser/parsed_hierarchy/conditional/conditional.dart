@@ -31,13 +31,13 @@ class Conditional extends ParsedObject {
 
     // Initial condition
     if (initialCondition != null) {
-      container.addContent(initialCondition.runtimeObject);
+      container.addContentObj(initialCondition.runtimeObject);
     }
 
     // Individual branches
     for (final branch in branches) {
       final branchContainer = branch.runtimeObject;
-      container.addContent(branchContainer);
+      container.addContentObj(branchContainer);
     }
 
     // If it's a switch-like conditional, each branch
@@ -49,12 +49,12 @@ class Conditional extends ParsedObject {
         branches.isNotEmpty &&
         branches[0].ownExpression != null &&
         !branches[branches.length - 1].isElse) {
-      container.addContent(RuntimeControlCommand.popEvaluatedValue());
+      container.addContentObj(RuntimeControlCommand.popEvaluatedValue());
     }
 
     // Target for branches to rejoin to
     _reJoinTarget = RuntimeControlCommand.noOp();
-    container.addContent(_reJoinTarget!);
+    container.addContentObj(_reJoinTarget!);
 
     return container;
   }

@@ -23,7 +23,7 @@ class StringParser {
 
   void Function(String message, int index, [int? lineIndex, bool? isWarning])?
   errorHandler;
-  final StringParserState state;
+  late final StringParserState state;
   bool hadError = false;
 
   late final String inputString;

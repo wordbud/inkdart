@@ -53,7 +53,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   }
 
   @override
-  String? get name => identifier?.name;
+  String get name => identifier?.name ?? '';
 
   @override
   bool get hasValidName => name != null && name!.isNotEmpty;
@@ -269,7 +269,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
             !childFlow.hasParameters &&
             flowLevel == FlowLevel.knot) {
           _startingSubFlowDivert = RuntimeDivert();
-          container.addContent(_startingSubFlowDivert!);
+          container.addContentObj(_startingSubFlowDivert!);
           _startingSubFlowRuntime = childFlowRuntime;
         }
 
@@ -283,12 +283,13 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
           error(errorMsg, childFlow);
         }
 
-        container.addToNamedContentOnly(namedChild as RuntimeObject);
+        final namedContent = namedChild as RuntimeINamedContent;
+        container.addToNamedContentOnly(namedContent);
       } else if (obj != null) {
         // Other content (including entire Weaves that were grouped in the constructor)
         // At the time of writing, all FlowBases have a maximum of one piece of "other content"
         // and it's always the root Weave
-        container.addContent(obj.runtimeObject);
+        container.addContentObj(obj.runtimeObject);
       }
 
       contentIdx += 1;
@@ -322,7 +323,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     for (var ii = args!.length - 1; ii >= 0; --ii) {
       final paramName = args![ii].identifier?.name;
       final assign = RuntimeVariableAssignment(paramName, true);
-      container.addContent(assign);
+      container.addContentObj(assign);
     }
   }
 
@@ -406,9 +407,10 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     // Check validity of parameter names
     if (args != null) {
       for (final arg in args!) {
+        if (arg.identifier == null) continue;
         context.checkForNamingCollisions(
           this,
-          arg.identifier,
+          arg.identifier!,
           SymbolType.arg,
           'argument',
         );
@@ -428,13 +430,13 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     }
 
     // Check naming collisions for knots and stitches
-    if (flowLevel != FlowLevel.story) {
+    if (flowLevel != FlowLevel.story && identifier != null) {
       // Weave points aren't FlowBases, so this will only be knot or stitch
       final symbolType = flowLevel == FlowLevel.knot
           ? SymbolType.knot
           : SymbolType.subFlowAndWeave;
 
-      context.checkForNamingCollisions(this, identifier, symbolType);
+      context.checkForNamingCollisions(this, identifier!, symbolType);
     }
   }
 

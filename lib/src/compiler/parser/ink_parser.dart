@@ -6,6 +6,7 @@ import '../i_file_handler.dart';
 import '../file_handler/default_file_handler.dart';
 import 'flow_decl.dart';
 import 'infix_operator.dart';
+import 'parsed_hierarchy/list/list.dart';
 import 'statement_level.dart';
 import 'character_range.dart';
 import 'character_set.dart';
@@ -34,7 +35,6 @@ import 'parsed_hierarchy/glue.dart';
 import 'parsed_hierarchy/identifier.dart';
 import 'parsed_hierarchy/included_file.dart';
 import 'parsed_hierarchy/knot.dart';
-import 'parsed_hierarchy/list/list.dart' as parsed;
 import 'parsed_hierarchy/list/list_definition.dart';
 import 'parsed_hierarchy/list/list_element_definition.dart';
 import 'parsed_hierarchy/object.dart';
@@ -82,13 +82,14 @@ class InkParser extends StringParser {
     InkParser? rootParser,
     IFileHandler? fileHandler,
   ]) : _filename = filename,
-       _externalErrorHandler = externalErrorHandler {
-    super(str);
-
+       _externalErrorHandler = externalErrorHandler,
+       super(str) {
     registerExpressionOperators();
     generateStatementLevelRules();
 
     errorHandler = onStringParserError;
+    ruleDidSucceed = _ruleDidSucceed;
+    ruleDidSucceed = _ruleDidSucceed;
 
     if (fileHandler == null) {
       _fileHandler = DefaultFileHandler();
@@ -176,8 +177,7 @@ class InkParser extends StringParser {
     return md;
   }
 
-  @override
-  void ruleDidSucceed(
+  void _ruleDidSucceed(
     ParseRuleReturn? result,
     StringParserElement? stateAtStart,
     StringParserElement stateAtEnd,
@@ -228,22 +228,24 @@ class InkParser extends StringParser {
   void onStringParserError(
     String message,
     int index, [
-    int lineIndex = 0,
-    bool isWarning = false,
+    int? lineIndex,
+    bool? isWarning,
   ]) {
-    final warningType = isWarning ? "WARNING:" : "ERROR:";
+    final actualLineIndex = lineIndex ?? 0;
+    final actualIsWarning = isWarning ?? false;
+    final warningType = actualIsWarning ? "WARNING:" : "ERROR:";
     var fullMessage = warningType;
 
     if (_filename != null) {
       fullMessage += " '$_filename'";
     }
 
-    fullMessage += " line ${lineIndex + 1}: $message";
+    fullMessage += " line ${actualLineIndex + 1}: $message";
 
     if (_externalErrorHandler != null) {
       _externalErrorHandler!(
         fullMessage,
-        isWarning ? InkErrorType.warning : InkErrorType.error,
+        actualIsWarning ? InkErrorType.warning : InkErrorType.error,
       );
     } else {
       throw Exception(fullMessage);
@@ -507,18 +509,27 @@ class InkParser extends StringParser {
           continue;
         }
 
-        innerContent.addContent(divObj);
+        innerContent!.addContent(divObj);
       }
     }
 
     // Terminate main content with a newline since this is the end of the line
     // Note that this will be redundant if the diverts above definitely take
     // the flow away permanently.
-    innerContent.addContent(Text("\n"));
+    innerContent!.addContent(Text("\n"));
 
-    final choice = Choice(startContent, optionOnlyContent, innerContent);
+    // Ensure non-null ContentLists
+    final finalStartContent = startContent ?? ContentList();
+    final finalOptionOnlyContent = optionOnlyContent ?? ContentList();
+    final finalInnerContent = innerContent!;
+
+    final choice = Choice(
+      finalStartContent,
+      finalOptionOnlyContent,
+      finalInnerContent,
+      bullets.length,
+    );
     if (optionalName != null) choice.identifier = optionalName;
-    choice.indentationDepth = bullets.length;
     choice.hasWeaveStyleInlineBrackets = hasWeaveStyleInlineBrackets;
     choice.condition = conditionExpr;
     choice.onceOnly = onceOnlyChoice;
@@ -547,7 +558,7 @@ class InkParser extends StringParser {
     newline();
     whitespace();
 
-    return parseSuccess;
+    return StringParser.parseSuccess;
   }
 
   Expression? choiceSingleCondition() {
@@ -934,7 +945,7 @@ class InkParser extends StringParser {
       return null;
     }
 
-    return parseSuccess;
+    return StringParser.parseSuccess;
   }
 
   /**
@@ -1776,7 +1787,7 @@ class InkParser extends StringParser {
     return null;
   }
 
-  parsed.List? expressionList() {
+  ParsedList? expressionList() {
     whitespace();
 
     if (parseString("(") == null) {
@@ -1791,8 +1802,10 @@ class InkParser extends StringParser {
     //    identifier expression in brackets, but this is a useless thing
     //    to do, so we reserve that syntax for a list with one item.
     //  - 2 or more elements - normal!
-    final memberNames =
-        separatedList(listMember, spaced(string(","))) as List<Identifier>?;
+    final memberNamesRaw = separatedList(listMember, spaced(string(",")));
+    final memberNames = memberNamesRaw != null
+        ? memberNamesRaw.cast<Identifier>()
+        : <Identifier>[];
 
     whitespace();
 
@@ -1801,7 +1814,7 @@ class InkParser extends StringParser {
     if (parseString(")") == null) {
       return null;
     }
-    return parsed.List(memberNames ?? []);
+    return ParsedList(memberNames);
   }
 
   Identifier? listMember() {
@@ -1865,7 +1878,11 @@ class InkParser extends StringParser {
     int precedence, [
     bool requireWhitespace = false,
   ]) {
-    final infix = InfixOperator(op, precedence, requireWhitespace);
+    final infix = InfixOperator(
+      type: op,
+      precedence: precedence,
+      requireWhitespace: requireWhitespace,
+    );
     _binaryOperators.add(infix);
     _maxBinaryOpLength = _maxBinaryOpLength > op.length
         ? _maxBinaryOpLength
@@ -2017,7 +2034,11 @@ class InkParser extends StringParser {
     // Optional equals after name
     parse(knotTitleEquals);
 
-    return FlowDecl(knotName, parameterNames ?? [], isFunc);
+    return FlowDecl(
+      name: knotName,
+      args: parameterNames ?? [],
+      isFunction: isFunc,
+    );
   }
 
   String? knotTitleEquals() {
@@ -2084,7 +2105,7 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    return FlowDecl(stitchName, flowArgs ?? [], isFunc);
+    return FlowDecl(name: stitchName, args: flowArgs ?? [], isFunction: isFunc);
   }
 
   ParseRuleReturn knotStitchNoContentRecoveryRule() {
@@ -2327,7 +2348,7 @@ class InkParser extends StringParser {
           expr is StringExpression ||
           expr is DivertTarget ||
           expr is VariableReference ||
-          expr is parsed.List;
+          expr is ParsedList;
 
       if (!check) {
         error(
@@ -3084,7 +3105,7 @@ class InkParser extends StringParser {
     parseUntilCharactersFromString("\n\r");
     parseNewline();
 
-    return parseSuccess;
+    return StringParser.parseSuccess;
   }
 
   // Modifier to turn a rule into one that expects a newline on the end.
@@ -3178,7 +3199,7 @@ class InkParser extends StringParser {
       return null;
     }
 
-    return parseSuccess;
+    return StringParser.parseSuccess;
   }
 
   ParseRuleReturn? endOfFile() {
@@ -3186,7 +3207,7 @@ class InkParser extends StringParser {
 
     if (!endOfInput) return null;
 
-    return parseSuccess;
+    return StringParser.parseSuccess;
   }
 
   // General purpose space, returns N-count newlines (fails if no newlines)
@@ -3200,7 +3221,7 @@ class InkParser extends StringParser {
     // (in most circumstances it's unimportant)
     final numNewlines = newlines.length;
     if (numNewlines >= 1) {
-      return parseSuccess;
+      return StringParser.parseSuccess;
     }
 
     return null;
@@ -3210,7 +3231,7 @@ class InkParser extends StringParser {
     final doneParsed = parseCharactersFromCharSet(_inlineWhitespaceChars);
 
     if (doneParsed != null) {
-      return parseSuccess;
+      return StringParser.parseSuccess;
     }
 
     return null;
@@ -3238,7 +3259,7 @@ class InkParser extends StringParser {
       anyWhitespace = true;
     }
 
-    return anyWhitespace ? parseSuccess : null;
+    return anyWhitespace ? StringParser.parseSuccess : null;
   }
 
   ParseRuleReturn multiSpaced(ParseRule rule) {

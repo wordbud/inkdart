@@ -82,7 +82,7 @@ class VariableReference extends Expression {
       }
     }
 
-    container.addContent(_runtimeVarRef!);
+    container.addContentObj(_runtimeVarRef!);
   }
 
   @override

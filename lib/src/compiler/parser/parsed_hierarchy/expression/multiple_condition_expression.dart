@@ -21,7 +21,7 @@ class MultipleConditionExpression extends Expression {
       conditionExpr.generateIntoContainer(container);
 
       if (!isFirst) {
-        container.addContent(RuntimeNativeFunctionCall.callWithName('&&'));
+        container.addContentObj(RuntimeNativeFunctionCall.callWithName('&&'));
       }
 
       isFirst = false;

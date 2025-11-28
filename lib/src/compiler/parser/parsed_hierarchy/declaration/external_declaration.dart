@@ -10,10 +10,10 @@ class ExternalDeclaration extends ParsedObject implements RuntimeINamedContent {
   ExternalDeclaration(this.identifier, this.argumentNames) : super();
 
   @override
-  String? get name => identifier.name;
+  String get name => identifier.name;
 
   @override
-  bool get hasValidName => name != null && name!.isNotEmpty;
+  bool get hasValidName => name.isNotEmpty;
 
   @override
   String get typeName => 'EXTERNAL';

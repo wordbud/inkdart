@@ -30,11 +30,11 @@ class NumberExpression extends Expression {
   @override
   void generateIntoContainer(RuntimeContainer container) {
     if (isInt()) {
-      container.addContent(RuntimeIntValue(value as int));
+      container.addContentObj(RuntimeIntValue(value as int));
     } else if (isFloat()) {
-      container.addContent(RuntimeFloatValue(value as double));
+      container.addContentObj(RuntimeFloatValue(value as double));
     } else if (isBool()) {
-      container.addContent(RunimteBoolValue(value as bool));
+      container.addContentObj(RunimteBoolValue(value as bool));
     }
   }
 

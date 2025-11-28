@@ -30,7 +30,7 @@ class FunctionCall extends Expression {
         name == 'READ_COUNT';
   }
 
-  final Divert _proxyDivert;
+  late final Divert _proxyDivert;
   Divert get proxyDivert => _proxyDivert;
   DivertTarget? _divertTargetToCount;
   VariableReference? _variableReferenceToCount;
@@ -60,9 +60,9 @@ class FunctionCall extends Expression {
   bool shouldPopReturnedValue = false;
 
   FunctionCall(Identifier functionName, List<Expression> args) : super() {
-    _proxyDivert = Divert(Path(functionName), args);
-    _proxyDivert.isFunctionCall = true;
-    addContent(_proxyDivert);
+    final proxyDivert = Divert(Path([functionName]), args);
+    proxyDivert.isFunctionCall = true;
+    _proxyDivert = addContent<Divert>(proxyDivert) as Divert;
   }
 
   @override
@@ -79,13 +79,13 @@ class FunctionCall extends Expression {
         error("The CHOICE_COUNT() function shouldn't take any arguments");
       }
 
-      container.addContent(RuntimeControlCommand.choiceCount());
+      container.addContentObj(RuntimeControlCommand.choiceCount());
     } else if (isTurns) {
       if (args.isNotEmpty) {
         error("The TURNS() function shouldn't take any arguments");
       }
 
-      container.addContent(RuntimeControlCommand.turns());
+      container.addContentObj(RuntimeControlCommand.turns());
     } else if (isTurnsSince || isReadCount) {
       final divertTarget = castOrNull<DivertTarget>(args[0]);
       final variableDivertTarget = castOrNull<VariableReference>(args[0]);
@@ -111,9 +111,9 @@ class FunctionCall extends Expression {
       }
 
       if (isTurnsSince) {
-        container.addContent(RuntimeControlCommand.turnsSince());
+        container.addContentObj(RuntimeControlCommand.turnsSince());
       } else {
-        container.addContent(RuntimeControlCommand.readCount());
+        container.addContentObj(RuntimeControlCommand.readCount());
       }
     } else if (isRandom) {
       if (args.length != 2) {
@@ -133,7 +133,7 @@ class FunctionCall extends Expression {
         args[ii].generateIntoContainer(container);
       }
 
-      container.addContent(RuntimeControlCommand.random());
+      container.addContentObj(RuntimeControlCommand.random());
     } else if (isSeedRandom) {
       if (args.length != 1) {
         error('SEED_RANDOM should take 1 parameter - an integer seed');
@@ -146,7 +146,7 @@ class FunctionCall extends Expression {
 
       args[0].generateIntoContainer(container);
 
-      container.addContent(RuntimeControlCommand.seedRandom());
+      container.addContentObj(RuntimeControlCommand.seedRandom());
     } else if (isListRange) {
       if (args.length != 3) {
         error('LIST_RANGE should take 3 parameters - a list, a min and a max');
@@ -156,7 +156,7 @@ class FunctionCall extends Expression {
         args[ii].generateIntoContainer(container);
       }
 
-      container.addContent(RuntimeControlCommand.listRange());
+      container.addContentObj(RuntimeControlCommand.listRange());
     } else if (isListRandom) {
       if (args.length != 1) {
         error('LIST_RANDOM should take 1 parameter - a list');
@@ -164,7 +164,7 @@ class FunctionCall extends Expression {
 
       args[0].generateIntoContainer(container);
 
-      container.addContent(RuntimeControlCommand.listRandom());
+      container.addContentObj(RuntimeControlCommand.listRandom());
     } else if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
       final nativeCall = RuntimeNativeFunctionCall.callWithName(name);
       if (nativeCall.numberOfParameters != args.length) {
@@ -181,7 +181,7 @@ class FunctionCall extends Expression {
         args[ii].generateIntoContainer(container);
       }
 
-      container.addContent(RuntimeNativeFunctionCall.callWithName(name));
+      container.addContentObj(RuntimeNativeFunctionCall.callWithName(name));
     } else if (foundList != null) {
       if (args.length > 1) {
         error(
@@ -191,18 +191,18 @@ class FunctionCall extends Expression {
 
       // List item from given int
       if (args.length == 1) {
-        container.addContent(RuntimeStringValue(name));
+        container.addContentObj(RuntimeStringValue(name));
         args[0].generateIntoContainer(container);
-        container.addContent(RuntimeControlCommand.listFromInt());
+        container.addContentObj(RuntimeControlCommand.listFromInt());
       } else {
         // Empty list with given origin.
         final list = RuntimeInkList();
         list.setInitialOriginName(name);
-        container.addContent(RuntimeListValue.fromInkList(list));
+        container.addContentObj(RuntimeListValue.fromInkList(list));
       }
     } else {
       // Normal function call
-      container.addContent(_proxyDivert.runtimeObject);
+      container.addContentObj(_proxyDivert.runtimeObject);
       usingProxyDivert = true;
     }
 
@@ -216,7 +216,7 @@ class FunctionCall extends Expression {
     // Should tidy up any returned value from the evaluation stack,
     // since it's unused.
     if (shouldPopReturnedValue) {
-      container.addContent(RuntimeControlCommand.popEvaluatedValue());
+      container.addContentObj(RuntimeControlCommand.popEvaluatedValue());
     }
   }
 

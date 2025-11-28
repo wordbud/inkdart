@@ -1,8 +1,10 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/native_function_call.dart';
 import '../../../../runtime_engine/value.dart';
-import '../../../../runtime_engine/variable_assignment.dart' show RuntimeVariableAssignment;
-import '../../../../runtime_engine/variable_reference.dart' show RuntimeVariableReference;
+import '../../../../runtime_engine/variable_assignment.dart'
+    show RuntimeVariableAssignment;
+import '../../../../runtime_engine/variable_reference.dart'
+    show RuntimeVariableReference;
 import '../content_list.dart';
 import '../flow/flow_base.dart';
 import '../identifier.dart';
@@ -13,14 +15,12 @@ import 'expression.dart';
 class IncDecExpression extends Expression {
   RuntimeVariableAssignment? _runtimeAssignment;
 
-  bool isInc;
+  final Identifier? varIdentifier;
+  late final bool isInc;
   Expression? expression;
 
-  IncDecExpression(
-    Identifier? varIdentifier,
-    Object isIncOrExpression, [
-    bool? isInc,
-  ]) : super() {
+  IncDecExpression(this.varIdentifier, Object isIncOrExpression, [bool? isInc])
+    : super() {
     if (isIncOrExpression is Expression) {
       expression = isIncOrExpression;
       addContent(expression!);
@@ -41,7 +41,7 @@ class IncDecExpression extends Expression {
     // Reverse polish notation: (x 1 +) (assign to x)
 
     // 1.
-    container.addContent(RuntimeVariableReference(varIdentifier?.name));
+    container.addContentObj(RuntimeVariableReference(varIdentifier?.name));
 
     // 2.
     // - Expression used in the form ~ x += y
@@ -49,20 +49,17 @@ class IncDecExpression extends Expression {
     if (expression != null) {
       expression!.generateIntoContainer(container);
     } else {
-      container.addContent(RuntimeIntValue(1));
+      container.addContentObj(RuntimeIntValue(1));
     }
 
     // 3.
-    container.addContent(
+    container.addContentObj(
       RuntimeNativeFunctionCall.callWithName(isInc ? '+' : '-'),
     );
 
     // 4.
-    _runtimeAssignment = runtime.RuntimeVariableAssignment(
-      varIdentifier?.name,
-      false,
-    );
-    container.addContent(_runtimeAssignment!);
+    _runtimeAssignment = RuntimeVariableAssignment(varIdentifier?.name, false);
+    container.addContentObj(_runtimeAssignment!);
   }
 
   @override

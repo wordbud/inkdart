@@ -6,13 +6,13 @@ import 'expression.dart';
 import 'unary_expression.dart';
 
 class BinaryExpression extends Expression {
-  final Expression leftExpression;
-  final Expression rightExpression;
+  late final Expression leftExpression;
+  late final Expression rightExpression;
   String opName;
 
   BinaryExpression(Expression left, Expression right, this.opName) : super() {
-    leftExpression = addContent<Expression>(left)!;
-    rightExpression = addContent<Expression>(right)!;
+    leftExpression = addContent<Expression>(left) as Expression;
+    rightExpression = addContent<Expression>(right) as Expression;
   }
 
   @override
@@ -23,7 +23,7 @@ class BinaryExpression extends Expression {
     leftExpression.generateIntoContainer(container);
     rightExpression.generateIntoContainer(container);
     opName = nativeNameForOp(opName);
-    container.addContent(RuntimeNativeFunctionCall.callWithName(opName));
+    container.addContentObj(RuntimeNativeFunctionCall.callWithName(opName));
   }
 
   @override

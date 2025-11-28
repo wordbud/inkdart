@@ -11,10 +11,10 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   Identifier? identifier;
 
   @override
-  String? get name => identifier?.name;
+  String get name => identifier?.name ?? '';
 
   @override
-  bool get hasValidName => name != null && name!.isNotEmpty;
+  bool get hasValidName => name.isNotEmpty;
 
   @override
   RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
@@ -31,7 +31,7 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   @override
   RuntimeObject? generateRuntimeObject() {
     final container = RuntimeContainer();
-    container.name = name ?? '';
+    container.name = name;
 
     if (story.countAllVisits) {
       container.visitsShouldBeCounted = true;
@@ -42,7 +42,7 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
     // A gather can have null content, e.g. it's just purely a line with "-"
     if (content.isNotEmpty) {
       for (final c in content) {
-        container.addContent(c.runtimeObject);
+        container.addContentObj(c.runtimeObject);
       }
     }
 

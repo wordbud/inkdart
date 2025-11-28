@@ -10,7 +10,13 @@ class PosixFileHandler implements IFileHandler {
 
   @override
   String resolveInkFilename(String filename, [String? sourceFilename]) {
-    return path.resolve(Directory.current.path, rootPath, filename);
+    if (rootPath.isNotEmpty) {
+      return path.absolute(
+        path.join(Directory.current.path, rootPath, filename),
+      );
+    } else {
+      return path.absolute(path.join(Directory.current.path, filename));
+    }
   }
 
   @override

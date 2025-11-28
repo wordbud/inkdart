@@ -5,10 +5,10 @@ import '../expression/expression.dart';
 import '../identifier.dart';
 import 'list_element_definition.dart';
 
-class List extends Expression {
+class ParsedList extends Expression {
   final List<Identifier> itemIdentifierList;
 
-  List(this.itemIdentifierList) : super();
+  ParsedList(this.itemIdentifierList) : super();
 
   @override
   String get typeName => 'List';
@@ -53,15 +53,15 @@ class List extends Expression {
 
           final item = RuntimeInkListItem(listName, listItem.name);
 
-          if (runtimeRawList.has(item.serialized())) {
+          if (runtimeRawList.containsKey(item)) {
             warning('Duplicate of item \'$itemIdentifier\' in list.');
           } else {
-            runtimeRawList.add(item, listItem.seriesValue);
+            runtimeRawList[item] = listItem.seriesValue;
           }
         }
       }
     }
 
-    container.addContent(RuntimeListValue.fromInkList(runtimeRawList));
+    container.addContentObj(RuntimeListValue.fromInkList(runtimeRawList));
   }
 }

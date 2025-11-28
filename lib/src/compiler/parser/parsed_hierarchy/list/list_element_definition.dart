@@ -8,7 +8,13 @@ import 'list_definition.dart';
 class ListElementDefinition extends ParsedObject {
   int seriesValue = 0;
 
-  ListDefinition? parent;
+  @override
+  ListDefinition? get parent => super.parent as ListDefinition?;
+
+  @override
+  set parent(ParsedObject? value) {
+    super.parent = value;
+  }
 
   String get fullName {
     final parentList = parent;

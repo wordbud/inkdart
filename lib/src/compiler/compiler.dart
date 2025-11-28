@@ -70,7 +70,22 @@ class Compiler {
     _parser = InkParser(
       inputString,
       _options.sourceFilename,
-      onError,
+      (String message, InkErrorType type) {
+        // Convert InkErrorType back to ErrorType for internal tracking
+        ErrorType errorType;
+        switch (type) {
+          case InkErrorType.author:
+            errorType = ErrorType.author;
+            break;
+          case InkErrorType.warning:
+            errorType = ErrorType.warning;
+            break;
+          case InkErrorType.error:
+            errorType = ErrorType.error;
+            break;
+        }
+        onError(message, errorType);
+      },
       null,
       _options.fileHandler,
     );
@@ -79,7 +94,25 @@ class Compiler {
 
     if (errors.isEmpty) {
       parsedStory.countAllVisits = _options.countAllVisits;
-      _runtimeStory = parsedStory.exportRuntime(onError);
+      _runtimeStory = parsedStory.exportRuntime((
+        String message,
+        InkErrorType type,
+      ) {
+        // Convert InkErrorType back to ErrorType for internal tracking
+        ErrorType errorType;
+        switch (type) {
+          case InkErrorType.author:
+            errorType = ErrorType.author;
+            break;
+          case InkErrorType.warning:
+            errorType = ErrorType.warning;
+            break;
+          case InkErrorType.error:
+            errorType = ErrorType.error;
+            break;
+        }
+        onError(message, errorType);
+      });
     } else {
       _runtimeStory = null;
     }

@@ -14,7 +14,7 @@ import 'sequence_type.dart';
 class Sequence extends ParsedObject {
   final List<SequenceDivertToResolve> _sequenceDivertsToResolve = [];
 
-  final List<ParsedObject> sequenceElements;
+  late final List<ParsedObject> sequenceElements;
   final SequenceType sequenceType;
 
   Sequence(List<ContentList> elementContentLists, this.sequenceType) : super() {
@@ -67,8 +67,8 @@ class Sequence extends ParsedObject {
     _sequenceDivertsToResolve.clear();
 
     // Get sequence read count
-    container.addContent(RuntimeControlCommand.evalStart());
-    container.addContent(RuntimeControlCommand.visitIndex());
+    container.addContentObj(RuntimeControlCommand.evalStart());
+    container.addContentObj(RuntimeControlCommand.visitIndex());
 
     final once = (sequenceType.value & SequenceType.once.value) > 0;
     final cycle = (sequenceType.value & SequenceType.cycle.value) > 0;
@@ -86,12 +86,12 @@ class Sequence extends ParsedObject {
     //    (the last one being empty)
     if (stopping || once) {
       //var limit = stopping ? seqBranchCount-1 : seqBranchCount;
-      container.addContent(RuntimeIntValue(seqBranchCount - 1));
-      container.addContent(RuntimeNativeFunctionCall.callWithName('MIN'));
+      container.addContentObj(RuntimeIntValue(seqBranchCount - 1));
+      container.addContentObj(RuntimeNativeFunctionCall.callWithName('MIN'));
     } else if (cycle) {
       // - Cycle: take (read count % num elements)
-      container.addContent(RuntimeIntValue(sequenceElements.length));
-      container.addContent(RuntimeNativeFunctionCall.callWithName('%'));
+      container.addContentObj(RuntimeIntValue(sequenceElements.length));
+      container.addContentObj(RuntimeNativeFunctionCall.callWithName('%'));
     }
 
     // Shuffle
@@ -106,13 +106,13 @@ class Sequence extends ParsedObject {
             ? sequenceElements.length - 1
             : sequenceElements.length;
 
-        container.addContent(RuntimeControlCommand.duplicate());
-        container.addContent(RuntimeIntValue(lastIdx));
-        container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
+        container.addContentObj(RuntimeControlCommand.duplicate());
+        container.addContentObj(RuntimeIntValue(lastIdx));
+        container.addContentObj(RuntimeNativeFunctionCall.callWithName('=='));
 
         final skipShuffleDivert = RuntimeDivert();
         skipShuffleDivert.isConditional = true;
-        container.addContent(skipShuffleDivert);
+        container.addContentObj(skipShuffleDivert);
 
         addDivertToResolve(skipShuffleDivert, postShuffleNoOp);
       }
@@ -123,14 +123,14 @@ class Sequence extends ParsedObject {
         elementCountToShuffle -= 1;
       }
 
-      container.addContent(RuntimeIntValue(elementCountToShuffle));
-      container.addContent(RuntimeControlCommand.sequenceShuffleIndex());
+      container.addContentObj(RuntimeIntValue(elementCountToShuffle));
+      container.addContentObj(RuntimeControlCommand.sequenceShuffleIndex());
       if (once || stopping) {
-        container.addContent(postShuffleNoOp);
+        container.addContentObj(postShuffleNoOp);
       }
     }
 
-    container.addContent(RuntimeControlCommand.evalEnd());
+    container.addContentObj(RuntimeControlCommand.evalEnd());
 
     // Create point to return to when sequence is complete
     final postSequenceNoOp = RuntimeControlCommand.noOp();
@@ -141,16 +141,16 @@ class Sequence extends ParsedObject {
       // This sequence element:
       //  if( chosenIndex == this index ) divert to this sequence element
       // duplicate chosen sequence index, since it'll be consumed by "=="
-      container.addContent(RuntimeControlCommand.evalStart());
-      container.addContent(RuntimeControlCommand.duplicate());
-      container.addContent(RuntimeIntValue(elIndex));
-      container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
-      container.addContent(RuntimeControlCommand.evalEnd());
+      container.addContentObj(RuntimeControlCommand.evalStart());
+      container.addContentObj(RuntimeControlCommand.duplicate());
+      container.addContentObj(RuntimeIntValue(elIndex));
+      container.addContentObj(RuntimeNativeFunctionCall.callWithName('=='));
+      container.addContentObj(RuntimeControlCommand.evalEnd());
 
       // Divert branch for this sequence element
       final sequenceDivert = RuntimeDivert();
       sequenceDivert.isConditional = true;
-      container.addContent(sequenceDivert);
+      container.addContentObj(sequenceDivert);
 
       RuntimeContainer contentContainerForSequenceBranch;
 
@@ -172,7 +172,7 @@ class Sequence extends ParsedObject {
 
       // When sequence element is complete, divert back to end of sequence
       final seqBranchCompleteDivert = RuntimeDivert();
-      contentContainerForSequenceBranch.addContent(seqBranchCompleteDivert);
+      contentContainerForSequenceBranch.addContentObj(seqBranchCompleteDivert);
       container.addToNamedContentOnly(contentContainerForSequenceBranch);
 
       // Save the diverts for reference resolution later (in ResolveReferences)
@@ -180,7 +180,7 @@ class Sequence extends ParsedObject {
       addDivertToResolve(seqBranchCompleteDivert, postSequenceNoOp);
     }
 
-    container.addContent(postSequenceNoOp);
+    container.addContentObj(postSequenceNoOp);
 
     return container;
   }

@@ -1,5 +1,6 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
+import '../../../../runtime_engine/path.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
 import '../choice.dart';
@@ -34,10 +35,10 @@ class DivertTarget extends Expression {
     return _runtimeDivertTargetValue!;
   }
 
-  final Divert divert;
+  late final Divert divert;
 
-  DivertTarget(this.divert) : super() {
-    this.divert = addContent<Divert>(divert)!;
+  DivertTarget(Divert divertParam) : super() {
+    divert = addContent<Divert>(divertParam) as Divert;
   }
 
   @override
@@ -48,9 +49,11 @@ class DivertTarget extends Expression {
     divert.generateRuntimeObject();
 
     _runtimeDivert = divert.runtimeDivert as RuntimeDivert;
-    _runtimeDivertTargetValue = RuntimeDivertTargetValue();
+    // RuntimeDivertTargetValue requires a RuntimePath parameter
+    // We'll set it later in resolveReferences
+    _runtimeDivertTargetValue = RuntimeDivertTargetValue(RuntimePath());
 
-    container.addContent(runtimeDivertTargetValue);
+    container.addContentObj(runtimeDivertTargetValue);
   }
 
   @override
@@ -144,7 +147,7 @@ class DivertTarget extends Expression {
 
     // Main resolve
     if (runtimeDivert.targetPath != null) {
-      _runtimeDivertTargetValue!.targetPath = runtimeDivert.targetPath;
+      _runtimeDivertTargetValue!.targetPath = runtimeDivert.targetPath!;
     }
 
     // Tell hard coded (yet variable) divert targets that they also need to be counted

@@ -7,6 +7,7 @@ import 'choice.dart';
 import 'conditional/conditional.dart';
 import 'declaration/constant_declaration.dart';
 import 'divert/divert.dart';
+import 'divert/divert_target.dart';
 import 'flow/flow_base.dart';
 import 'gather/gather.dart';
 import 'gather/gather_point_to_resolve.dart';
@@ -95,13 +96,11 @@ class Weave extends ParsedObject {
     return lastObject;
   }
 
-  Weave(List<ParsedObject> cont, [int indentIndex = -1]) : super() {
-    if (indentIndex == -1) {
-      baseIndentIndex = determineBaseIndentationFromContent(cont);
-    } else {
-      baseIndentIndex = indentIndex;
-    }
-
+  Weave(List<ParsedObject> cont, [int indentIndex = -1])
+    : baseIndentIndex = indentIndex == -1
+          ? _determineBaseIndentationFromContentStatic(cont)
+          : indentIndex,
+      super() {
     addContent(cont);
 
     constructWeaveHierarchyFromIndentation();
@@ -112,8 +111,8 @@ class Weave extends ParsedObject {
 
   void resolveWeavePointNaming() {
     final namedWeavePoints = <IWeavePoint>[
-      ...findAll<Gather>(Gather)((w) => w.name != null),
-      ...findAll<Choice>(Choice)((w) => w.name != null),
+      ...findAll<Gather>(Gather, (w) => w.name.isNotEmpty),
+      ...findAll<Choice>(Choice, (w) => w.name.isNotEmpty),
     ];
     _namedWeavePoints.clear();
 
@@ -194,7 +193,9 @@ class Weave extends ParsedObject {
   // When the indentation wasn't told to us at construction time using
   // a choice point with a known indentation level, we may be told to
   // determine the indentation level by incrementing from our closest ancestor.
-  int determineBaseIndentationFromContent(List<ParsedObject> contentList) {
+  static int _determineBaseIndentationFromContentStatic(
+    List<ParsedObject> contentList,
+  ) {
     for (final obj in contentList) {
       if (obj is Choice || obj is Gather) {
         return (obj as IWeavePoint).indentationDepth - 1;
@@ -203,6 +204,10 @@ class Weave extends ParsedObject {
 
     // No weave points, so it doesn't matter
     return 0;
+  }
+
+  int determineBaseIndentationFromContent(List<ParsedObject> contentList) {
+    return _determineBaseIndentationFromContentStatic(contentList);
   }
 
   @override
@@ -265,7 +270,7 @@ class Weave extends ParsedObject {
       }
 
       // Auto-enter: include in main content
-      currentContainer!.addContent(gatherContainer);
+      currentContainer!.addContentObj(gatherContainer);
     } else {
       // Don't auto-enter:
       // Add this gather to the main content, but only accessible
@@ -298,7 +303,7 @@ class Weave extends ParsedObject {
           throw Exception();
         }
 
-        looseWeavePoint.runtimeContainer!.addContent(divert);
+        looseWeavePoint.runtimeContainer!.addContentObj(divert);
       }
 
       // Pass back knowledge of this loose end being diverted
@@ -333,7 +338,7 @@ class Weave extends ParsedObject {
       // Add choice point content
       final choice = weavePoint;
 
-      currentContainer!.addContent(choice.runtimeObject);
+      currentContainer!.addContentObj(choice.runtimeObject);
       if (choice.innerContentContainer == null) {
         throw Exception();
       } //guaranteed not to happen
@@ -389,13 +394,13 @@ class Weave extends ParsedObject {
         throw Exception();
       }
 
-      previousWeavePoint!.runtimeContainer!.addContent(content);
+      previousWeavePoint!.runtimeContainer!.addContentObj(content);
     } else {
       if (currentContainer == null) {
         throw Exception();
       }
 
-      currentContainer!.addContent(content);
+      currentContainer!.addContentObj(content);
     }
   }
 
@@ -689,7 +694,8 @@ class Weave extends ParsedObject {
     var terminated = false;
     var terminatingObj = defaultObj;
     for (final flowObj in objFlow) {
-      final divert = flowObj.find<Divert>(Divert)(
+      final divert = flowObj.find<Divert>(
+        Divert,
         (d) =>
             !d.isThread &&
             !d.isTunnel &&

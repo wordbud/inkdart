@@ -28,13 +28,13 @@ class StringExpression extends Expression {
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
-    container.addContent(RuntimeControlCommand.beginString());
+    container.addContentObj(RuntimeControlCommand.beginString());
 
     for (final c in content) {
-      container.addContent(c.runtimeObject);
+      container.addContentObj(c.runtimeObject);
     }
 
-    container.addContent(RuntimeControlCommand.endString());
+    container.addContentObj(RuntimeControlCommand.endString());
   }
 
   @override

@@ -2,7 +2,8 @@ import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
 import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
 import '../../../../runtime_engine/object.dart' show RuntimeObject;
-import '../../../../runtime_engine/path.dart' show RuntimePath;
+import '../../../../runtime_engine/path.dart'
+    show RuntimePath, RuntimePathComponent;
 import '../../../../runtime_engine/push_pop.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
@@ -93,7 +94,7 @@ class Divert extends ParsedObject {
       if (requiresArgCodeGen) {
         // Function calls already in an evaluation context
         if (!isFunctionCall) {
-          container.addContent(RuntimeControlCommand.evalStart());
+          container.addContentObj(RuntimeControlCommand.evalStart());
         }
 
         List<Argument>? targetArguments;
@@ -131,7 +132,7 @@ class Divert extends ParsedObject {
             }
 
             final varPointer = RuntimeVariablePointerValue(varRef.name);
-            container.addContent(varPointer);
+            container.addContentObj(varPointer);
           } else {
             // Normal value being passed: evaluate it as normal
             argToPass.generateIntoContainer(container);
@@ -140,14 +141,14 @@ class Divert extends ParsedObject {
 
         // Function calls were already in an evaluation context
         if (!isFunctionCall) {
-          container.addContent(RuntimeControlCommand.evalEnd());
+          container.addContentObj(RuntimeControlCommand.evalEnd());
         }
       }
 
       // Starting a thread? A bit like a push to the call stack below... but not.
       // It sort of puts the call stack on a thread stack (argh!) - forks the full flow.
       if (isThread) {
-        container.addContent(RuntimeControlCommand.startThread());
+        container.addContentObj(RuntimeControlCommand.startThread());
       } else if (isFunctionCall || isTunnel) {
         // If this divert is a function call, tunnel, we push to the call stack
         // so we can return again
@@ -158,7 +159,7 @@ class Divert extends ParsedObject {
       }
 
       // Jump into the "function" (knot/stitch)
-      container.addContent(runtimeDivert);
+      container.addContentObj(runtimeDivert);
 
       return container;
     }
@@ -287,7 +288,9 @@ class Divert extends ParsedObject {
           }
 
           runtimeDivert.pushesToStack = false;
-          runtimeDivert.targetPath = RuntimePath(target!.firstComponent!);
+          runtimeDivert.targetPath = RuntimePath.fromComponents([
+            RuntimePathComponent.fromName(target!.firstComponent!),
+          ]);
 
           checkExternalArgumentValidity(context);
         }

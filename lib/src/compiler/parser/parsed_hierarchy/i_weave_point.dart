@@ -5,7 +5,7 @@ import 'object.dart';
 abstract class IWeavePoint extends ParsedObject {
   List<ParsedObject> get content;
   int get indentationDepth;
-  String? get name;
+  String get name;
   Identifier? get identifier;
   RuntimeContainer? get runtimeContainer;
 }
