@@ -1,5 +1,3 @@
-// ignore_for_file: unnecessary_null_comparison
-
 import '../../misc_helpers.dart';
 import '../../runtime_engine/debug_metadata.dart';
 import '../../runtime_engine/error.dart';
@@ -634,12 +632,7 @@ class InkParser extends StringParser {
     }
 
     List<ConditionalSingleBranch>? alternatives;
-    final canBeInline = initialQueryExpression != null;
     final isInline = parse(newline) == null;
-
-    if (isInline && !canBeInline) {
-      return null;
-    }
 
     if (isInline) {
       // Inline innards
@@ -1084,7 +1077,7 @@ class InkParser extends StringParser {
     }
 
     // Normal diverts and tunnels
-    final arrowsAndDiverts = interleave<ParsedObject>(
+    final arrowsAndDiverts = interleave<dynamic>(
       parseDivertArrowOrTunnelOnwards,
       divertIdentifierWithArguments,
     );
@@ -1110,7 +1103,8 @@ class InkParser extends StringParser {
       // Arrow string
       if (isArrow) {
         // Tunnel onwards
-        if (arrowsAndDiverts[ii] == "->->") {
+        final arrowStr = arrowsAndDiverts[ii];
+        if (arrowStr is String && arrowStr == "->->") {
           final tunnelOnwardsPlacementValid =
               ii == 0 ||
               ii == arrowsAndDiverts.length - 1 ||
@@ -2714,7 +2708,7 @@ class InkParser extends StringParser {
   }
 
   List<ContentList>? innerInlineSequenceObjects() {
-    final interleavedContentAndPipes = interleave<ParsedObject>(
+    final interleavedContentAndPipes = interleave<dynamic>(
       optional(mixedTextAndLogic),
       string("|"),
       null,
@@ -2728,7 +2722,7 @@ class InkParser extends StringParser {
     var justHadContent = false;
     for (final contentOrPipe in interleavedContentAndPipes) {
       // Pipe/separator
-      if (contentOrPipe == "|") {
+      if (contentOrPipe is String && contentOrPipe == "|") {
         // Expected content, saw pipe - need blank content now
         if (!justHadContent) {
           // Add blank content
@@ -3092,13 +3086,11 @@ class InkParser extends StringParser {
   @override
   void errorWithParsedObject(
     String message,
-    ParsedObject obj, [
+    ParsedObject result, [
     bool isWarning = false,
   ]) {
-    obj.error(message, null, isWarning);
+    result.error(message, null, isWarning);
   }
 
-  /**
-   * End Whitespace section.
-   */
+  // End Whitespace section.
 }

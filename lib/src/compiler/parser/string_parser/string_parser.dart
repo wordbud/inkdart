@@ -637,7 +637,7 @@ class StringParser {
     return null;
   }
 
-  String parseNewline() {
+  String? parseNewline() {
     final ruleId = beginRule();
 
     // Optional \r, definite \n to support Windows (\r\n) and Mac/Unix (\n)
@@ -645,9 +645,9 @@ class StringParser {
     parseString('\r');
 
     if (parseString('\n') == null) {
-      return failRule(ruleId) as String;
+      return failRule(ruleId) as String?;
     }
 
-    return succeedRule(ruleId, '\n') as String;
+    return succeedRule(ruleId, '\n') as String?;
   }
 }
