@@ -97,8 +97,10 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
     return RuntimeNativeFunctionCall(functionName);
   }
 
-  RuntimeNativeFunctionCall(this._name) {
+  RuntimeNativeFunctionCall(String name) {
     _generateNativeFunctionsIfNecessary();
+    this.name = name;
+    // This triggers the setter; necessary to correctly set _prototype
   }
 
   // Require default constructor for serialization
@@ -146,18 +148,24 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
     RuntimeValueType coercedType = coercedParams[0].valueType;
 
     if (coercedType == RuntimeValueType.intType) {
-      return _call<int>(coercedParams as List<RuntimeValue<int>>);
+      return _call<int>(
+        coercedParams.map((p) => p as RuntimeValue<int>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.floatType) {
-      return _call<double>(coercedParams as List<RuntimeValue<double>>);
+      return _call<double>(
+        coercedParams.map((p) => p as RuntimeValue<double>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.stringType) {
-      return _call<String>(coercedParams as List<RuntimeValue<String>>);
+      return _call<String>(
+        coercedParams.map((p) => p as RuntimeValue<String>).toList(),
+      );
     } else if (coercedType == RuntimeValueType.divertTarget) {
       return _call<RuntimePath>(
-        coercedParams as List<RuntimeValue<RuntimePath>>,
+        coercedParams.map((p) => p as RuntimeValue<RuntimePath>).toList(),
       );
     } else if (coercedType == RuntimeValueType.listType) {
       return _call<RuntimeInkList>(
-        coercedParams as List<RuntimeValue<RuntimeInkList>>,
+        coercedParams.map((p) => p as RuntimeValue<RuntimeInkList>).toList(),
       );
     }
 
@@ -216,8 +224,15 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
       _addIntBinaryOp(max, (x, y) => math.max(x, y));
       _addIntBinaryOp(min, (x, y) => math.min(x, y));
 
-      // Have to cast to float since you could do POW(2, -1)
-      _addIntBinaryOp(pow, (x, y) => math.pow(x, y).toDouble());
+      _addIntBinaryOp(pow, (x, y) {
+        final result = math.pow(x, y);
+        // Return integer if the result is a whole number
+        if (result == result.toInt()) {
+          return result.toInt();
+        }
+        // Otherwise cast to double since you could do POW(2, -1)
+        return result.toDouble();
+      });
       _addIntUnaryOp(floor, (x) => x);
       _addIntUnaryOp(ceiling, (x) => x);
       _addIntUnaryOp(int_, (x) => x);

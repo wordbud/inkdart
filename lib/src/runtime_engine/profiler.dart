@@ -16,12 +16,41 @@ import 'control_command.dart';
 ///
 ///   story.endProfiling();
 class RuntimeProfiler {
+  static final double _millisecsPerTick = 1000.0 / Stopwatch().frequency;
+
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  final _continueWatch = Stopwatch();
+  final _stepWatch = Stopwatch();
+  final _snapWatch = Stopwatch();
+
+  double _continueTotal = 0;
+  double _snapTotal = 0;
+  double _stepTotal = 0;
+
+  List<String>? _currStepStack;
+  _RuntimeStepDetails? _currStepDetails;
+  late RuntimeProfileNode _rootNode;
+  int _numContinues = 0;
+
+  final List<_RuntimeStepDetails> _stepDetails = [];
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   /// The root node in the hierarchical tree of recorded ink timings.
   RuntimeProfileNode get rootNode => _rootNode;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   RuntimeProfiler() {
     _rootNode = RuntimeProfileNode();
   }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   /// Generate a printable report based on the data recording during profiling.
   String report() {
@@ -84,7 +113,7 @@ class RuntimeProfiler {
       stepType = currObj.runtimeType.toString();
     }
 
-    _currStepDetails = RuntimeStepDetails(type: stepType, obj: currObj!);
+    _currStepDetails = _RuntimeStepDetails(type: stepType, obj: currObj!);
 
     _stepWatch.start();
   }
@@ -112,9 +141,9 @@ class RuntimeProfiler {
 
     final averageStepTimes =
         _stepDetails
-            .groupBy((s) => s.type)
+            ._groupBy((s) => s.type)
             .entries
-            .map((e) => MapEntry(e.key, e.value.map((d) => d.time).average))
+            .map((e) => MapEntry(e.key, e.value.map((d) => d.time)._average))
             .toList()
           ..sort((a, b) => b.value.compareTo(a.value));
 
@@ -124,12 +153,12 @@ class RuntimeProfiler {
 
     final accumStepTimes =
         _stepDetails
-            .groupBy((s) => s.type)
+            ._groupBy((s) => s.type)
             .entries
             .map(
               (e) => MapEntry(
                 '${e.key} (x${e.value.length})',
-                e.value.map((d) => d.time).sum,
+                e.value.map((d) => d.time)._sum,
               ),
             )
             .toList()
@@ -169,10 +198,8 @@ class RuntimeProfiler {
     _snapTotal += _millisecs(_snapWatch);
   }
 
-  double _millisecs(Stopwatch watch) {
-    final ticks = watch.elapsedTicks;
-    return ticks * _millisecsPerTick;
-  }
+  //----------------------------
+  // STATIC METHODS
 
   static String formatMillisecs(double num) {
     if (num > 5000) {
@@ -190,28 +217,31 @@ class RuntimeProfiler {
     }
   }
 
-  final _continueWatch = Stopwatch();
-  final _stepWatch = Stopwatch();
-  final _snapWatch = Stopwatch();
+  //----------------------------
+  // PRIVATE METHODS
 
-  double _continueTotal = 0;
-  double _snapTotal = 0;
-  double _stepTotal = 0;
-
-  List<String>? _currStepStack;
-  RuntimeStepDetails? _currStepDetails;
-  late RuntimeProfileNode _rootNode;
-  int _numContinues = 0;
-
-  final List<RuntimeStepDetails> _stepDetails = [];
-
-  static final double _millisecsPerTick = 1000.0 / Stopwatch().frequency;
+  double _millisecs(Stopwatch watch) {
+    final ticks = watch.elapsedTicks;
+    return ticks * _millisecsPerTick;
+  }
 }
 
 /// Node used in the hierarchical tree of timings used by the Profiler.
 /// Each node corresponds to a single line viewable in a UI-based
 /// representation.
 class RuntimeProfileNode {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  Map<String, RuntimeProfileNode>? _nodes;
+  double _selfMillisecs = 0;
+  double _totalMillisecs = 0;
+  int _selfSampleCount = 0;
+  int _totalSampleCount = 0;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   /// The key for the node corresponds to the printable name of the
   /// callstack element.
   final String? key;
@@ -223,11 +253,57 @@ class RuntimeProfileNode {
   /// Total number of milliseconds this node has been active for.
   int get totalMillisecs => _totalMillisecs.toInt();
 
+  /// Returns a sorted list of the nodes in descending order of
+  /// how long they took to run.
+  List<MapEntry<String, RuntimeProfileNode>> get descendingOrderedNodes {
+    if (_nodes == null) return [];
+    return _nodes!.entries.toList()..sort(
+      (a, b) => b.value._totalMillisecs.compareTo(a.value._totalMillisecs),
+    );
+  }
+
+  /// Generates a string giving timing information for this single node,
+  /// including total milliseconds spent on the piece of ink, the time spent
+  /// within itself (v.s. spent in children), as well as the number of samples
+  /// (instruction steps) recorded for both too.
+  String get ownReport {
+    final sb = StringBuffer();
+    sb.write('total ');
+    sb.write(RuntimeProfiler.formatMillisecs(_totalMillisecs));
+    sb.write(', self ');
+    sb.write(RuntimeProfiler.formatMillisecs(_selfMillisecs));
+    sb.write(' (');
+    sb.write(_selfSampleCount);
+    sb.write(' self samples, ');
+    sb.write(_totalSampleCount);
+    sb.write(' total)');
+    return sb.toString();
+  }
+
+  //----------------------------
+  // CONSTRUCTORS
+
   RuntimeProfileNode([this.key]);
+
+  //----------------------------
+  // PUBLIC METHODS
 
   void addSample(List<String> stack, double duration) {
     _addSample(stack, -1, duration);
   }
+
+  /// String is a report of the sub-tree from this node, but without any of the
+  /// header information that's prepended by the Profiler in its report()
+  /// method.
+  @override
+  String toString() {
+    final sb = StringBuffer();
+    _printHierarchy(sb, 0);
+    return sb.toString();
+  }
+
+  //----------------------------
+  // PRIVATE METHODS
 
   void _addSample(List<String> stack, int stackIdx, double duration) {
     _totalSampleCount++;
@@ -256,15 +332,6 @@ class RuntimeProfileNode {
     node._addSample(stack, stackIdx, duration);
   }
 
-  /// Returns a sorted list of the nodes in descending order of
-  /// how long they took to run.
-  List<MapEntry<String, RuntimeProfileNode>> get descendingOrderedNodes {
-    if (_nodes == null) return [];
-    return _nodes!.entries.toList()..sort(
-      (a, b) => b.value._totalMillisecs.compareTo(a.value._totalMillisecs),
-    );
-  }
-
   void _printHierarchy(StringBuffer sb, int indent) {
     _pad(sb, indent);
 
@@ -279,60 +346,28 @@ class RuntimeProfileNode {
     }
   }
 
-  /// Generates a string giving timing information for this single node,
-  /// including total milliseconds spent on the piece of ink, the time spent
-  /// within itself (v.s. spent in children), as well as the number of samples
-  /// (instruction steps) recorded for both too.
-  String get ownReport {
-    final sb = StringBuffer();
-    sb.write('total ');
-    sb.write(RuntimeProfiler.formatMillisecs(_totalMillisecs));
-    sb.write(', self ');
-    sb.write(RuntimeProfiler.formatMillisecs(_selfMillisecs));
-    sb.write(' (');
-    sb.write(_selfSampleCount);
-    sb.write(' self samples, ');
-    sb.write(_totalSampleCount);
-    sb.write(' total)');
-    return sb.toString();
-  }
-
   void _pad(StringBuffer sb, int spaces) {
     for (var i = 0; i < spaces; i++) {
       sb.write('   ');
     }
   }
-
-  /// String is a report of the sub-tree from this node, but without any of the
-  /// header information that's prepended by the Profiler in its report()
-  /// method.
-  @override
-  String toString() {
-    final sb = StringBuffer();
-    _printHierarchy(sb, 0);
-    return sb.toString();
-  }
-
-  Map<String, RuntimeProfileNode>? _nodes;
-  double _selfMillisecs = 0;
-  double _totalMillisecs = 0;
-  int _selfSampleCount = 0;
-  int _totalSampleCount = 0;
 }
 
-class RuntimeStepDetails {
+// ============ASSOCIATED DEFINITIONS============
+
+class _RuntimeStepDetails {
   final String type;
   final Object obj;
-  double time;
+  double time = 0;
 
-  RuntimeStepDetails({required this.type, required this.obj, this.time = 0});
+  _RuntimeStepDetails({required this.type, required this.obj});
 }
 
-extension on List<RuntimeStepDetails> {
-  Map<String, List<RuntimeStepDetails>> groupBy(
-    String Function(RuntimeStepDetails) keySelector,
+extension on List<_RuntimeStepDetails> {
+  Map<String, List<_RuntimeStepDetails>> _groupBy(
+    String Function(_RuntimeStepDetails) keySelector,
   ) {
-    final result = <String, List<RuntimeStepDetails>>{};
+    final result = <String, List<_RuntimeStepDetails>>{};
     for (final item in this) {
       final key = keySelector(item);
       result.putIfAbsent(key, () => []).add(item);
@@ -342,6 +377,6 @@ extension on List<RuntimeStepDetails> {
 }
 
 extension on Iterable<double> {
-  double get average => isEmpty ? 0 : sum / length;
-  double get sum => fold(0, (a, b) => a + b);
+  double get _average => isEmpty ? 0 : _sum / length;
+  double get _sum => fold(0, (a, b) => a + b);
 }

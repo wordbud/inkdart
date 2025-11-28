@@ -13,7 +13,7 @@ class RuntimePointer {
   // INSTANCE VARIABLES
 
   RuntimeContainer? container;
-  int index;
+  int index = -1;
 
   //----------------------------
   // GETTERS & SETTERS
@@ -41,7 +41,7 @@ class RuntimePointer {
     return RuntimePointer(container, 0);
   }
 
-  static final RuntimePointer nullPointer = RuntimePointer(null, -1);
+  static RuntimePointer get nullPointer => RuntimePointer(null, -1);
 
   //----------------------------
   // PUBLIC METHODS
@@ -52,6 +52,12 @@ class RuntimePointer {
     if (container!.content.isEmpty) return container;
     if (index >= container!.content.length) return null;
     return container!.content[index];
+  }
+
+  // This method does not exist in the original C# code, but is here to
+  // maintain the value semantics of Pointer (as in inkjs).
+  RuntimePointer copy() {
+    return RuntimePointer(container, index);
   }
 
   @override

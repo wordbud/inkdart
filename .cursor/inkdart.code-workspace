@@ -1,12 +1,15 @@
 {
 	"folders": [
 		{
+			"name": "inkdart",
 			"path": ".."
 		},
 		{
+			"name": "ink",
 			"path": "../../ink"
 		},
 		{
+			"name": "inkjs",
 			"path": "../../inkjs"
 		}
 	],

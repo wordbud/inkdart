@@ -59,18 +59,21 @@ class RuntimeDivert extends RuntimeObject {
     if (_targetPointer.isNull) {
       final targetObj = resolvePath(_targetPath!).obj;
 
-      if (_targetPath!.getComponent(_targetPath!.length - 1).isIndex) {
+      if (_targetPath!.lastComponent!.isIndex) {
+        if (targetObj == null) {
+          throw Exception("targetObj is null");
+        }
         _targetPointer.container = castOrNull<RuntimeContainer>(
-          targetObj?.parent,
+          targetObj.parent,
         );
-        _targetPointer.index = _targetPath!
-            .getComponent(_targetPath!.length - 1)
-            .index;
+        _targetPointer.index = _targetPath!.lastComponent!.index;
       } else {
-        _targetPointer = RuntimePointer.startOf(targetObj as RuntimeContainer);
+        _targetPointer = RuntimePointer.startOf(
+          castOrNull<RuntimeContainer>(targetObj),
+        );
       }
     }
-    return _targetPointer;
+    return _targetPointer.copy();
   }
 
   String? get targetPathString {

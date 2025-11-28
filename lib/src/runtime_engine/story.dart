@@ -351,6 +351,9 @@ class RuntimeStory extends RuntimeObject {
   }
 
   /// The Story itself in JSON representation.
+  ///
+  /// Don't confuse this with [RuntimeStoryState.toJson], which is used to save
+  /// the player's state in the game.
   String toJson() {
     //return ToJsonOld();
     var writer = RuntimeSimpleJsonWriter();
@@ -393,7 +396,7 @@ class RuntimeStory extends RuntimeObject {
 
   void resetGlobals() {
     if (_mainContentContainer.namedContent.containsKey("global decl")) {
-      var originalPointer = state.currentPointer;
+      var originalPointer = state.currentPointer.copy();
 
       choosePath(
         RuntimePath.fromComponentsString("global decl"),
@@ -538,14 +541,14 @@ class RuntimeStory extends RuntimeObject {
     int pathLengthToUse = path.length;
 
     RuntimeSearchResult result;
-    if (path.lastComponent?.isIndex ?? false) {
+    if (path.lastComponent!.isIndex) {
       pathLengthToUse = path.length - 1;
       result = _mainContentContainer.contentAtPath(
         path,
         partialPathLength: pathLengthToUse,
       );
       p.container = result.container;
-      p.index = path.lastComponent?.index ?? -1;
+      p.index = path.lastComponent!.index;
     } else {
       result = _mainContentContainer.contentAtPath(path);
       p.container = result.container;
@@ -785,7 +788,7 @@ class RuntimeStory extends RuntimeObject {
 
     // Restore the output stream in case this was called
     // during main story evaluation.
-    state.resetOutput(objs: outputStreamBefore);
+    state.resetOutput(outputStreamBefore);
 
     // Finish evaluation, and see whether anything was produced
     final result = state.completeFunctionEvaluationFromGame();
@@ -939,10 +942,10 @@ class RuntimeStory extends RuntimeObject {
 
     // Reverse arguments from the order they were popped,
     // so they're the right way round again.
-    arguments.reversed;
+    arguments = arguments.reversed.toList();
 
     // Run the function!
-    var funcResult = funcDef!.function(arguments.toList());
+    var funcResult = funcDef!.function(arguments);
 
     // Convert return value (if any) to the a type that the ink engine can use
     RuntimeObject? returnObj;
@@ -974,7 +977,7 @@ class RuntimeStory extends RuntimeObject {
   /// function to be called in this way (since the result and side effect
   /// of the function will not change), then you can pass 'true'.
   /// Usually, you want to pass 'false', especially if you want some action
-  /// to be performed in game code when this function is called.</param>
+  /// to be performed in game code when this function is called.
   void bindExternalFunctionGeneral(
     String funcName,
     ExternalFunction func, {
@@ -989,41 +992,10 @@ class RuntimeStory extends RuntimeObject {
   }
 
   dynamic tryCoerce<T>(dynamic value) {
-    if (value == null) {
-      return null;
-    }
-
-    if (value is T) {
-      return value;
-    }
-
-    if (value is double && T == int) {
-      int intVal = value.round();
-      return intVal;
-    }
-
-    if (value is int && T == double) {
-      double doubleVal = value.toDouble();
-      return doubleVal;
-    }
-
-    if (value is int && T == bool) {
-      int intVal = value;
-      return intVal != 0;
-    }
-
-    if (value is bool && T == int) {
-      bool boolVal = value;
-      return boolVal ? 1 : 0;
-    }
-
-    if (T == String) {
-      return value.toString();
-    }
-
-    _storyAssert(false, "Failed to cast ${value.runtimeType} to $T");
-
-    return null;
+    // As in the typescript version, we're not doing the type coercion in this
+    // implementation. Can add this later if there's a need for it and there
+    // is a clean way to do it in Dart.
+    return value;
   }
 
   // Convenience overloads for standard functions and actions of various arities
@@ -1051,7 +1023,7 @@ class RuntimeStory extends RuntimeObject {
 
     bindExternalFunctionGeneral(funcName, (List<dynamic> args) {
       var coercedArgs = args.map((a) => tryCoerce(a)).toList();
-      return Function.apply(func!, coercedArgs);
+      return func!(coercedArgs);
     }, lookaheadSafe: lookaheadSafe);
   }
 
@@ -1586,7 +1558,7 @@ class RuntimeStory extends RuntimeObject {
     bool shouldAddToStream = true;
 
     // Get current content
-    var pointer = state.currentPointer;
+    var pointer = state.currentPointer.copy();
     if (pointer.isNull) {
       return;
     }
@@ -1608,7 +1580,7 @@ class RuntimeStory extends RuntimeObject {
       pointer = RuntimePointer.startOf(containerToEnter);
       containerToEnter = castOrNull<RuntimeContainer>(pointer.resolve());
     }
-    state.currentPointer = pointer;
+    state.currentPointer = pointer.copy();
 
     if (_profiler != null) {
       _profiler!.step(state.callStack);
@@ -1707,8 +1679,8 @@ class RuntimeStory extends RuntimeObject {
   }
 
   void _visitChangedContainersDueToDivert() {
-    var previousPointer = state.previousPointer;
-    var pointer = state.currentPointer;
+    var previousPointer = state.previousPointer.copy();
+    var pointer = state.currentPointer.copy();
 
     // Unless we're pointing *directly* at a piece of content, we don't do
     // counting here. Otherwise, the main stepping function will do the
@@ -1771,14 +1743,13 @@ class RuntimeStory extends RuntimeObject {
     }
   }
 
-  String _popChoiceStringAndTags(List<String>? tags) {
+  String _popChoiceStringAndTags(List<String> tags) {
     var choiceOnlyStrVal = state.popEvaluationStack() as RuntimeStringValue;
 
     while (state.evaluationStack.isNotEmpty &&
         state.peekEvaluationStack() is RuntimeTag) {
-      tags ??= <String>[];
       var tag = state.popEvaluationStack() as RuntimeTag;
-      tags.insert(0, tag.text); // popped in reverse order
+      tags.add(tag.text); // add to end, will be reversed later
     }
 
     return choiceOnlyStrVal.value;
@@ -1797,7 +1768,7 @@ class RuntimeStory extends RuntimeObject {
 
     String startText = "";
     String choiceOnlyText = "";
-    List<String>? tags;
+    List<String> tags = <String>[];
 
     if (choicePoint.hasChoiceOnlyContent) {
       choiceOnlyText = _popChoiceStringAndTags(tags);
@@ -1826,7 +1797,7 @@ class RuntimeStory extends RuntimeObject {
     choice.targetPath = choicePoint.pathOnChoice;
     choice.sourcePath = choicePoint.path.toString();
     choice.isInvisibleDefault = choicePoint.isInvisibleDefault;
-    choice.tags = tags;
+    choice.tags = tags.isEmpty ? null : tags.reversed.toList();
 
     // We need to capture the state of the callstack at the point where
     // the choice was generated, since after the generation of this choice
@@ -1918,7 +1889,7 @@ class RuntimeStory extends RuntimeObject {
         );
         return true;
       } else {
-        state.divertedPointer = currentDivert.targetPointer;
+        state.divertedPointer = currentDivert.targetPointer.copy();
       }
 
       if (currentDivert.pushesToStack) {
@@ -2120,7 +2091,7 @@ class RuntimeStory extends RuntimeObject {
             state.popFromOutputStream(outputCountConsumed);
 
             var sb = StringBuffer();
-            for (var strVal in contentStackForTag) {
+            for (var strVal in contentStackForTag.reversed) {
               sb.write((strVal as RuntimeStringValue).value);
             }
 
@@ -2147,19 +2118,20 @@ class RuntimeStory extends RuntimeObject {
           var contentToRetain = <RuntimeObject>[];
 
           int outputCountConsumed = 0;
-          for (int i = state.outputStream.length - 1; i >= 0; --i) {
+          for (var i = state.outputStream.length - 1; i >= 0; --i) {
             var obj = state.outputStream[i];
+
             outputCountConsumed++;
 
-            var command = obj as RuntimeControlCommand;
-            if (command.commandType == RuntimeControlCommandType.beginString) {
+            // Check if obj is a RuntimeControlCommand
+            var command = castOrNull<RuntimeControlCommand>(obj);
+            if (command != null &&
+                command.commandType == RuntimeControlCommandType.beginString) {
               break;
             }
-
             if (obj is RuntimeTag) {
               contentToRetain.add(obj);
             }
-
             if (obj is RuntimeStringValue) {
               contentStackForString.add(obj);
             }
@@ -2178,7 +2150,10 @@ class RuntimeStory extends RuntimeObject {
 
           // Build string out of the content we collected
           var sb = StringBuffer();
-          for (var c in contentStackForString) {
+          // The C# version uses a Stack for contentStackForString, but we've
+          // been adding to the end of a List, so we need to reverse it before
+          // writing it to the StringBuffer.
+          for (var c in contentStackForString.reversed) {
             sb.write(c.toString());
           }
 
@@ -2657,11 +2632,11 @@ class RuntimeStory extends RuntimeObject {
   void _nextContent() {
     // Setting previousContentObject is critical for
     // VisitChangedContainersDueToDivert
-    state.previousPointer = state.currentPointer;
+    state.previousPointer = state.currentPointer.copy();
 
     // Divert step?
     if (!state.divertedPointer.isNull) {
-      state.currentPointer = state.divertedPointer;
+      state.currentPointer = state.divertedPointer.copy();
       state.divertedPointer = RuntimePointer.nullPointer;
 
       // Internally uses state.previousContentObject and
@@ -2715,7 +2690,7 @@ class RuntimeStory extends RuntimeObject {
   bool _incrementContentPointer() {
     bool successfulIncrement = true;
 
-    var pointer = state.callStack.currentElement.currentPointer;
+    var pointer = state.callStack.currentElement.currentPointer.copy();
     pointer.index++;
 
     // Each time we step off the end, we fall out to the next container, all the
@@ -2745,7 +2720,7 @@ class RuntimeStory extends RuntimeObject {
 
     if (!successfulIncrement) pointer = RuntimePointer.nullPointer;
 
-    state.callStack.currentElement.currentPointer = pointer;
+    state.callStack.currentElement.currentPointer = pointer.copy();
 
     return successfulIncrement;
   }
@@ -2887,5 +2862,4 @@ class ExternalFunctionDef {
 typedef ExternalFunction = dynamic Function(List<dynamic> args);
 
 /// Delegate definition for variable observation - see ObserveVariable.
-typedef VariableObserver =
-    void Function(String variableName, RuntimeObject newValue);
+typedef VariableObserver = void Function(String variableName, dynamic newValue);

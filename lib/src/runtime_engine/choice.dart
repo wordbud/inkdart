@@ -52,6 +52,11 @@ class RuntimeChoice extends RuntimeObject {
     copy.targetPath = targetPath;
     copy.originalThreadIndex = originalThreadIndex;
     copy.isInvisibleDefault = isInvisibleDefault;
+    // TODO: in the C# and typescript implementations, the tags are not
+    //  copied at all...is this an oversight in the original implementation, or
+    //  is it a deliberate decision and it's in fact wrong here?
+    copy.tags = tags != null ? List<String>.from(tags!) : null;
+
     if (threadAtGeneration != null) {
       copy.threadAtGeneration = threadAtGeneration!.copy();
     }

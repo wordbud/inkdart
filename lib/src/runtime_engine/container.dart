@@ -138,7 +138,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
   // PUBLIC METHODS
 
   void addContentObj(RuntimeObject contentObj) {
-    content.add(contentObj);
+    _content.add(contentObj);
 
     if (contentObj.parent != null) {
       throw Exception("content is already in ${contentObj.parent!}");

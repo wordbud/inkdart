@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../misc_helpers.dart';
 import 'container.dart';
 import 'debug_metadata.dart';
 import 'i_named_content.dart';
@@ -80,9 +81,6 @@ class RuntimeObject {
     return (ancestor is RuntimeContainer) ? ancestor : null;
   }
 
-  @override
-  int get hashCode => path.hashCode;
-
   //----------------------------
   // PUBLIC METHODS
 
@@ -101,13 +99,14 @@ class RuntimeObject {
     }
 
     // Try to get a line number from debug metadata
-    final RuntimeObject? targetContent = rootContentContainer
-        ?.contentAtPath(path)
-        .obj;
-    if (targetContent != null) {
-      final dm = targetContent.debugMetadata;
-      if (dm != null) {
-        return dm.startLineNumber;
+    final root = rootContentContainer;
+    if (root != null) {
+      final RuntimeObject? targetContent = root.contentAtPath(path).obj;
+      if (targetContent != null) {
+        final dm = targetContent.debugMetadata;
+        if (dm != null) {
+          return dm.startLineNumber;
+        }
       }
     }
 
@@ -116,32 +115,29 @@ class RuntimeObject {
 
   RuntimeSearchResult resolvePath(RuntimePath path) {
     if (path.isRelative) {
-      RuntimeContainer? nearestContainer = this is RuntimeContainer
-          ? this as RuntimeContainer
-          : null;
+      RuntimeContainer? nearestContainer = castOrNull<RuntimeContainer>(this);
 
-      if (nearestContainer != null) {
+      if (nearestContainer == null) {
         assert(
           parent != null,
           "Can't resolve relative path because we don't have a parent",
         );
-        nearestContainer = parent is RuntimeContainer
-            ? parent as RuntimeContainer
-            : null;
+        nearestContainer = castOrNull<RuntimeContainer>(parent);
         assert(nearestContainer != null, "Expected parent to be a container");
         assert(path.getComponent(0).isParent);
         path = path.tail;
       }
 
       if (nearestContainer == null) {
-        throw ("nearestContainer");
+        throw Exception("nearestContainer");
       }
       return nearestContainer.contentAtPath(path);
     } else {
-      if (rootContentContainer == null) {
-        throw ("contentContainer");
+      final contentContainer = rootContentContainer;
+      if (contentContainer == null) {
+        throw Exception("contentContainer");
       }
-      return rootContentContainer!.contentAtPath(path);
+      return contentContainer.contentAtPath(path);
     }
   }
 
@@ -211,11 +207,4 @@ class RuntimeObject {
       return globalPathStr;
     }
   }
-
-  //----------------------------
-  // OPERATORS
-
-  @override
-  bool operator ==(Object other) =>
-      other is RuntimeObject && other.path == path;
 }

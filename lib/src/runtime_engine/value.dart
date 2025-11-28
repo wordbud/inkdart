@@ -107,11 +107,11 @@ class RuntimeIntValue extends RuntimeValue<int> {
     }
 
     if (newType == RuntimeValueType.floatType) {
-      return RuntimeFloatValue(value as double);
+      return RuntimeFloatValue(value.toDouble());
     }
 
     if (newType == RuntimeValueType.stringType) {
-      return RuntimeStringValue(value as String);
+      return RuntimeStringValue(value.toString());
     }
 
     throw _badCastException(newType);
@@ -137,14 +137,24 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     }
 
     if (newType == RuntimeValueType.intType) {
-      return RuntimeIntValue(value as int);
+      return RuntimeIntValue(value.toInt());
     }
 
     if (newType == RuntimeValueType.stringType) {
-      return RuntimeStringValue(value.toString());
+      return RuntimeStringValue(toString());
     }
 
     throw _badCastException(newType);
+  }
+
+  @override
+  String toString() {
+    // Don't show decimal places for whole numbers
+    //TODO: format according to locale? (commas vs periods etc)
+    if (value == value.toInt()) {
+      return value.toInt().toString();
+    }
+    return value.toString();
   }
 }
 
@@ -287,7 +297,7 @@ class RuntimeListValue extends RuntimeValue<RuntimeInkList> {
       );
 
   static void retainListOriginsForAssignment(
-    RuntimeObject oldValue,
+    RuntimeObject? oldValue,
     RuntimeObject newValue,
   ) {
     final oldList = oldValue is RuntimeListValue ? oldValue : null;
