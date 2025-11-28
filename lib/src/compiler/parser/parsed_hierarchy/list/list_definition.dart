@@ -25,7 +25,7 @@ class ListDefinition extends ParsedObject {
         allItems[e.name!] = e.seriesValue;
       } else {
         error(
-          'List \'${identifier}\' contains duplicate items called \'${e.name}\'',
+          'List \'$identifier\' contains duplicate items called \'${e.name}\'',
         );
       }
     }

@@ -1,3 +1,5 @@
+// ignore_for_file: unnecessary_null_comparison
+
 import '../../../runtime_engine/choice_point.dart';
 import '../../../runtime_engine/container.dart';
 import '../../../runtime_engine/control_command.dart';
@@ -39,6 +41,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   final ContentList startContent;
   final ContentList choiceOnlyContent;
   final ContentList innerContent;
+  @override
   Identifier? identifier;
   @override
   String get name => identifier?.name ?? '';
@@ -69,6 +72,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
 
   RuntimeContainer? get innerContentContainer => _innerContentContainer;
 
+  @override
   RuntimeContainer? get containerForCounting => _innerContentContainer;
 
   // Override runtimePath to point to the Choice's target content (after it's chosen),
@@ -76,12 +80,11 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   // (or it's outer container), which is what runtimeObject is.
   @override
   RuntimePath get runtimePath {
-    if (_innerContentContainer == null ||
-        _innerContentContainer!.path == null) {
+    if (_innerContentContainer == null) {
       throw Exception();
     }
 
-    return _innerContentContainer!.path!;
+    return _innerContentContainer!.path;
   }
 
   Choice(
@@ -93,17 +96,11 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
        onceOnly = true,
        super() {
     // default
-    if (startContent != null) {
-      addContent(startContent);
-    }
+    addContent(startContent);
 
-    if (choiceOnlyContent != null) {
-      addContent(choiceOnlyContent);
-    }
+    addContent(choiceOnlyContent);
 
-    if (innerContent != null) {
-      addContent(innerContent);
-    }
+    addContent(innerContent);
   }
 
   @override
@@ -163,59 +160,54 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     // Start content is put into a named container that's referenced both
     // when displaying the choice initially, and when generating the text
     // when the choice is chosen.
-    if (startContent != null) {
-      // Generate start content and return
-      //  - We can't use a function since it uses a call stack element, which would
-      //    put temporary values out of scope. Instead we manually divert around.
-      //  - $r is a variable divert target contains the return point
-      _returnToR1 = RuntimeDivertTargetValue(RuntimePath());
-      _outerContainer!.addContentObj(_returnToR1!);
+    // Generate start content and return
+    //  - We can't use a function since it uses a call stack element, which would
+    //    put temporary values out of scope. Instead we manually divert around.
+    //  - $r is a variable divert target contains the return point
+    _returnToR1 = RuntimeDivertTargetValue(RuntimePath());
+    _outerContainer!.addContentObj(_returnToR1!);
 
-      final varAssign = RuntimeVariableAssignment('\$r', true);
-      _outerContainer!.addContentObj(varAssign);
+    _outerContainer!.addContentObj(RuntimeVariableAssignment('\$r', true));
 
-      // Mark the start of the choice text generation, so that the runtime
-      // knows where to rewind to to extract the content from the output stream.
-      _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
+    // Mark the start of the choice text generation, so that the runtime
+    // knows where to rewind to to extract the content from the output stream.
+    _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
 
-      _divertToStartContentOuter = RuntimeDivert();
-      _outerContainer!.addContentObj(_divertToStartContentOuter!);
+    _divertToStartContentOuter = RuntimeDivert();
+    _outerContainer!.addContentObj(_divertToStartContentOuter!);
 
-      // Start content itself in a named container
-      _startContentRuntimeContainer =
-          startContent.generateRuntimeObject() as RuntimeContainer;
-      _startContentRuntimeContainer!.name = 's';
+    // Start content itself in a named container
+    _startContentRuntimeContainer =
+        startContent.generateRuntimeObject() as RuntimeContainer;
+    _startContentRuntimeContainer!.name = 's';
 
-      // Effectively, the "return" statement - return to the point specified by $r
-      final varDivert = RuntimeDivert();
-      varDivert.variableDivertName = '\$r';
-      _startContentRuntimeContainer!.addContentObj(varDivert);
+    // Effectively, the "return" statement - return to the point specified by $r
+    final varDivert = RuntimeDivert();
+    varDivert.variableDivertName = '\$r';
+    _startContentRuntimeContainer!.addContentObj(varDivert);
 
-      // Add the container
-      _outerContainer!.addToNamedContentOnly(_startContentRuntimeContainer!);
+    // Add the container
+    _outerContainer!.addToNamedContentOnly(_startContentRuntimeContainer!);
 
-      // This is the label to return to
-      _r1Label = RuntimeContainer();
-      _r1Label!.name = '\$r1';
-      _outerContainer!.addContentObj(_r1Label!);
+    // This is the label to return to
+    _r1Label = RuntimeContainer();
+    _r1Label!.name = '\$r1';
+    _outerContainer!.addContentObj(_r1Label!);
 
-      _outerContainer!.addContentObj(RuntimeControlCommand.endString());
+    _outerContainer!.addContentObj(RuntimeControlCommand.endString());
 
-      _runtimeChoice!.hasStartContent = true;
-    }
+    _runtimeChoice!.hasStartContent = true;
 
     // Choice only content - mark the start, then generate it directly into the outer container
-    if (choiceOnlyContent != null) {
-      _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
+    _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
 
-      final choiceOnlyRuntimeContent =
-          choiceOnlyContent.generateRuntimeObject() as RuntimeContainer;
-      _outerContainer!.addContentsOfContainer(choiceOnlyRuntimeContent);
+    final choiceOnlyRuntimeContent =
+        choiceOnlyContent.generateRuntimeObject() as RuntimeContainer;
+    _outerContainer!.addContentsOfContainer(choiceOnlyRuntimeContent);
 
-      _outerContainer!.addContentObj(RuntimeControlCommand.endString());
+    _outerContainer!.addContentObj(RuntimeControlCommand.endString());
 
-      _runtimeChoice!.hasChoiceOnlyContent = true;
-    }
+    _runtimeChoice!.hasChoiceOnlyContent = true;
 
     // Generate any condition for this choice
     if (condition != null) {
@@ -236,32 +228,29 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     _innerContentContainer = RuntimeContainer();
 
     // Repeat start content by diverting to its container
-    if (startContent != null) {
-      // Set the return point when jumping back into the start content
-      //  - In this case, it's the $r2 point, within the choice content "c".
-      _returnToR2 = RuntimeDivertTargetValue(RuntimePath());
-      _innerContentContainer!.addContentObj(RuntimeControlCommand.evalStart());
-      _innerContentContainer!.addContentObj(_returnToR2!);
-      _innerContentContainer!.addContentObj(RuntimeControlCommand.evalEnd());
-      final varAssign = RuntimeVariableAssignment('\$r', true);
-      _innerContentContainer!.addContentObj(varAssign);
+    // Set the return point when jumping back into the start content
+    //  - In this case, it's the $r2 point, within the choice content "c".
+    _returnToR2 = RuntimeDivertTargetValue(RuntimePath());
+    _innerContentContainer!.addContentObj(RuntimeControlCommand.evalStart());
+    _innerContentContainer!.addContentObj(_returnToR2!);
+    _innerContentContainer!.addContentObj(RuntimeControlCommand.evalEnd());
+    _innerContentContainer!.addContentObj(
+      RuntimeVariableAssignment('\$r', true),
+    );
 
-      // Main divert into start content
-      _divertToStartContentInner = RuntimeDivert();
-      _innerContentContainer!.addContentObj(_divertToStartContentInner!);
+    // Main divert into start content
+    _divertToStartContentInner = RuntimeDivert();
+    _innerContentContainer!.addContentObj(_divertToStartContentInner!);
 
-      // Define label to return to
-      _r2Label = RuntimeContainer();
-      _r2Label!.name = '\$r2';
-      _innerContentContainer!.addContentObj(_r2Label!);
-    }
+    // Define label to return to
+    _r2Label = RuntimeContainer();
+    _r2Label!.name = '\$r2';
+    _innerContentContainer!.addContentObj(_r2Label!);
 
     // Choice's own inner content
-    if (innerContent != null) {
-      final innerChoiceOnlyContent =
-          innerContent.generateRuntimeObject() as RuntimeContainer;
-      _innerContentContainer!.addContentsOfContainer(innerChoiceOnlyContent);
-    }
+    final innerChoiceOnlyContent =
+        innerContent.generateRuntimeObject() as RuntimeContainer;
+    _innerContentContainer!.addContentsOfContainer(innerChoiceOnlyContent);
 
     if (story.countAllVisits) {
       _innerContentContainer!.visitsShouldBeCounted = true;
@@ -319,7 +308,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
 
     super.resolveReferences(context);
 
-    if (identifier != null && (identifier!.name ?? '').isNotEmpty) {
+    if (identifier != null && (identifier!.name).isNotEmpty) {
       context.checkForNamingCollisions(
         this,
         identifier!,
@@ -330,10 +319,6 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
 
   @override
   String toString() {
-    if (choiceOnlyContent != null) {
-      return '* $startContent[$choiceOnlyContent]...';
-    }
-
-    return '* $startContent...';
+    return '* $startContent[$choiceOnlyContent]...';
   }
 }

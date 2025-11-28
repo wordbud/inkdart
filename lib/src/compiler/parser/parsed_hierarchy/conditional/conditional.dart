@@ -13,9 +13,7 @@ class Conditional extends ParsedObject {
   final List<ConditionalSingleBranch> branches;
 
   Conditional(this.initialCondition, this.branches) : super() {
-    if (initialCondition != null) {
-      addContent(initialCondition);
-    }
+    addContent(initialCondition);
 
     if (branches.isNotEmpty) {
       addContent(branches);
@@ -30,9 +28,7 @@ class Conditional extends ParsedObject {
     final container = RuntimeContainer();
 
     // Initial condition
-    if (initialCondition != null) {
-      container.addContentObj(initialCondition.runtimeObject);
-    }
+    container.addContentObj(initialCondition.runtimeObject);
 
     // Individual branches
     for (final branch in branches) {
@@ -45,8 +41,7 @@ class Conditional extends ParsedObject {
     // switched value. If there's no final else clause
     // and we fall all the way through, we need to clean up.
     // (An else clause doesn't dup but it *does* pop)
-    if (initialCondition != null &&
-        branches.isNotEmpty &&
+    if (branches.isNotEmpty &&
         branches[0].ownExpression != null &&
         !branches[branches.length - 1].isElse) {
       container.addContentObj(RuntimeControlCommand.popEvaluatedValue());

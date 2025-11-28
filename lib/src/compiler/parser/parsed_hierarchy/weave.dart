@@ -29,9 +29,7 @@ class Weave extends ParsedObject {
   // rootContainer is always the first in the chain, while
   // currentContainer is the latest.
   RuntimeContainer get rootContainer {
-    if (_rootContainer == null) {
-      _rootContainer = generateRuntimeObject() as RuntimeContainer;
-    }
+    _rootContainer ??= generateRuntimeObject() as RuntimeContainer;
 
     return _rootContainer!;
   }
@@ -52,7 +50,6 @@ class Weave extends ParsedObject {
   RuntimeContainer? currentContainer;
   final int baseIndentIndex;
 
-  int _unnamedGatherCount = 0;
   int _choiceCount = 0;
   RuntimeContainer? _rootContainer;
   final Map<String, IWeavePoint> _namedWeavePoints = {};
@@ -81,7 +78,7 @@ class Weave extends ParsedObject {
         continue;
       }
 
-      if (isGlobalDeclaration(lastObject!)) {
+      if (isGlobalDeclaration(lastObject)) {
         continue;
       }
 
@@ -131,7 +128,7 @@ class Weave extends ParsedObject {
         );
       }
       if (weavePoint.identifier?.name != null) {
-        _namedWeavePoints[weavePoint.identifier!.name!] = weavePoint;
+        _namedWeavePoints[weavePoint.identifier!.name] = weavePoint;
       }
     }
   }
@@ -257,12 +254,6 @@ class Weave extends ParsedObject {
     hasSeenChoiceInSection = false;
 
     final gatherContainer = gather.runtimeContainer;
-
-    if (gather.name == null) {
-      // Use disallowed character so it's impossible to have a name collision
-      gatherContainer.name = 'g-$_unnamedGatherCount';
-      _unnamedGatherCount += 1;
-    }
 
     if (autoEnter) {
       if (currentContainer == null) {
@@ -700,7 +691,7 @@ class Weave extends ParsedObject {
             !d.isThread &&
             !d.isTunnel &&
             !d.isFunctionCall &&
-            !(d.parent is DivertTarget),
+            d.parent is! DivertTarget,
       );
 
       if (divert != null) {

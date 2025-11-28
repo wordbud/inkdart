@@ -10,7 +10,7 @@ class ReturnType extends ParsedObject {
 
   ReturnType([this.returnedExpression]) : super() {
     if (returnedExpression != null) {
-      this.returnedExpression = addContent<Expression>(returnedExpression!);
+      returnedExpression = addContent<Expression>(returnedExpression!);
     }
   }
 

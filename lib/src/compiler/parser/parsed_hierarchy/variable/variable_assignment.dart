@@ -15,7 +15,7 @@ import 'variable_reference.dart';
 class VariableAssignment extends ParsedObject {
   RuntimeVariableAssignment? _runtimeAssignment;
 
-  String get variableName => variableIdentifier.name ?? '';
+  String get variableName => variableIdentifier.name;
 
   final Identifier variableIdentifier;
   Expression? expression;

@@ -24,9 +24,7 @@ class ConstantDeclaration extends ParsedObject {
     : constantIdentifier = name,
       super() {
     // Defensive programming in case parsing of assignedExpression failed
-    if (assignedExpression != null) {
-      _expression = addContent<Expression>(assignedExpression);
-    }
+    _expression = addContent<Expression>(assignedExpression);
   }
 
   @override

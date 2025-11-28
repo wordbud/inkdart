@@ -3,7 +3,6 @@ import '../../../../runtime_engine/ink_list.dart';
 import '../../../../runtime_engine/value.dart';
 import '../expression/expression.dart';
 import '../identifier.dart';
-import 'list_element_definition.dart';
 
 class ParsedList extends Expression {
   final List<Identifier> itemIdentifierList;
@@ -19,7 +18,7 @@ class ParsedList extends Expression {
 
     if (itemIdentifierList.isNotEmpty) {
       for (final itemIdentifier in itemIdentifierList) {
-        final nameParts = itemIdentifier.name?.split('.') ?? [];
+        final nameParts = itemIdentifier.name.split('.');
 
         String? listName;
         String listItemName;
@@ -30,9 +29,7 @@ class ParsedList extends Expression {
           listItemName = nameParts[0];
         }
 
-        final listItem =
-            story.resolveListItem(listName, listItemName, this)
-                as ListElementDefinition?;
+        final listItem = story.resolveListItem(listName, listItemName, this);
 
         if (listItem == null) {
           if (listName == null) {
@@ -47,9 +44,7 @@ class ParsedList extends Expression {
             error('Could not find list definition for item $itemIdentifier');
             return;
           }
-          if (listName == null) {
-            listName = listItem.parent!.identifier?.name;
-          }
+          listName ??= listItem.parent!.identifier?.name;
 
           final item = RuntimeInkListItem(listName, listItem.name);
 

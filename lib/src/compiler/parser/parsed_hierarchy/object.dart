@@ -60,11 +60,7 @@ abstract class ParsedObject {
   }
 
   RuntimePath get runtimePath {
-    if (runtimeObject.path == null) {
-      throw Exception();
-    }
-
-    return runtimeObject.path!;
+    return runtimeObject.path;
   }
 
   // When counting visits and turns since, different object
@@ -118,7 +114,7 @@ abstract class ParsedObject {
     }
 
     final sub = subContent is List
-        ? (subContent as List).cast<ParsedObject>()
+        ? (subContent).cast<ParsedObject>()
         : [subContent as ParsedObject];
 
     // Make resilient to content not existing, which can happen

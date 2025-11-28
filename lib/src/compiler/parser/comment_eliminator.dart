@@ -7,10 +7,9 @@ import 'string_parser/string_parser.dart';
 ///    we don't have to worry about them later.
 class CommentEliminator extends StringParser {
   final CharacterSet _commentOrNewlineStartCharacter = CharacterSet("/\r\n");
-  final CharacterSet _commentBlockEndCharacter = CharacterSet("*");
   final CharacterSet _newlineCharacters = CharacterSet("\n\r");
 
-  CommentEliminator(String str) : super(str);
+  CommentEliminator(super.str);
 
   String process() {
     // Make both comments and non-comments optional to handle trivial empty file case (or *only* comments)
@@ -19,11 +18,7 @@ class CommentEliminator extends StringParser {
       optional(mainInk),
     );
 
-    if (stringList != null) {
-      return stringList.join("");
-    } else {
-      return "";
-    }
+    return stringList.join("");
   }
 
   String? mainInk() =>
@@ -35,11 +30,7 @@ class CommentEliminator extends StringParser {
       optional(parseSingleComment),
     );
 
-    if (newLines != null) {
-      return newLines.join("");
-    }
-
-    return null;
+    return newLines.join("");
   }
 
   // Valid comments always return either an empty string or pure newlines,
@@ -62,11 +53,6 @@ class CommentEliminator extends StringParser {
     }
 
     final startLineIndex = lineIndex;
-    final commentResult = parseUntil(
-      string("*/"),
-      _commentBlockEndCharacter,
-      null,
-    );
 
     if (!endOfInput) {
       parseString("*/");
@@ -74,12 +60,7 @@ class CommentEliminator extends StringParser {
 
     // Count the number of lines that were inside the block, and replicate them as newlines
     // so that the line indexing still works from the original source
-    if (commentResult != null) {
-      return "\n" * (lineIndex - startLineIndex);
-    }
-
-    // No comment at all
-    return null;
+    return "\n" * (lineIndex - startLineIndex);
   }
 
   @override

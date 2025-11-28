@@ -93,7 +93,7 @@ class FunctionCall extends Expression {
       if (args.length != 1 ||
           (divertTarget == null && variableDivertTarget == null)) {
         error(
-          'The ${name}() function should take one argument: a divert target to the target knot, stitch, gather or choice you want to check. e.g. TURNS_SINCE(-> myKnot)',
+          'The $name() function should take one argument: a divert target to the target knot, stitch, gather or choice you want to check. e.g. TURNS_SINCE(-> myKnot)',
         );
         return;
       }

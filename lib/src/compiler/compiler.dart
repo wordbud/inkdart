@@ -125,9 +125,9 @@ class Compiler {
       final textContent = castOrNull<RuntimeStringValue>(outputObj);
       if (textContent != null) {
         final range = DebugSourceRange(
-          length: textContent.value?.length ?? 0,
+          length: textContent.value.length,
           debugMetadata: textContent.debugMetadata,
-          text: textContent.value ?? "unknown",
+          text: textContent.value,
         );
 
         _debugSourceRanges.add(range);

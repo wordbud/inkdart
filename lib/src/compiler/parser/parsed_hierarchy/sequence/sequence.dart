@@ -32,7 +32,7 @@ class Sequence extends ParsedObject {
         seqElObject = Weave(contentObjs);
       }
 
-      sequenceElements.add(seqElObject!);
+      sequenceElements.add(seqElObject);
       addContent(seqElObject);
     }
   }

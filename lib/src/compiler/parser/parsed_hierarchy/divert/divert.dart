@@ -204,7 +204,7 @@ class Divert extends ParsedObject {
               if (argument.identifier != null &&
                   argument.isDivertTarget != true) {
                 error(
-                  'Since \'${argument.identifier}\' is used as a variable divert target (on ${debugMetadata}), it should be marked as: -> ${argument.identifier}',
+                  'Since \'${argument.identifier}\' is used as a variable divert target (on $debugMetadata), it should be marked as: -> ${argument.identifier}',
                   resolveResult.ownerFlow,
                 );
               }
@@ -249,7 +249,7 @@ class Divert extends ParsedObject {
         );
       } else if (targetFlow.isFunction &&
           !isFunctionCall &&
-          !(parent is DivertTarget)) {
+          parent is! DivertTarget) {
         super.error(
           '${targetFlow.identifier} can\'t be diverted to. It can only be called as a function since it\'s been marked as such: \'${targetFlow.identifier}(...)\'',
         );
@@ -397,13 +397,6 @@ class Divert extends ParsedObject {
           }
         }
       }
-    }
-
-    if (targetFlow == null) {
-      error(
-        'Can\'t call as a function or with arguments unless it\'s a knot or stitch',
-      );
-      return;
     }
 
     return;

@@ -19,7 +19,7 @@ class VariableReference extends Expression {
   String get name => path.join('.');
 
   List<String> get path => pathIdentifiers
-      .map((id) => id.name ?? '')
+      .map((id) => id.name)
       .where((name) => name.isNotEmpty)
       .toList();
 

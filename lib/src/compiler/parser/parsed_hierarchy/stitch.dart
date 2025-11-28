@@ -1,4 +1,3 @@
-import 'argument.dart';
 import 'flow/flow_base.dart';
 import 'flow/flow_level.dart';
 import 'identifier.dart';
@@ -9,11 +8,11 @@ class Stitch extends FlowBase {
   FlowLevel get flowLevel => FlowLevel.stitch;
 
   Stitch(
-    Identifier name,
-    List<ParsedObject> topLevelObjects,
-    List<Argument>? args,
-    bool isFunction,
-  ) : super(name, topLevelObjects, args, isFunction);
+    Identifier super.name,
+    List<ParsedObject> super.topLevelObjects,
+    super.args,
+    super.isFunction,
+  );
 
   @override
   String get typeName => 'Stitch';

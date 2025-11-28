@@ -1,3 +1,5 @@
+// ignore_for_file: unnecessary_null_comparison
+
 import '../../misc_helpers.dart';
 import '../../runtime_engine/debug_metadata.dart';
 import '../../runtime_engine/error.dart';
@@ -53,9 +55,7 @@ import 'string_parser/string_parser.dart';
 import 'string_parser/string_parser_element.dart';
 
 class InkParser extends StringParser {
-  /**
-   * Begin base InkParser section.
-   */
+  // Begin base InkParser section.
 
   IFileHandler get fileHandler {
     if (_fileHandler == null) {
@@ -69,21 +69,20 @@ class InkParser extends StringParser {
   }
 
   // Private fields
-  String? _filename;
-  InkErrorHandler? _externalErrorHandler;
+  final String? _filename;
+  final InkErrorHandler? _externalErrorHandler;
   IFileHandler? _fileHandler;
   late InkParser _rootParser;
   List<String> _openFilenames = [];
 
   InkParser(
-    String str, [
+    super.str, [
     String? filename,
     InkErrorHandler? externalErrorHandler,
     InkParser? rootParser,
     IFileHandler? fileHandler,
   ]) : _filename = filename,
-       _externalErrorHandler = externalErrorHandler,
-       super(str) {
+       _externalErrorHandler = externalErrorHandler {
     registerExpressionOperators();
     generateStatementLevelRules();
 
@@ -102,7 +101,7 @@ class InkParser extends StringParser {
       _openFilenames = [];
 
       if (_filename != null) {
-        final fullRootInkPath = this.fileHandler.resolveInkFilename(_filename!);
+        final fullRootInkPath = this.fileHandler.resolveInkFilename(_filename);
         _openFilenames.add(fullRootInkPath);
       }
     } else {
@@ -113,8 +112,7 @@ class InkParser extends StringParser {
   // Main entry point
   // NOTE: This method is named Parse() in upstream.
   Story parseStory() {
-    final topLevelContent =
-        statementsAtLevel(StatementLevel.top) as List<ParsedObject>;
+    final topLevelContent = statementsAtLevel(StatementLevel.top);
 
     // Note we used to return null if there were any errors, but this would mean
     // that include files would return completely empty rather than attempting to
@@ -243,7 +241,7 @@ class InkParser extends StringParser {
     fullMessage += " line ${actualLineIndex + 1}: $message";
 
     if (_externalErrorHandler != null) {
-      _externalErrorHandler!(
+      _externalErrorHandler(
         fullMessage,
         actualIsWarning ? InkErrorType.warning : InkErrorType.error,
       );
@@ -273,13 +271,9 @@ class InkParser extends StringParser {
     return null;
   }
 
-  /**
-   * End base InkParser section.
-   */
+  // End base InkParser section.
 
-  /**
-   * Begin CharacterRanges section.
-   */
+  // Begin CharacterRanges section.
 
   static final CharacterRange latinBasic = CharacterRange.define(
     "\u0041",
@@ -377,29 +371,15 @@ class InkParser extends StringParser {
     chinese,
   ];
 
-  /**
-   * End CharacterRanges section.
-   */
+  // End CharacterRanges section.
 
-  /**
-   * Begin Choices section.
-   */
+  // Begin Choices section.
 
   bool _parsingChoice = false;
 
   Choice? choice() {
     var onceOnlyChoice = true;
     var bullets = interleave<String>(optionalExclude(whitespace), string("*"));
-
-    if (bullets == null) {
-      bullets = interleave<String>(optionalExclude(whitespace), string("+"));
-
-      if (bullets == null) {
-        return null;
-      }
-
-      onceOnlyChoice = false;
-    }
 
     // Optional name for the choice
     final optionalName = parse(bracketedName) as Identifier?;
@@ -490,9 +470,7 @@ class InkParser extends StringParser {
       );
     }
 
-    if (innerContent == null) {
-      innerContent = ContentList();
-    }
+    innerContent ??= ContentList();
 
     endTagIfNecessary(innerContent);
 
@@ -509,19 +487,19 @@ class InkParser extends StringParser {
           continue;
         }
 
-        innerContent!.addContent(divObj);
+        innerContent.addContent(divObj);
       }
     }
 
     // Terminate main content with a newline since this is the end of the line
     // Note that this will be redundant if the diverts above definitely take
     // the flow away permanently.
-    innerContent!.addContent(Text("\n"));
+    innerContent.addContent(Text("\n"));
 
     // Ensure non-null ContentLists
     final finalStartContent = startContent ?? ContentList();
     final finalOptionOnlyContent = optionOnlyContent ?? ContentList();
-    final finalInnerContent = innerContent!;
+    final finalInnerContent = innerContent;
 
     final choice = Choice(
       finalStartContent,
@@ -543,9 +521,7 @@ class InkParser extends StringParser {
       choiceConditionsSpace,
     );
 
-    if (conditions == null) {
-      return null;
-    } else if (conditions.length == 1) {
+    if (conditions.length == 1) {
       return conditions[0];
     }
 
@@ -639,13 +615,9 @@ class InkParser extends StringParser {
     return name;
   }
 
-  /**
-   * End Choices section.
-   */
+  // End Choices section.
 
-  /**
-   * Begin Conditional section.
-   */
+  // Begin Conditional section.
 
   Conditional? innerConditionalContent([Expression? initialQueryExpression]) {
     if (initialQueryExpression == null) {
@@ -681,29 +653,26 @@ class InkParser extends StringParser {
         // { true:
         //    Some content that isn't preceded by '-'
         // }
-        if (initialQueryExpression != null) {
-          final soleContent =
-              statementsAtLevel(StatementLevel.innerBlock)
-                  as List<ParsedObject>?;
-          if (soleContent != null) {
-            final soleBranch = ConditionalSingleBranch(soleContent);
-            alternatives = [soleBranch];
+        final soleContent =
+            statementsAtLevel(StatementLevel.innerBlock) as List<ParsedObject>?;
+        if (soleContent != null) {
+          final soleBranch = ConditionalSingleBranch(soleContent);
+          alternatives = [soleBranch];
 
-            // Also allow a final "- else:" clause
-            final elseBranch =
-                parse(singleMultilineCondition) as ConditionalSingleBranch?;
-            if (elseBranch != null) {
-              if (!elseBranch.isElse) {
-                errorWithParsedObject(
-                  "Expected an '- else:' clause here rather than an extra condition",
-                  elseBranch,
-                );
+          // Also allow a final "- else:" clause
+          final elseBranch =
+              parse(singleMultilineCondition) as ConditionalSingleBranch?;
+          if (elseBranch != null) {
+            if (!elseBranch.isElse) {
+              errorWithParsedObject(
+                "Expected an '- else:' clause here rather than an extra condition",
+                elseBranch,
+              );
 
-                elseBranch.isElse = true;
-              }
-
-              alternatives.add(elseBranch);
+              elseBranch.isElse = true;
             }
+
+            alternatives.add(elseBranch);
           }
         }
 
@@ -711,9 +680,7 @@ class InkParser extends StringParser {
         if (alternatives == null) {
           return null;
         }
-      } else if (alternatives.length == 1 &&
-          alternatives[0].isElse &&
-          initialQueryExpression != null) {
+      } else if (alternatives.length == 1 && alternatives[0].isElse) {
         // Empty true branch - didn't get parsed, but should insert one for semantic correctness,
         // and to make sure that any evaluation stack values get tidied up correctly.
         final emptyTrueBranch = ConditionalSingleBranch(null);
@@ -725,94 +692,46 @@ class InkParser extends StringParser {
       // { initialQueryExpression:
       //    ... match the expression
       // }
-      if (initialQueryExpression != null) {
-        var earlierBranchesHaveOwnExpression = false;
-        for (var ii = 0; ii < alternatives.length; ++ii) {
-          final branch = alternatives[ii];
-          final isLast = ii == alternatives.length - 1;
+      var earlierBranchesHaveOwnExpression = false;
+      for (var ii = 0; ii < alternatives.length; ++ii) {
+        final branch = alternatives[ii];
+        final isLast = ii == alternatives.length - 1;
 
-          // Matching equality with initial query expression
-          // We set this flag even for the "else" clause so that
-          // it knows to tidy up the evaluation stack at the end
+        // Matching equality with initial query expression
+        // We set this flag even for the "else" clause so that
+        // it knows to tidy up the evaluation stack at the end
 
-          // Match query
-          if (branch.ownExpression != null) {
-            branch.matchingEquality = true;
-            earlierBranchesHaveOwnExpression = true;
-          } else if (earlierBranchesHaveOwnExpression && isLast) {
-            // Else (final branch)
-            branch.matchingEquality = true;
-            branch.isElse = true;
+        // Match query
+        if (branch.ownExpression != null) {
+          branch.matchingEquality = true;
+          earlierBranchesHaveOwnExpression = true;
+        } else if (earlierBranchesHaveOwnExpression && isLast) {
+          // Else (final branch)
+          branch.matchingEquality = true;
+          branch.isElse = true;
+        } else {
+          // Binary condition:
+          // { trueOrFalse:
+          //    - when true
+          //    - when false
+          // }
+          if (!isLast && alternatives.length > 2) {
+            errorWithParsedObject(
+              "Only final branch can be an 'else'. Did you miss a ':'?",
+              branch,
+            );
           } else {
-            // Binary condition:
-            // { trueOrFalse:
-            //    - when true
-            //    - when false
-            // }
-            if (!isLast && alternatives.length > 2) {
-              errorWithParsedObject(
-                "Only final branch can be an 'else'. Did you miss a ':'?",
-                branch,
-              );
+            if (ii == 0) {
+              branch.isTrueBranch = true;
             } else {
-              if (ii == 0) {
-                branch.isTrueBranch = true;
-              } else {
-                branch.isElse = true;
-              }
+              branch.isElse = true;
             }
           }
-        }
-      } else {
-        // No initial query, so just a multi-line conditional. e.g.:
-        // {
-        //   - x > 3:  greater than three
-        //   - x == 3: equal to three
-        //   - x < 3:  less than three
-        // }
-
-        for (var ii = 0; ii < alternatives.length; ++ii) {
-          final alt = alternatives[ii];
-          final isLast = ii == alternatives.length - 1;
-
-          if (alt.ownExpression == null) {
-            if (isLast) {
-              alt.isElse = true;
-            } else {
-              if (alt.isElse) {
-                // Do we ALSO have a valid "else" at the end? Let's report the error there.
-                final finalClause = alternatives[alternatives.length - 1];
-                if (finalClause.isElse) {
-                  errorWithParsedObject(
-                    "Multiple 'else' cases. Can have a maximum of one, at the end.",
-                    finalClause,
-                  );
-                } else {
-                  errorWithParsedObject(
-                    "'else' case in conditional should always be the final one",
-                    alt,
-                  );
-                }
-              } else {
-                errorWithParsedObject(
-                  "Branch doesn't have condition. Are you missing a ':'? ",
-                  alt,
-                );
-              }
-            }
-          }
-        }
-
-        if (alternatives.length == 1 && alternatives[0].ownExpression == null) {
-          errorWithParsedObject(
-            "Condition block with no conditions",
-            alternatives[0],
-          );
         }
       }
     }
 
-    // TODO: Come up with water-tight error conditions... it's quite a flexible system!
+    // INK-TODO: Come up with water-tight error conditions... it's quite a flexible system!
     // e.g.
     //   - inline conditionals must have exactly 1 or 2 alternatives
     //   - multiline expression shouldn't have mixed existence of branch-conditions?
@@ -837,7 +756,7 @@ class InkParser extends StringParser {
       false,
     );
 
-    if (listOfLists == null || listOfLists.isEmpty) {
+    if (listOfLists.isEmpty) {
       return null;
     }
 
@@ -948,13 +867,9 @@ class InkParser extends StringParser {
     return StringParser.parseSuccess;
   }
 
-  /**
-   * End Conditional section.
-   */
+  // End Conditional section.
 
-  /**
-   * Begin Content section.
-   */
+  // Begin Content section.
 
   CharacterSet? _nonTextPauseCharacters;
   CharacterSet? _nonTextEndCharacters;
@@ -1057,9 +972,7 @@ class InkParser extends StringParser {
       final diverts = parse(multiDivert) as List<ParsedObject>?;
       if (diverts != null) {
         // May not have had any results at all if there's *only* a divert!
-        if (results == null) {
-          results = [];
-        }
+        results ??= [];
 
         // End previously active tag if necessary
         endTagIfNecessary(results);
@@ -1087,9 +1000,7 @@ class InkParser extends StringParser {
       final gotEscapeChar = parseString("\\") != null;
 
       if (gotEscapeChar || str != null) {
-        if (sb == null) {
-          sb = "";
-        }
+        sb ??= "";
 
         if (str != null) {
           sb += str;
@@ -1119,9 +1030,7 @@ class InkParser extends StringParser {
     // attempt to parse the nonTextRule.
     // "-": possible start of divert or start of gather
     // "<": possible start of glue
-    if (_nonTextPauseCharacters == null) {
-      _nonTextPauseCharacters = CharacterSet("-<");
-    }
+    _nonTextPauseCharacters ??= CharacterSet("-<");
 
     // If we hit any of these characters, we stop *immediately* without bothering to even check the nonTextRule
     // "{" for start of logic
@@ -1157,13 +1066,9 @@ class InkParser extends StringParser {
     return null;
   }
 
-  /**
-   * End Content section.
-   */
+  // End Content section.
 
-  /**
-   * Begin Divert section.
-   */
+  // Begin Divert section.
 
   List<ParsedObject>? multiDivert() {
     whitespace();
@@ -1183,10 +1088,6 @@ class InkParser extends StringParser {
       parseDivertArrowOrTunnelOnwards,
       divertIdentifierWithArguments,
     );
-
-    if (arrowsAndDiverts == null) {
-      return null;
-    }
 
     endTagIfNecessary(diverts);
 
@@ -1372,13 +1273,9 @@ class InkParser extends StringParser {
 
   String? parseThreadArrow() => parseString("<-");
 
-  /**
-   * End Divert section.
-   */
+  // End Divert section.
 
-  /**
-   * Begin Expressions section.
-   */
+  // Begin Expressions section.
 
   final List<InfixOperator> _binaryOperators = [];
   int _maxBinaryOpLength = 0;
@@ -1553,9 +1450,7 @@ class InkParser extends StringParser {
     // a variable that simply starts with "not", e.g. "notable".
     // This rule uses the Identifier rule, which will scan as much text
     // as possible before returning.
-    if (prefixOp == null) {
-      prefixOp = parse(expressionNot) as String?;
-    }
+    prefixOp ??= parse(expressionNot) as String?;
 
     whitespace();
 
@@ -1579,7 +1474,7 @@ class InkParser extends StringParser {
     if (expr == null) {
       return null;
     } else if (prefixOp != null) {
-      expr = UnaryExpression.withInner(expr, prefixOp) as Expression;
+      expr = UnaryExpression.withInner(expr, prefixOp);
     }
 
     whitespace();
@@ -1594,7 +1489,7 @@ class InkParser extends StringParser {
 
         // Drop down and succeed without the increment after reporting error
       } else {
-        final varRef = expr as VariableReference;
+        final varRef = expr;
         expr = IncDecExpression(varRef.identifier, isInc);
       }
     }
@@ -1603,7 +1498,7 @@ class InkParser extends StringParser {
   }
 
   String? expressionNot() {
-    final id = identifier() as String?;
+    final id = identifier();
     if (id == "not") {
       return id;
     }
@@ -1619,7 +1514,7 @@ class InkParser extends StringParser {
     whitespace();
 
     final divert = parse(singleDivert) as Divert?;
-    if (divert == null || (divert != null && divert.isThread)) {
+    if (divert == null || (divert.isThread)) {
       return null;
     }
 
@@ -1629,7 +1524,7 @@ class InkParser extends StringParser {
   }
 
   NumberExpression? expressionInt() {
-    final intOrNull = parseInt() as int?;
+    final intOrNull = parseInt();
     if (intOrNull == null) {
       return null;
     }
@@ -1638,7 +1533,7 @@ class InkParser extends StringParser {
   }
 
   NumberExpression? expressionFloat() {
-    final floatOrNull = parseFloat() as double?;
+    final floatOrNull = parseFloat();
     if (floatOrNull == null) {
       return null;
     }
@@ -1706,9 +1601,7 @@ class InkParser extends StringParser {
     // "Exclude" requires the rule to succeed, but causes actual comma string to be excluded from the list of results
     final commas = exclude(string(","));
     var args = interleave<Expression>(expression, commas) as List<Expression>?;
-    if (args == null) {
-      args = [];
-    }
+    args ??= [];
 
     whitespace();
 
@@ -1723,7 +1616,7 @@ class InkParser extends StringParser {
       exclude(spaced(string("."))),
     );
 
-    if (path == null || Story.isReservedKeyword(path[0].name)) {
+    if (Story.isReservedKeyword(path[0].name)) {
       return null;
     }
 
@@ -1889,13 +1782,9 @@ class InkParser extends StringParser {
         : op.length;
   }
 
-  /**
-   * End Expressions section.
-   */
+  // End Expressions section.
 
-  /**
-   * Begin Include section.
-   */
+  // Begin Include section.
 
   IncludedFile? includeStatement() {
     whitespace();
@@ -1969,13 +1858,9 @@ class InkParser extends StringParser {
     _rootParser._openFilenames.remove(fullFilename);
   }
 
-  /**
-   * End Include section.
-   */
+  // End Include section.
 
-  /**
-   * Begin Knot section.
-   */
+  // Begin Knot section.
 
   Knot? knotDefinition() {
     final knotDecl = parse(knotDeclaration) as FlowDecl?;
@@ -1986,7 +1871,7 @@ class InkParser extends StringParser {
     expect(endOfLine, "end of line after knot name definition", skipToNextLine);
 
     List<ParsedObject> innerKnotStatements() =>
-        statementsAtLevel(StatementLevel.knot) as List<ParsedObject>;
+        statementsAtLevel(StatementLevel.knot);
 
     final content =
         expect(
@@ -2060,7 +1945,7 @@ class InkParser extends StringParser {
     expect(endOfLine, "end of line after stitch name", skipToNextLine);
 
     List<ParsedObject> innerStitchStatements() =>
-        statementsAtLevel(StatementLevel.stitch) as List<ParsedObject>;
+        statementsAtLevel(StatementLevel.stitch);
 
     final content =
         expect(
@@ -2128,12 +2013,6 @@ class InkParser extends StringParser {
     );
 
     expect(string(")"), "closing ')' for parameter list");
-
-    // If no parameters, create an empty list so that this method is type safe and
-    // doesn't attempt to return the ParseSuccess object
-    if (flowArguments == null) {
-      flowArguments = [];
-    }
 
     return flowArguments;
   }
@@ -2212,9 +2091,7 @@ class InkParser extends StringParser {
             )
             as List<Argument>?;
 
-    if (parameterNames == null) {
-      parameterNames = [];
-    }
+    parameterNames ??= [];
 
     final argNames = parameterNames
         .map((arg) => arg.identifier?.name)
@@ -2225,13 +2102,9 @@ class InkParser extends StringParser {
     return ExternalDeclaration(funcIdentifier, argNames);
   }
 
-  /**
-   * End Knot section.
-   */
+  // End Knot section.
 
-  /**
-   * Start Logic section.
-   */
+  // Start Logic section.
 
   CharacterSet? _identifierCharSet;
 
@@ -2342,42 +2215,38 @@ class InkParser extends StringParser {
 
     final expr = definition;
 
-    if (expr != null) {
-      final check =
-          expr is NumberExpression ||
-          expr is StringExpression ||
-          expr is DivertTarget ||
-          expr is VariableReference ||
-          expr is ParsedList;
+    final check =
+        expr is NumberExpression ||
+        expr is StringExpression ||
+        expr is DivertTarget ||
+        expr is VariableReference ||
+        expr is ParsedList;
 
-      if (!check) {
-        error(
-          "initial value for a variable must be a number, constant, list or divert target",
-        );
-      }
-
-      if (parse(listElementDefinitionSeparator) != null) {
-        error(
-          "Unexpected ','. If you're trying to declare a new list, use the LIST keyword, not VAR",
-        );
-      } else if (expr is StringExpression) {
-        // Ensure string expressions are simple
-        final strExpr = expr as StringExpression;
-        if (!strExpr.isSingleString) {
-          error("Constant strings cannot contain any logic.");
-        }
-      }
-
-      final result = VariableAssignment(
-        assignedExpression: expr,
-        isGlobalDeclaration: true,
-        variableIdentifier: varName,
+    if (!check) {
+      error(
+        "initial value for a variable must be a number, constant, list or divert target",
       );
-
-      return result;
     }
 
-    return null;
+    if (parse(listElementDefinitionSeparator) != null) {
+      error(
+        "Unexpected ','. If you're trying to declare a new list, use the LIST keyword, not VAR",
+      );
+    } else if (expr is StringExpression) {
+      // Ensure string expressions are simple
+      final strExpr = expr;
+      if (!strExpr.isSingleString) {
+        error("Constant strings cannot contain any logic.");
+      }
+    }
+
+    final result = VariableAssignment(
+      assignedExpression: expr,
+      isGlobalDeclaration: true,
+      variableIdentifier: varName,
+    );
+
+    return result;
   }
 
   VariableAssignment? listDeclaration() {
@@ -2401,15 +2270,8 @@ class InkParser extends StringParser {
     final definition =
         expect(listDefinition, "list item names") as ListDefinition;
 
-    if (definition != null) {
-      definition.identifier = Identifier(varName.name);
-      return VariableAssignment(
-        variableIdentifier: varName,
-        listDef: definition,
-      );
-    }
-
-    return null;
+    definition.identifier = Identifier(varName.name);
+    return VariableAssignment(variableIdentifier: varName, listDef: definition);
   }
 
   ListDefinition? listDefinition() {
@@ -2466,9 +2328,7 @@ class InkParser extends StringParser {
           expect(expressionInt, "value to be assigned to list item")
               as NumberExpression;
 
-      if (elementValueNum != null) {
-        elementValue = elementValueNum.value as int;
-      }
+      elementValue = elementValueNum.value as int;
 
       if (needsToCloseParen) {
         whitespace();
@@ -2519,7 +2379,7 @@ class InkParser extends StringParser {
       error("initial value for a constant must be a number or divert target");
     } else if (expr is StringExpression) {
       // Ensure string expressions are simple
-      final strExpr = expr as StringExpression;
+      final strExpr = expr;
       if (!strExpr.isSingleString) {
         error("Constant strings cannot contain any logic.");
       }
@@ -2569,9 +2429,7 @@ class InkParser extends StringParser {
     disallowIncrement(logic);
 
     var contentList = castOrNull<ContentList>(logic);
-    if (contentList == null) {
-      contentList = ContentList([logic]);
-    }
+    contentList ??= ContentList([logic]);
 
     whitespace();
 
@@ -2682,7 +2540,7 @@ class InkParser extends StringParser {
   }
 
   Identifier? identifierWithMetadata() {
-    final id = identifier() as String?;
+    final id = identifier();
     if (id == null) {
       return null;
     }
@@ -2714,15 +2572,11 @@ class InkParser extends StringParser {
     return name;
   }
 
-  /**
-   * End Logic section.
-   */
+  // End Logic section.
 
-  /**
-   * Begin Sequences section.
-   */
+  // Begin Sequences section.
 
-  CharacterSet _sequenceTypeSymbols = CharacterSet("!&~\$");
+  final CharacterSet _sequenceTypeSymbols = CharacterSet("!&~\$");
 
   Sequence? innerSequence() {
     whitespace();
@@ -2748,42 +2602,16 @@ class InkParser extends StringParser {
   ParseRuleReturn? sequenceTypeAnnotation() {
     var annotation = parse(sequenceTypeSymbolAnnotation) as SequenceType?;
 
-    if (annotation == null) {
-      annotation = parse(sequenceTypeWordAnnotation) as SequenceType?;
-    }
+    annotation ??= parse(sequenceTypeWordAnnotation) as SequenceType?;
 
     if (annotation == null) {
       return null;
-    }
-
-    switch (annotation) {
-      case SequenceType.once:
-      case SequenceType.cycle:
-      case SequenceType.stopping:
-      case SequenceType.shuffle:
-        break;
-      default:
-        // Check for combined types
-        if ((annotation.value & SequenceType.shuffle.value) != 0 &&
-            (annotation.value & SequenceType.stopping.value) != 0) {
-          break;
-        } else if ((annotation.value & SequenceType.shuffle.value) != 0 &&
-            (annotation.value & SequenceType.once.value) != 0) {
-          break;
-        } else {
-          error("Sequence type combination not supported: $annotation");
-          return SequenceType.stopping;
-        }
     }
 
     return annotation;
   }
 
   ParseRuleReturn? sequenceTypeSymbolAnnotation() {
-    if (_sequenceTypeSymbols == null) {
-      _sequenceTypeSymbols = CharacterSet("!&~\$ ");
-    }
-
     var sequenceType = 0;
     final sequenceAnnotations = parseCharactersFromCharSet(
       _sequenceTypeSymbols,
@@ -2823,7 +2651,7 @@ class InkParser extends StringParser {
       exclude(whitespace),
     );
 
-    if (sequenceTypes == null || sequenceTypes.isEmpty) {
+    if (sequenceTypes.isEmpty) {
       return null;
     }
 
@@ -2892,10 +2720,6 @@ class InkParser extends StringParser {
       null,
       false,
     );
-
-    if (interleavedContentAndPipes == null) {
-      return null;
-    }
 
     final result = <ContentList>[];
 
@@ -2974,13 +2798,9 @@ class InkParser extends StringParser {
     return ContentList(content);
   }
 
-  /**
-   * End Sequences section.
-   */
+  // End Sequences section.
 
-  /**
-   * Begin Statements section.
-   */
+  // Begin Statements section.
 
   List<List<ParseRule>> _statementRulesAtLevel = [];
   List<List<ParseRule>> _statementBreakRulesAtLevel = [];
@@ -2997,11 +2817,10 @@ class InkParser extends StringParser {
     }
 
     return interleave<ParsedObject>(
-          optional(multilineWhitespace),
-          () => statementAtLevel(level),
-          () => statementsBreakForLevel(level),
-        )
-        as List<ParsedObject>;
+      optional(multilineWhitespace),
+      () => statementAtLevel(level),
+      () => statementsBreakForLevel(level),
+    );
   }
 
   ParsedObject statementAtLevel(StatementLevel level) {
@@ -3124,13 +2943,9 @@ class InkParser extends StringParser {
     };
   }
 
-  /**
-   * End Statements section.
-   */
+  // End Statements section.
 
-  /**
-   * Begin Tags section.
-   */
+  // Begin Tags section.
 
   ParsedObject? startTag() {
     whitespace();
@@ -3174,13 +2989,9 @@ class InkParser extends StringParser {
     }
   }
 
-  /**
-   * End Tags section.
-   */
+  // End Tags section.
 
-  /**
-   * Begin Whitespace section.
-   */
+  // Begin Whitespace section.
 
   final CharacterSet _inlineWhitespaceChars = CharacterSet(" \t");
 

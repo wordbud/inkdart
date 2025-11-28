@@ -44,17 +44,13 @@ abstract class Expression extends ParsedObject {
 
     for (final runtimeObj in _prototypeRuntimeConstantExpression!.content) {
       final copy = runtimeObj.copy();
-      if (copy != null) {
-        container.addContentObj(copy);
-      }
+      container.addContentObj(copy);
     }
   }
 
   @override
   String get typeName => 'Expression';
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @override
   bool equals(ParsedObject obj) => false;
 
   @override

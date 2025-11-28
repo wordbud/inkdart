@@ -56,7 +56,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   String get name => identifier?.name ?? '';
 
   @override
-  bool get hasValidName => name != null && name!.isNotEmpty;
+  bool get hasValidName => name.isNotEmpty;
 
   Identifier? identifier;
   List<Argument>? args;
@@ -69,9 +69,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     this.isFunction = false,
     bool isIncludedStory = false,
   ]) : super() {
-    if (topLevelObjects == null) {
-      topLevelObjects = [];
-    }
+    topLevelObjects ??= [];
 
     // Used by story to add includes
     preProcessTopLevelObjects(topLevelObjects);
@@ -98,13 +96,11 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     for (final obj in contentObjs) {
       final subFlow = castOrNull<FlowBase>(obj);
       if (subFlow != null) {
-        if (_firstChildFlow == null) {
-          _firstChildFlow = subFlow;
-        }
+        _firstChildFlow ??= subFlow;
 
         subFlowObjs.add(obj);
         if (subFlow.identifier?.name != null) {
-          _subFlowsByName[subFlow.identifier!.name!] = subFlow;
+          _subFlowsByName[subFlow.identifier!.name] = subFlow;
         }
       } else {
         weaveObjs.add(obj);
@@ -145,7 +141,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     final result = VariableResolveResult(this);
 
     // Search in the stitch / knot that owns the node first
-    final ownerFlow = fromNode == null ? this : closestFlowBase(fromNode);
+    final ownerFlow = closestFlowBase(fromNode);
 
     if (ownerFlow != null) {
       // Argument
@@ -283,9 +279,9 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
           error(errorMsg, childFlow);
         }
 
-        final namedContent = namedChild as RuntimeINamedContent;
+        final namedContent = namedChild;
         container.addToNamedContentOnly(namedContent);
-      } else if (obj != null) {
+      } else {
         // Other content (including entire Weaves that were grouped in the constructor)
         // At the time of writing, all FlowBases have a maximum of one piece of "other content"
         // and it's always the root Weave
@@ -462,7 +458,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
     final allDiverts = _rootWeave!.findAll<Divert>(Divert);
     for (final divert in allDiverts) {
-      if (!divert.isFunctionCall && !(divert.parent is DivertTarget)) {
+      if (!divert.isFunctionCall && divert.parent is! DivertTarget) {
         error('Functions may not contain diverts, but saw \'$divert\'', divert);
       }
     }
@@ -491,5 +487,5 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   }
 
   @override
-  String toString() => "${typeName} '$identifier'";
+  String toString() => "$typeName '$identifier'";
 }

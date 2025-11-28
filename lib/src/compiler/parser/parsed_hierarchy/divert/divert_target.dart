@@ -48,7 +48,7 @@ class DivertTarget extends Expression {
   void generateIntoContainer(RuntimeContainer container) {
     divert.generateRuntimeObject();
 
-    _runtimeDivert = divert.runtimeDivert as RuntimeDivert;
+    _runtimeDivert = divert.runtimeDivert;
     // RuntimeDivertTargetValue requires a RuntimePath parameter
     // We'll set it later in resolveReferences
     _runtimeDivertTargetValue = RuntimeDivertTargetValue(RuntimePath());
@@ -71,7 +71,7 @@ class DivertTarget extends Expression {
       var badUsage = false;
       var foundUsage = false;
 
-      final usageParent = (usageContext as Expression).parent;
+      final usageParent = (usageContext).parent;
       if (usageParent is BinaryExpression) {
         // Only allowed to compare for equality
 
@@ -104,7 +104,7 @@ class DivertTarget extends Expression {
         badUsage = true;
         foundUsage = true;
       } else if (usageParent is Choice &&
-          (usageParent as Choice).condition == usageContext) {
+          (usageParent).condition == usageContext) {
         badUsage = true;
         foundUsage = true;
       } else if (usageParent is Conditional ||
@@ -151,7 +151,7 @@ class DivertTarget extends Expression {
     }
 
     // Tell hard coded (yet variable) divert targets that they also need to be counted
-    // TODO: Only detect DivertTargets that are values rather than being used directly for
+    // INK-TODO: Only detect DivertTargets that are values rather than being used directly for
     // read or turn counts. Should be able to detect this by looking for other uses of containerForCounting
     final targetContent = divert.targetContent;
     if (targetContent != null) {

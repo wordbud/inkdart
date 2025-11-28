@@ -33,7 +33,7 @@ class Tag extends ParsedObject {
 }
 
 class LegacyTag extends Wrap<RuntimeTag> {
-  LegacyTag(RuntimeTag tag) : super(tag);
+  LegacyTag(super.tag);
 
   @override
   String get typeName => 'Tag';

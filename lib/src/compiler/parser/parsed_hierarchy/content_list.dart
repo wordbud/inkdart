@@ -47,9 +47,7 @@ class ContentList extends ParsedObject {
         final contentObjRuntime = obj.runtimeObject;
 
         // Some objects (e.g. author warnings) don't generate runtime objects
-        if (contentObjRuntime != null) {
-          container.addContentObj(contentObjRuntime);
-        }
+        container.addContentObj(contentObjRuntime);
       }
     }
 

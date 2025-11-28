@@ -83,9 +83,7 @@ class StringParser {
     state.squash();
 
     var finalResult = result;
-    if (finalResult == null) {
-      finalResult = parseSuccess;
-    }
+    finalResult ??= parseSuccess;
 
     return finalResult;
   }
@@ -104,9 +102,7 @@ class StringParser {
   ]) {
     var result = parseObject(rule);
     if (result == null) {
-      if (message == null) {
-        message = rule.toString();
-      }
+      message ??= rule.toString();
 
       String butSaw;
       final lineRemainder = lineRemainderMethod();
@@ -305,7 +301,7 @@ class StringParser {
     }
 
     if (flatten && result is List) {
-      final resultCollection = result as List<ParseRuleReturn>;
+      final resultCollection = result;
       if (resultCollection.isNotEmpty) {
         for (final obj in resultCollection) {
           list.add(obj as T);
@@ -543,7 +539,7 @@ class StringParser {
     //  - At each of the pause points, attempt to parse according to the rule
     //  - When the end point is reached (or EOF), we're done
     do {
-      // TODO: Perhaps if no pause or end characters are passed, we should check *every* character for stopRule?
+      // INK-TODO: Perhaps if no pause or end characters are passed, we should check *every* character for stopRule?
       final partialParsedString = parseUntilCharactersFromCharSet(pauseAndEnd);
 
       if (partialParsedString != null) {

@@ -168,7 +168,7 @@ class Story extends FlowBase {
     _listDefs.clear();
     for (final listDef in findAll<ListDefinition>(ListDefinition)) {
       if (listDef.identifier?.name != null) {
-        _listDefs[listDef.identifier!.name!] = listDef;
+        _listDefs[listDef.identifier!.name] = listDef;
       }
     }
 
@@ -184,7 +184,7 @@ class Story extends FlowBase {
     final rootContainer = runtimeObject as RuntimeContainer;
 
     // Export initialisation of global variables
-    // TODO: We *could* add this as a declarative block to the story itself...
+    // INK-TODO: We *could* add this as a declarative block to the story itself...
     final variableInitialisation = RuntimeContainer();
     variableInitialisation.addContentObj(RuntimeControlCommand.evalStart());
 
@@ -196,7 +196,7 @@ class Story extends FlowBase {
         if (value.listDefinition != null) {
           _listDefs[entry.key] = value.listDefinition!;
           variableInitialisation.addContentObj(
-            value.listDefinition!.runtimeObject!,
+            value.listDefinition!.runtimeObject,
           );
 
           runtimeLists.add(value.listDefinition!.runtimeListDefinition);
@@ -366,6 +366,7 @@ class Story extends FlowBase {
     }
   }
 
+  @override
   void error(String message, [ParsedObject? source, bool? isWarning]) {
     var errorType = isWarning == true ? ErrorType.warning : ErrorType.error;
 
@@ -427,8 +428,8 @@ class Story extends FlowBase {
   void addExternal(ExternalDeclaration decl) {
     if (externals.containsKey(decl.name)) {
       error('Duplicate EXTERNAL definition of \'${decl.name}\'', decl, false);
-    } else if (decl.name != null) {
-      externals[decl.name!] = decl;
+    } else {
+      externals[decl.name] = decl;
     }
   }
 
@@ -443,7 +444,7 @@ class Story extends FlowBase {
     String typeNameToPrint,
   ) {
     obj.error(
-      '${typeNameToPrint} \'$name\': name has already been used for a ${existingObj.typeName.toLowerCase()} on ${existingObj.debugMetadata}',
+      '$typeNameToPrint \'$name\': name has already been used for a ${existingObj.typeName.toLowerCase()} on ${existingObj.debugMetadata}',
     );
   }
 
@@ -463,7 +464,7 @@ class Story extends FlowBase {
         '\'$identifier\' cannot be used for the name of a ${typeNameToPrint.toLowerCase()} because it\'s a reserved keyword',
       );
       return;
-    } else if (FunctionCall.isBuiltIn(identifier.name ?? '')) {
+    } else if (FunctionCall.isBuiltIn(identifier.name)) {
       obj.error(
         '\'$identifier\' cannot be used for the name of a ${typeNameToPrint.toLowerCase()} because it\'s a built in function',
       );
@@ -473,7 +474,7 @@ class Story extends FlowBase {
 
     // Top level knots
     final maybeKnotOrFunction = contentWithNameAtLevel(
-      identifier.name ?? '',
+      identifier.name,
       FlowLevel.knot,
     );
 
@@ -481,12 +482,7 @@ class Story extends FlowBase {
 
     if (knotOrFunction != null &&
         (knotOrFunction != obj || symbolType == SymbolType.arg)) {
-      nameConflictError(
-        obj,
-        identifier.name ?? '',
-        knotOrFunction,
-        typeNameToPrint,
-      );
+      nameConflictError(obj, identifier.name, knotOrFunction, typeNameToPrint);
       return;
     }
 
@@ -499,12 +495,7 @@ class Story extends FlowBase {
       if (identifier.name == entry.key &&
           obj != entry.value &&
           entry.value.variableAssignment != obj) {
-        nameConflictError(
-          obj,
-          identifier.name ?? '',
-          entry.value,
-          typeNameToPrint,
-        );
+        nameConflictError(obj, identifier.name, entry.value, typeNameToPrint);
       }
 
       // We don't check for conflicts between individual elements in
@@ -512,12 +503,7 @@ class Story extends FlowBase {
       if (obj is! ListElementDefinition) {
         for (final item in entry.value.itemDefinitions) {
           if (identifier.name == item.name) {
-            nameConflictError(
-              obj,
-              identifier.name ?? '',
-              item,
-              typeNameToPrint,
-            );
+            nameConflictError(obj, identifier.name, item, typeNameToPrint);
           }
         }
       }
@@ -530,16 +516,14 @@ class Story extends FlowBase {
     }
 
     // Global variable collision
-    final varDecl =
-        (identifier.name != null &&
-            variableDeclarations.containsKey(identifier.name))
+    final varDecl = (variableDeclarations.containsKey(identifier.name))
         ? variableDeclarations[identifier.name]
         : null;
     if (varDecl != null &&
         varDecl != obj &&
         varDecl.isGlobalDeclaration &&
         varDecl.listDefinition == null) {
-      nameConflictError(obj, identifier.name ?? '', varDecl, typeNameToPrint);
+      nameConflictError(obj, identifier.name, varDecl, typeNameToPrint);
     }
 
     if (symbolType.index < SymbolType.subFlowAndWeave.index) {
@@ -550,12 +534,7 @@ class Story extends FlowBase {
     final path = Path(identifier);
     final targetContent = path.resolveFromContext(obj);
     if (targetContent != null && targetContent != obj) {
-      nameConflictError(
-        obj,
-        identifier.name ?? '',
-        targetContent,
-        typeNameToPrint,
-      );
+      nameConflictError(obj, identifier.name, targetContent, typeNameToPrint);
       return;
     }
 
@@ -566,15 +545,13 @@ class Story extends FlowBase {
     // Arguments to the current flow
     if (symbolType != SymbolType.arg) {
       FlowBase? flow = castOrNull<FlowBase>(obj);
-      if (flow == null) {
-        flow = closestFlowBase(obj);
-      }
+      flow ??= closestFlowBase(obj);
 
       if (flow != null && flow.hasParameters && flow.args != null) {
         for (final arg in flow.args!) {
           if (arg.identifier?.name == identifier.name) {
             obj.error(
-              '${typeNameToPrint} \'$identifier\': name has already been used for a argument to ${flow.identifier} on ${flow.debugMetadata}',
+              '$typeNameToPrint \'$identifier\': name has already been used for a argument to ${flow.identifier} on ${flow.debugMetadata}',
             );
 
             return;

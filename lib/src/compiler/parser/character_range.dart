@@ -1,8 +1,6 @@
 import 'character_set.dart';
 
-/// <summary>
-/// A class representing a character range. Allows for lazy-loading a corresponding <see cref="CharacterSet">character set</see>.
-/// </summary>
+/// A class representing a character range. Allows for lazy-loading a corresponding CharacterSet.
 class CharacterRange {
   static CharacterRange define(
     String start,
@@ -30,14 +28,9 @@ class CharacterRange {
 
   String get end => _end;
 
-  /// <summary>
-  /// Returns a <see cref="CharacterSet">character set</see> instance corresponding to the character range
-  /// represented by the current instance.
-  /// </summary>
-  /// <remarks>
-  /// The internal character set is created once and cached in memory.
-  /// </remarks>
-  /// <returns>The char set.</returns>
+  /// Returns a CharacterSet instance corresponding to the character range
+  /// represented by the current instance. The internal character set is created
+  /// once and cached in memory.
   CharacterSet toCharacterSet() {
     if (_correspondingCharSet.set.isEmpty) {
       for (int ii = start.codeUnitAt(0); ii <= end.codeUnitAt(0); ii += 1) {

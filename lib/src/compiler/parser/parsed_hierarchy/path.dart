@@ -32,12 +32,10 @@ class Path {
   String? _dotSeparatedComponents;
 
   String get dotSeparatedComponents {
-    if (_dotSeparatedComponents == null) {
-      _dotSeparatedComponents = (components ?? [])
-          .map((c) => c.name)
-          .where((name) => name.isNotEmpty)
-          .join('.');
-    }
+    _dotSeparatedComponents ??= (components ?? [])
+        .map((c) => c.name)
+        .where((name) => name.isNotEmpty)
+        .join('.');
     return _dotSeparatedComponents!;
   }
 

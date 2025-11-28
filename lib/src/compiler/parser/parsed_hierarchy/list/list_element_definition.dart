@@ -11,18 +11,13 @@ class ListElementDefinition extends ParsedObject {
   @override
   ListDefinition? get parent => super.parent as ListDefinition?;
 
-  @override
-  set parent(ParsedObject? value) {
-    super.parent = value;
-  }
-
   String get fullName {
     final parentList = parent;
     if (parentList == null) {
       throw Exception("Can't get full name without a parent list.");
     }
 
-    return '${parentList.identifier?.name}.${name}';
+    return '${parentList.identifier?.name}.$name';
   }
 
   @override
