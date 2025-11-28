@@ -1,16 +1,17 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/value.dart';
-import '../../../../runtime_engine/variable_reference.dart';
-import '../../../../runtime_engine/void.dart';
-import '../../../../misc_helpers.dart';
-import '../divert/divert.dart';
-import '../object.dart';
-import '../story.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/control_command.dart';
+import '../../../runtime_engine/divert.dart';
+import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/value.dart';
+import '../../../runtime_engine/variable_reference.dart';
+import '../../../runtime_engine/void.dart';
+import '../../../misc_helpers.dart';
+import 'divert/divert.dart';
+import 'object.dart';
+import 'story.dart';
 
 class TunnelOnwards extends ParsedObject {
-  DivertTargetValue? _overrideDivertTarget;
+  RuntimeDivertTargetValue? _overrideDivertTarget;
 
   Divert? _divertAfter;
   Divert? get divertAfter => _divertAfter;
@@ -69,16 +70,14 @@ class TunnelOnwards extends ParsedObject {
       }
       // Supply the divert target for the tunnel onwards target, either variable or more commonly, the explicit name
       // var returnDivertObj = returnRuntimeObj as Runtime.Divert;
-      final returnDivertObj = castOrNull<runtime.RuntimeDivert>(
-        returnRuntimeObj,
-      );
+      final returnDivertObj = castOrNull<RuntimeDivert>(returnRuntimeObj);
       if (returnDivertObj != null && returnDivertObj.hasVariableTarget) {
         final runtimeVarRef = RuntimeVariableReference(
           returnDivertObj.variableDivertName,
         );
         container.addContent(runtimeVarRef);
       } else {
-        _overrideDivertTarget = DivertTargetValue();
+        _overrideDivertTarget = RuntimeDivertTargetValue();
         container.addContent(_overrideDivertTarget!);
       }
     } else {

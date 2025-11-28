@@ -1,19 +1,18 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/ink_list.dart';
-import '../../../../runtime_engine/native_function_call.dart';
-import '../../../../runtime_engine/value.dart';
-import '../../../../misc_helpers.dart';
-import '../divert/divert.dart';
-import '../divert/divert_target.dart';
-import '../expression/expression.dart';
-import '../expression/number_expression.dart';
-import '../identifier.dart';
-import '../path.dart';
-import '../story.dart';
-import '../variable/variable_reference.dart';
-import 'expression.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/control_command.dart';
+import '../../../runtime_engine/divert.dart';
+import '../../../runtime_engine/ink_list.dart';
+import '../../../runtime_engine/native_function_call.dart';
+import '../../../runtime_engine/value.dart';
+import '../../../misc_helpers.dart';
+import 'divert/divert.dart';
+import 'divert/divert_target.dart';
+import 'expression/expression.dart';
+import 'expression/number_expression.dart';
+import 'identifier.dart';
+import 'path.dart';
+import 'story.dart';
+import 'variable/variable_reference.dart';
 
 class FunctionCall extends Expression {
   static bool isBuiltIn(String name) {
@@ -40,7 +39,7 @@ class FunctionCall extends Expression {
 
   List<Expression> get args => _proxyDivert.args;
 
-  runtime.RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
+  RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
 
   bool get isChoiceCount => name == 'CHOICE_COUNT';
 

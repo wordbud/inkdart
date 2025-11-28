@@ -1,5 +1,5 @@
 import '../../../../runtime_engine/i_named_content.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
+import '../../../../runtime_engine/object.dart' show RuntimeObject;
 import '../identifier.dart';
 import '../object.dart';
 

@@ -1,3 +1,4 @@
+import '../../../runtime_engine/object.dart';
 import 'object.dart';
 
 class AuthorWarning extends ParsedObject {

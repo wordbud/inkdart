@@ -1,9 +1,9 @@
 import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/divert.dart';
 import '../../../../runtime_engine/i_named_content.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../runtime_engine/variable_assignment.dart' as runtime;
 import '../../../../misc_helpers.dart';
+import '../../../../runtime_engine/object.dart';
+import '../../../../runtime_engine/variable_assignment.dart';
 import '../argument.dart';
 import '../choice.dart';
 import '../divert/divert.dart';
@@ -34,7 +34,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
   Weave? _rootWeave;
   final Map<String, FlowBase> _subFlowsByName = {};
-  runtime.RuntimeDivert? _startingSubFlowDivert;
+  RuntimeDivert? _startingSubFlowDivert;
   RuntimeObject? _startingSubFlowRuntime;
   FlowBase? _firstChildFlow;
   final Map<String, VariableAssignment> variableDeclarations = {};
@@ -268,7 +268,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
         if (contentIdx == 0 &&
             !childFlow.hasParameters &&
             flowLevel == FlowLevel.knot) {
-          _startingSubFlowDivert = runtime.RuntimeDivert();
+          _startingSubFlowDivert = RuntimeDivert();
           container.addContent(_startingSubFlowDivert!);
           _startingSubFlowRuntime = childFlowRuntime;
         }
@@ -321,7 +321,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     // back onto the evaluation stack.
     for (var ii = args!.length - 1; ii >= 0; --ii) {
       final paramName = args![ii].identifier?.name;
-      final assign = runtime.RuntimeVariableAssignment(paramName, true);
+      final assign = RuntimeVariableAssignment(paramName, true);
       container.addContent(assign);
     }
   }

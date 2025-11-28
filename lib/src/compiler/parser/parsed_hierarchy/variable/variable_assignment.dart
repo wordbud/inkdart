@@ -1,7 +1,7 @@
 import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../runtime_engine/variable_assignment.dart' as runtime;
 import '../../../../misc_helpers.dart';
+import '../../../../runtime_engine/object.dart';
+import '../../../../runtime_engine/variable_assignment.dart';
 import '../expression/expression.dart';
 import '../flow/closest_flow_base.dart';
 import '../flow/flow_base.dart';
@@ -13,7 +13,7 @@ import '../symbol_type.dart';
 import 'variable_reference.dart';
 
 class VariableAssignment extends ParsedObject {
-  runtime.RuntimeVariableAssignment? _runtimeAssignment;
+  RuntimeVariableAssignment? _runtimeAssignment;
 
   String get variableName => variableIdentifier.name ?? '';
 
@@ -88,7 +88,7 @@ class VariableAssignment extends ParsedObject {
       container.addContent(listDefinition!.runtimeObject);
     }
 
-    _runtimeAssignment = runtime.RuntimeVariableAssignment(
+    _runtimeAssignment = RuntimeVariableAssignment(
       variableName,
       isNewTemporaryDeclaration,
     );

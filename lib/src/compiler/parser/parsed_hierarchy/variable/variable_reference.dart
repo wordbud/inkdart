@@ -1,17 +1,16 @@
 import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/variable_reference.dart' as runtime;
 import '../../../../misc_helpers.dart';
+import '../../../../runtime_engine/variable_reference.dart';
 import '../content_list.dart';
 import '../expression/expression.dart';
 import '../flow/flow_base.dart';
 import '../identifier.dart';
-import '../object.dart';
 import '../path.dart';
 import '../story.dart';
 import '../weave.dart';
 
 class VariableReference extends Expression {
-  runtime.RuntimeVariableReference? _runtimeVarRef;
+  RuntimeVariableReference? _runtimeVarRef;
 
   // - Normal variables have a single item in their "path"
   // - Knot/stitch names for read counts are actual dot-separated paths
@@ -36,7 +35,7 @@ class VariableReference extends Expression {
   bool isConstantReference = false;
   bool isListItemReference = false;
 
-  runtime.RuntimeVariableReference? get runtimeVarRef => _runtimeVarRef;
+  RuntimeVariableReference? get runtimeVarRef => _runtimeVarRef;
 
   final List<Identifier> pathIdentifiers;
 
@@ -60,7 +59,7 @@ class VariableReference extends Expression {
       return;
     }
 
-    _runtimeVarRef = runtime.RuntimeVariableReference(name);
+    _runtimeVarRef = RuntimeVariableReference(name);
 
     // List item reference?
     // Path might be to a list (listName.listItemName or just listItemName)

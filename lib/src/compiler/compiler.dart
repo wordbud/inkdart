@@ -1,8 +1,8 @@
-import '../../runtime_engine/debug_metadata.dart';
-import '../../runtime_engine/error.dart';
-import '../../runtime_engine/story.dart' as runtime;
-import '../../runtime_engine/value.dart';
-import '../../misc_helpers.dart';
+import '../runtime_engine/debug_metadata.dart';
+import '../runtime_engine/error.dart';
+import '../runtime_engine/story.dart';
+import '../runtime_engine/value.dart';
+import '../misc_helpers.dart';
 import 'compiler_options.dart';
 import 'debug_source_range.dart';
 import 'parser/error_type.dart';
@@ -14,7 +14,7 @@ export 'compiler_options.dart';
 export 'parser/ink_parser.dart';
 export 'parser/statement_level.dart';
 export 'file_handler/json_file_handler.dart';
-export '../../runtime_engine/story.dart';
+export '../runtime_engine/story.dart';
 
 class Compiler {
   final List<String> _errors = [];
@@ -41,8 +41,8 @@ class Compiler {
     return _parsedStory!;
   }
 
-  runtime.Story? _runtimeStory;
-  runtime.Story get runtimeStory {
+  RuntimeStory? _runtimeStory;
+  RuntimeStory get runtimeStory {
     if (_runtimeStory == null) {
       throw StateError("Compilation failed.");
     }
@@ -66,7 +66,7 @@ class Compiler {
     : _inputString = inkSource,
       _options = options ?? CompilerOptions();
 
-  runtime.Story compile() {
+  RuntimeStory compile() {
     _parser = InkParser(
       inputString,
       _options.sourceFilename,

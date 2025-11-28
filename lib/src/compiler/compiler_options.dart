@@ -1,4 +1,4 @@
-import '../../runtime_engine/error.dart';
+import '../runtime_engine/error.dart';
 import 'i_file_handler.dart';
 
 class CompilerOptions {

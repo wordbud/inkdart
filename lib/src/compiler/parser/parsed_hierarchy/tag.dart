@@ -1,6 +1,6 @@
-import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../runtime_engine/tag.dart';
+import '../../../runtime_engine/control_command.dart';
+import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/tag.dart';
 import 'object.dart';
 import 'wrap.dart';
 

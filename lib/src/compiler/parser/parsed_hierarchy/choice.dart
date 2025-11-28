@@ -1,26 +1,26 @@
-import '../../../../runtime_engine/choice_point.dart';
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/path.dart' as runtime;
-import '../../../../runtime_engine/value.dart';
-import '../../../../runtime_engine/variable_assignment.dart' as runtime;
-import '../../../../misc_helpers.dart';
-import '../content_list.dart';
-import '../expression/expression.dart';
-import '../i_named_content.dart';
-import '../i_weave_point.dart';
-import '../identifier.dart';
-import '../object.dart';
-import '../story.dart';
-import '../symbol_type.dart';
+import '../../../runtime_engine/choice_point.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/control_command.dart';
+import '../../../runtime_engine/divert.dart';
+import '../../../runtime_engine/i_named_content.dart';
+import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/path.dart';
+import '../../../runtime_engine/value.dart';
+import '../../../runtime_engine/variable_assignment.dart';
+import 'content_list.dart';
+import 'expression/expression.dart';
+import 'i_weave_point.dart';
+import 'identifier.dart';
+import 'object.dart';
+import 'story.dart';
+import 'symbol_type.dart';
 
 class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   Expression? _condition;
   RuntimeContainer? _innerContentContainer;
   RuntimeContainer? _outerContainer;
-  ChoicePoint? _runtimeChoice;
-  ChoicePoint get runtimeChoice {
+  RuntimeChoicePoint? _runtimeChoice;
+  RuntimeChoicePoint get runtimeChoice {
     if (_runtimeChoice == null) {
       throw Exception();
     }
@@ -28,12 +28,12 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     return _runtimeChoice!;
   }
 
-  DivertTargetValue? _returnToR1;
-  DivertTargetValue? _returnToR2;
+  RuntimeDivertTargetValue? _returnToR1;
+  RuntimeDivertTargetValue? _returnToR2;
   RuntimeContainer? _r1Label;
   RuntimeContainer? _r2Label;
-  runtime.RuntimeDivert? _divertToStartContentOuter;
-  runtime.RuntimeDivert? _divertToStartContentInner;
+  RuntimeDivert? _divertToStartContentOuter;
+  RuntimeDivert? _divertToStartContentInner;
   RuntimeContainer? _startContentRuntimeContainer;
 
   final ContentList startContent;
@@ -147,7 +147,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     //  ]
     //
 
-    _runtimeChoice = ChoicePoint(onceOnly);
+    _runtimeChoice = RuntimeChoicePoint(onceOnly);
     _runtimeChoice!.isInvisibleDefault = isInvisibleDefault;
 
     if (startContent != null ||
@@ -164,17 +164,17 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
       //  - We can't use a function since it uses a call stack element, which would
       //    put temporary values out of scope. Instead we manually divert around.
       //  - $r is a variable divert target contains the return point
-      _returnToR1 = DivertTargetValue();
+      _returnToR1 = RuntimeDivertTargetValue();
       _outerContainer!.addContent(_returnToR1!);
 
-      final varAssign = runtime.RuntimeVariableAssignment('\$r', true);
+      final varAssign = RuntimeVariableAssignment('\$r', true);
       _outerContainer!.addContent(varAssign);
 
       // Mark the start of the choice text generation, so that the runtime
       // knows where to rewind to to extract the content from the output stream.
       _outerContainer!.addContent(RuntimeControlCommand.beginString());
 
-      _divertToStartContentOuter = runtime.RuntimeDivert();
+      _divertToStartContentOuter = RuntimeDivert();
       _outerContainer!.addContent(_divertToStartContentOuter!);
 
       // Start content itself in a named container
@@ -183,7 +183,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
       _startContentRuntimeContainer!.name = 's';
 
       // Effectively, the "return" statement - return to the point specified by $r
-      final varDivert = runtime.RuntimeDivert();
+      final varDivert = RuntimeDivert();
       varDivert.variableDivertName = '\$r';
       _startContentRuntimeContainer!.addContent(varDivert);
 
@@ -235,15 +235,15 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     if (startContent != null) {
       // Set the return point when jumping back into the start content
       //  - In this case, it's the $r2 point, within the choice content "c".
-      _returnToR2 = DivertTargetValue();
+      _returnToR2 = RuntimeDivertTargetValue();
       _innerContentContainer!.addContent(RuntimeControlCommand.evalStart());
       _innerContentContainer!.addContent(_returnToR2!);
       _innerContentContainer!.addContent(RuntimeControlCommand.evalEnd());
-      final varAssign = runtime.RuntimeVariableAssignment('\$r', true);
+      final varAssign = RuntimeVariableAssignment('\$r', true);
       _innerContentContainer!.addContent(varAssign);
 
       // Main divert into start content
-      _divertToStartContentInner = runtime.RuntimeDivert();
+      _divertToStartContentInner = RuntimeDivert();
       _innerContentContainer!.addContent(_divertToStartContentInner!);
 
       // Define label to return to

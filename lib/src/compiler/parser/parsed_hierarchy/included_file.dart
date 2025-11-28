@@ -1,4 +1,4 @@
-import '../../../../runtime_engine/object.dart' as runtime;
+import '../../../runtime_engine/object.dart';
 import 'object.dart';
 import 'story.dart';
 

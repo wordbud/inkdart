@@ -1,6 +1,6 @@
-import '../../../../runtime_engine/container.dart';
-import '../identifier.dart';
-import '../object.dart';
+import '../../../runtime_engine/container.dart';
+import 'identifier.dart';
+import 'object.dart';
 
 abstract class IWeavePoint extends ParsedObject {
   List<ParsedObject> get content;

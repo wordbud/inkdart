@@ -1,17 +1,12 @@
-// This is a very large file (3420+ lines in TypeScript)
-// Ported from TypeScript InkParser.ts
-// All methods and logic preserved from original
-
-import '../../../../runtime_engine/debug_metadata.dart';
-import '../../../../runtime_engine/error.dart';
-import '../../../../runtime_engine/glue.dart' as runtime;
-import '../../../../misc_helpers.dart';
-import '../error_type.dart';
+import '../../misc_helpers.dart';
+import '../../runtime_engine/debug_metadata.dart';
+import '../../runtime_engine/error.dart';
+import '../../runtime_engine/glue.dart';
+import '../i_file_handler.dart';
 import '../file_handler/default_file_handler.dart';
-import '../file_handler/i_file_handler.dart';
-import '../flow_decl.dart';
-import '../infix_operator.dart';
-import '../statement_level.dart';
+import 'flow_decl.dart';
+import 'infix_operator.dart';
+import 'statement_level.dart';
 import 'character_range.dart';
 import 'character_set.dart';
 import 'comment_eliminator.dart';
@@ -2522,7 +2517,7 @@ class InkParser extends StringParser {
     // surrounding the glue.
     final glueStr = parseString("<>");
     if (glueStr != null) {
-      return Glue(runtime.RuntimeGlue());
+      return Glue(RuntimeGlue());
     }
 
     return null;

@@ -1,22 +1,22 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../misc_helpers.dart';
-import '../author_warning.dart';
-import '../choice.dart';
-import '../conditional/conditional.dart';
-import '../declaration/constant_declaration.dart';
-import '../divert/divert.dart';
-import '../flow/flow_base.dart';
-import '../gather/gather.dart';
-import '../gather/gather_point_to_resolve.dart';
-import '../i_weave_point.dart';
-import '../object.dart';
-import '../sequence/sequence.dart';
-import '../story.dart';
-import '../text.dart';
-import '../tunnel_onwards.dart';
-import '../variable/variable_assignment.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/divert.dart';
+import '../../../misc_helpers.dart';
+import 'author_warning.dart';
+import 'choice.dart';
+import 'conditional/conditional.dart';
+import 'declaration/constant_declaration.dart';
+import 'divert/divert.dart';
+import 'flow/flow_base.dart';
+import 'gather/gather.dart';
+import 'gather/gather_point_to_resolve.dart';
+import 'i_weave_point.dart';
+import 'object.dart';
+import 'sequence/sequence.dart';
+import 'story.dart';
+import 'text.dart';
+import 'tunnel_onwards.dart';
+import 'variable/variable_assignment.dart';
 
 typedef BadTerminationHandler = void Function(ParsedObject terminatingObj);
 
@@ -288,11 +288,11 @@ class Weave extends ParsedObject {
         }
       }
 
-      runtime.RuntimeDivert? divert;
+      RuntimeDivert? divert;
       if (looseEnd is Divert) {
-        divert = looseEnd.runtimeObject as runtime.RuntimeDivert;
+        divert = looseEnd.runtimeObject as RuntimeDivert;
       } else {
-        divert = runtime.RuntimeDivert();
+        divert = RuntimeDivert();
         final looseWeavePoint = looseEnd as IWeavePoint;
         if (looseWeavePoint.runtimeContainer == null) {
           throw Exception();

@@ -1,6 +1,6 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../misc_helpers.dart';
+import '../../../misc_helpers.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/object.dart';
 import 'object.dart';
 import 'text.dart';
 

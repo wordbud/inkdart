@@ -1,6 +1,6 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/i_named_content.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
+import '../../../../runtime_engine/object.dart';
 import '../identifier.dart';
 import '../i_weave_point.dart';
 import '../object.dart';

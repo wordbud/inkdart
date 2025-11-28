@@ -1,8 +1,8 @@
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/object.dart' as runtime;
+import '../../../../runtime_engine/divert.dart';
+import '../../../../runtime_engine/object.dart';
 
 class SequenceDivertToResolve {
-  final runtime.RuntimeDivert divert;
+  final RuntimeDivert divert;
   final RuntimeObject targetContent;
 
   SequenceDivertToResolve(this.divert, this.targetContent);

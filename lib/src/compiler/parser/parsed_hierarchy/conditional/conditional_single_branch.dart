@@ -1,7 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
 import '../../../../runtime_engine/native_function_call.dart';
+import '../../../../runtime_engine/object.dart' show RuntimeObject;
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
 import '../expression/expression.dart';
@@ -12,7 +13,7 @@ import '../weave.dart';
 
 class ConditionalSingleBranch extends ParsedObject {
   RuntimeContainer? _contentContainer;
-  runtime.RuntimeDivert? _conditionalDivert;
+  RuntimeDivert? _conditionalDivert;
   Expression? _ownExpression;
   Weave? _innerWeave;
   // bool condition, e.g.:
@@ -49,7 +50,7 @@ class ConditionalSingleBranch extends ParsedObject {
   bool isElse = false;
   bool isInline = false;
 
-  runtime.RuntimeDivert? returnDivert;
+  RuntimeDivert? returnDivert;
 
   ConditionalSingleBranch([List<ParsedObject>? content]) : super() {
     // Branches are allowed to be empty
@@ -97,7 +98,7 @@ class ConditionalSingleBranch extends ParsedObject {
       container.addContent(RuntimeControlCommand.duplicate());
     }
 
-    _conditionalDivert = runtime.RuntimeDivert();
+    _conditionalDivert = RuntimeDivert();
 
     // else clause is unconditional catch-all, otherwise the divert is conditional
     _conditionalDivert!.isConditional = !isElse;
@@ -145,7 +146,7 @@ class ConditionalSingleBranch extends ParsedObject {
 
     container.addToNamedContentOnly(_contentContainer!);
 
-    returnDivert = runtime.RuntimeDivert();
+    returnDivert = RuntimeDivert();
     _contentContainer!.addContent(returnDivert!);
 
     return container;

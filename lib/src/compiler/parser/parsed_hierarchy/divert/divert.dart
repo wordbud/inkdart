@@ -1,7 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
-import '../../../../runtime_engine/path.dart' as runtime;
+import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
+import '../../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../../runtime_engine/path.dart' show RuntimePath;
 import '../../../../runtime_engine/push_pop.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
@@ -21,8 +22,8 @@ class Divert extends ParsedObject {
 
   final Path? target;
   ParsedObject? targetContent;
-  runtime.RuntimeDivert? _runtimeDivert;
-  runtime.RuntimeDivert get runtimeDivert {
+  RuntimeDivert? _runtimeDivert;
+  RuntimeDivert get runtimeDivert {
     if (_runtimeDivert == null) {
       throw Exception();
     }
@@ -30,7 +31,7 @@ class Divert extends ParsedObject {
     return _runtimeDivert!;
   }
 
-  set runtimeDivert(runtime.RuntimeDivert value) {
+  set runtimeDivert(RuntimeDivert value) {
     _runtimeDivert = value;
   }
 
@@ -63,7 +64,7 @@ class Divert extends ParsedObject {
       return RuntimeControlCommand.done();
     }
 
-    runtimeDivert = runtime.RuntimeDivert();
+    runtimeDivert = RuntimeDivert();
 
     // Normally we resolve the target content during the
     // Resolve phase, since we expect all runtime objects to
@@ -129,7 +130,7 @@ class Divert extends ParsedObject {
               break;
             }
 
-            final varPointer = VariablePointerValue(varRef.name);
+            final varPointer = RuntimeVariablePointerValue(varRef.name);
             container.addContent(varPointer);
           } else {
             // Normal value being passed: evaluate it as normal

@@ -1,8 +1,8 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/debug_metadata.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../runtime_engine/path.dart' as runtime;
-import '../../../../misc_helpers.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/debug_metadata.dart';
+import '../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../misc_helpers.dart';
+import '../../../runtime_engine/path.dart' show RuntimePath;
 import 'find_query_func.dart';
 import 'story.dart';
 
@@ -200,9 +200,7 @@ abstract class ParsedObject {
   }
 
   void error(String message, [ParsedObject? source, bool isWarning = false]) {
-    if (source == null) {
-      source = this;
-    }
+    source ??= this;
 
     // Only allow a single parsed object to have a single error *directly* associated with it
     if ((source._alreadyHadError && !isWarning) ||

@@ -1,6 +1,6 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/object.dart' as runtime;
+import '../../../../runtime_engine/object.dart' show RuntimeObject;
 import '../object.dart';
 
 abstract class Expression extends ParsedObject {

@@ -1,8 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/native_function_call.dart';
 import '../../../../runtime_engine/value.dart';
-import '../../../../runtime_engine/variable_assignment.dart' as runtime;
-import '../../../../runtime_engine/variable_reference.dart' as runtime;
+import '../../../../runtime_engine/variable_assignment.dart' show RuntimeVariableAssignment;
+import '../../../../runtime_engine/variable_reference.dart' show RuntimeVariableReference;
 import '../content_list.dart';
 import '../flow/flow_base.dart';
 import '../identifier.dart';
@@ -11,7 +11,7 @@ import '../weave.dart';
 import 'expression.dart';
 
 class IncDecExpression extends Expression {
-  runtime.RuntimeVariableAssignment? _runtimeAssignment;
+  RuntimeVariableAssignment? _runtimeAssignment;
 
   bool isInc;
   Expression? expression;
@@ -41,7 +41,7 @@ class IncDecExpression extends Expression {
     // Reverse polish notation: (x 1 +) (assign to x)
 
     // 1.
-    container.addContent(runtime.RuntimeVariableReference(varIdentifier?.name));
+    container.addContent(RuntimeVariableReference(varIdentifier?.name));
 
     // 2.
     // - Expression used in the form ~ x += y

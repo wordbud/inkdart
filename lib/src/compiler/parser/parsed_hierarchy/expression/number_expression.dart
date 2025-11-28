@@ -1,3 +1,4 @@
+import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
 import '../object.dart';

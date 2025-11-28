@@ -1,5 +1,5 @@
-import '../../../../runtime_engine/object.dart' as runtime;
-import '../../../../runtime_engine/value.dart';
+import '../../../runtime_engine/object.dart';
+import '../../../runtime_engine/value.dart';
 import 'object.dart';
 
 class Text extends ParsedObject {

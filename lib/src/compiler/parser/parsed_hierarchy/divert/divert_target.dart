@@ -1,5 +1,5 @@
 import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
 import '../choice.dart';
@@ -16,8 +16,8 @@ import '../variable/variable_reference.dart';
 import 'divert.dart';
 
 class DivertTarget extends Expression {
-  runtime.RuntimeDivert? _runtimeDivert;
-  runtime.RuntimeDivert get runtimeDivert {
+  RuntimeDivert? _runtimeDivert;
+  RuntimeDivert get runtimeDivert {
     if (_runtimeDivert == null) {
       throw Exception();
     }
@@ -25,8 +25,8 @@ class DivertTarget extends Expression {
     return _runtimeDivert!;
   }
 
-  DivertTargetValue? _runtimeDivertTargetValue;
-  DivertTargetValue get runtimeDivertTargetValue {
+  RuntimeDivertTargetValue? _runtimeDivertTargetValue;
+  RuntimeDivertTargetValue get runtimeDivertTargetValue {
     if (_runtimeDivertTargetValue == null) {
       throw Exception();
     }
@@ -47,8 +47,8 @@ class DivertTarget extends Expression {
   void generateIntoContainer(RuntimeContainer container) {
     divert.generateRuntimeObject();
 
-    _runtimeDivert = divert.runtimeDivert as runtime.RuntimeDivert;
-    _runtimeDivertTargetValue = DivertTargetValue();
+    _runtimeDivert = divert.runtimeDivert as RuntimeDivert;
+    _runtimeDivertTargetValue = RuntimeDivertTargetValue();
 
     container.addContent(runtimeDivertTargetValue);
   }

@@ -1,7 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/divert.dart';
 import '../../../../runtime_engine/native_function_call.dart';
+import '../../../../runtime_engine/object.dart';
 import '../../../../runtime_engine/value.dart';
 import '../content_list.dart';
 import '../object.dart';
@@ -109,7 +110,7 @@ class Sequence extends ParsedObject {
         container.addContent(RuntimeIntValue(lastIdx));
         container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
 
-        final skipShuffleDivert = runtime.RuntimeDivert();
+        final skipShuffleDivert = RuntimeDivert();
         skipShuffleDivert.isConditional = true;
         container.addContent(skipShuffleDivert);
 
@@ -147,7 +148,7 @@ class Sequence extends ParsedObject {
       container.addContent(RuntimeControlCommand.evalEnd());
 
       // Divert branch for this sequence element
-      final sequenceDivert = runtime.RuntimeDivert();
+      final sequenceDivert = RuntimeDivert();
       sequenceDivert.isConditional = true;
       container.addContent(sequenceDivert);
 
@@ -170,7 +171,7 @@ class Sequence extends ParsedObject {
       );
 
       // When sequence element is complete, divert back to end of sequence
-      final seqBranchCompleteDivert = runtime.RuntimeDivert();
+      final seqBranchCompleteDivert = RuntimeDivert();
       contentContainerForSequenceBranch.addContent(seqBranchCompleteDivert);
       container.addToNamedContentOnly(contentContainerForSequenceBranch);
 
@@ -184,10 +185,7 @@ class Sequence extends ParsedObject {
     return container;
   }
 
-  void addDivertToResolve(
-    runtime.RuntimeDivert divert,
-    RuntimeObject targetContent,
-  ) {
+  void addDivertToResolve(RuntimeDivert divert, RuntimeObject targetContent) {
     _sequenceDivertsToResolve.add(
       SequenceDivertToResolve(divert, targetContent),
     );

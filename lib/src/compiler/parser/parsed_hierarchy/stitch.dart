@@ -1,4 +1,4 @@
-import '../argument.dart';
+import 'argument.dart';
 import 'flow/flow_base.dart';
 import 'flow/flow_level.dart';
 import 'identifier.dart';

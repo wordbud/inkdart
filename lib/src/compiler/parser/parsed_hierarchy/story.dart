@@ -1,24 +1,22 @@
-import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/error.dart';
-import '../../../../runtime_engine/list_definition.dart' as runtime;
-import '../../../../runtime_engine/story.dart' as runtime;
-import '../../../../runtime_engine/variable_assignment.dart' as runtime;
-import '../../../../misc_helpers.dart';
+import '../../../runtime_engine/container.dart';
+import '../../../runtime_engine/control_command.dart';
+import '../../../runtime_engine/error.dart';
+import '../../../misc_helpers.dart';
+import '../../../runtime_engine/list_definition.dart';
+import '../../../runtime_engine/story.dart';
+import '../../../runtime_engine/variable_assignment.dart';
 import '../error_type.dart';
-import '../flow/closest_flow_base.dart';
-import '../flow/flow_base.dart';
-import '../flow/flow_level.dart';
-import '../function_call.dart';
-import '../identifier.dart';
-import '../path.dart';
-import '../symbol_type.dart';
-import '../variable/variable_assignment.dart';
+import 'flow/closest_flow_base.dart';
+import 'flow/flow_base.dart';
+import 'flow/flow_level.dart';
+import 'function_call.dart';
+import 'identifier.dart';
+import 'path.dart';
+import 'symbol_type.dart';
 import 'author_warning.dart';
 import 'declaration/constant_declaration.dart';
 import 'declaration/external_declaration.dart';
 import 'expression/expression.dart';
-import 'flow/flow_base.dart';
 import 'included_file.dart';
 import 'list/list_definition.dart';
 import 'list/list_element_definition.dart';
@@ -209,10 +207,7 @@ class Story extends FlowBase {
           value.expression!.generateIntoContainer(variableInitialisation);
         }
 
-        final runtimeVarAss = runtime.RuntimeVariableAssignment(
-          entry.key,
-          true,
-        );
+        final runtimeVarAss = RuntimeVariableAssignment(entry.key, true);
         runtimeVarAss.isGlobal = true;
         variableInitialisation.addContent(runtimeVarAss);
       }
