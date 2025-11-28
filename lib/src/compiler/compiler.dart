@@ -1,0 +1,164 @@
+import '../../runtime_engine/debug_metadata.dart';
+import '../../runtime_engine/error.dart';
+import '../../runtime_engine/story.dart' as runtime;
+import '../../runtime_engine/value.dart';
+import '../../misc_helpers.dart';
+import 'compiler_options.dart';
+import 'debug_source_range.dart';
+import 'parser/error_type.dart';
+import 'parser/ink_parser.dart';
+import 'parser/parsed_hierarchy/story.dart';
+import 'stats.dart';
+
+export 'compiler_options.dart';
+export 'parser/ink_parser.dart';
+export 'parser/statement_level.dart';
+export 'file_handler/json_file_handler.dart';
+export '../../runtime_engine/story.dart';
+
+class Compiler {
+  final List<String> _errors = [];
+  List<String> get errors => _errors;
+
+  final List<String> _warnings = [];
+  List<String> get warnings => _warnings;
+
+  final List<String> _authorMessages = [];
+  List<String> get authorMessages => _authorMessages;
+
+  final String _inputString;
+  String get inputString => _inputString;
+
+  final CompilerOptions _options;
+  CompilerOptions get options => _options;
+
+  Story? _parsedStory;
+  Story get parsedStory {
+    if (_parsedStory == null) {
+      throw StateError("Parsed story is null");
+    }
+
+    return _parsedStory!;
+  }
+
+  runtime.Story? _runtimeStory;
+  runtime.Story get runtimeStory {
+    if (_runtimeStory == null) {
+      throw StateError("Compilation failed.");
+    }
+
+    return _runtimeStory!;
+  }
+
+  InkParser? _parser;
+  InkParser get parser {
+    if (_parser == null) {
+      throw StateError("Parser is null");
+    }
+
+    return _parser!;
+  }
+
+  final List<DebugSourceRange> _debugSourceRanges = [];
+  List<DebugSourceRange> get debugSourceRanges => _debugSourceRanges;
+
+  Compiler(String inkSource, [CompilerOptions? options])
+      : _inputString = inkSource,
+        _options = options ?? CompilerOptions();
+
+  runtime.Story compile() {
+    _parser = InkParser(
+      inputString,
+      _options.sourceFilename,
+      onError,
+      null,
+      _options.fileHandler,
+    );
+
+    _parsedStory = parser.parseStory();
+
+    if (errors.isEmpty) {
+      parsedStory.countAllVisits = _options.countAllVisits;
+      _runtimeStory = parsedStory.exportRuntime(onError);
+    } else {
+      _runtimeStory = null;
+    }
+
+    return runtimeStory;
+  }
+
+  void retrieveDebugSourceForLatestContent() {
+    for (final outputObj in runtimeStory.state.outputStream) {
+      final textContent = castOrNull<RuntimeStringValue>(outputObj);
+      if (textContent != null) {
+        final range = DebugSourceRange(
+          length: textContent.value?.length ?? 0,
+          debugMetadata: textContent.debugMetadata,
+          text: textContent.value ?? "unknown",
+        );
+
+        _debugSourceRanges.add(range);
+      }
+    }
+  }
+
+  Stats? generateStats() {
+    if (_parsedStory == null) {
+      return null;
+    }
+    return generateStoryStats(_parsedStory!);
+  }
+
+  RuntimeDebugMetadata? debugMetadataForContentAtOffset(int offset) {
+    var currOffset = 0;
+
+    RuntimeDebugMetadata? lastValidMetadata;
+    for (final range in _debugSourceRanges) {
+      if (range.debugMetadata != null) {
+        lastValidMetadata = range.debugMetadata;
+      }
+
+      if (offset >= currOffset && offset < currOffset + range.length) {
+        return lastValidMetadata;
+      }
+
+      currOffset += range.length;
+    }
+
+    return null;
+  }
+
+  void onError(String message, ErrorType errorType) {
+    switch (errorType) {
+      case ErrorType.author:
+        _authorMessages.add(message);
+        break;
+
+      case ErrorType.warning:
+        _warnings.add(message);
+        break;
+
+      case ErrorType.error:
+        _errors.add(message);
+        break;
+    }
+
+    if (_options.errorHandler != null) {
+      // Convert ErrorType to InkErrorType
+      InkErrorType inkErrorType;
+      switch (errorType) {
+        case ErrorType.author:
+          inkErrorType = InkErrorType.author;
+          break;
+        case ErrorType.warning:
+          inkErrorType = InkErrorType.warning;
+          break;
+        case ErrorType.error:
+          inkErrorType = InkErrorType.error;
+          break;
+      }
+      _options.errorHandler!(message, inkErrorType);
+    }
+  }
+}
+

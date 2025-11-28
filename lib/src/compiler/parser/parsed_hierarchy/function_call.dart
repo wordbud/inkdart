@@ -1,0 +1,286 @@
+import '../../../../runtime_engine/container.dart';
+import '../../../../runtime_engine/control_command.dart';
+import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/ink_list.dart';
+import '../../../../runtime_engine/native_function_call.dart';
+import '../../../../runtime_engine/value.dart';
+import '../../../../misc_helpers.dart';
+import '../divert/divert.dart';
+import '../divert/divert_target.dart';
+import '../expression/expression.dart';
+import '../expression/number_expression.dart';
+import '../identifier.dart';
+import '../path.dart';
+import '../story.dart';
+import '../variable/variable_reference.dart';
+import 'expression.dart';
+
+class FunctionCall extends Expression {
+  static bool isBuiltIn(String name) {
+    if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
+      return true;
+    }
+
+    return name == 'CHOICE_COUNT' ||
+        name == 'TURNS_SINCE' ||
+        name == 'TURNS' ||
+        name == 'RANDOM' ||
+        name == 'SEED_RANDOM' ||
+        name == 'LIST_VALUE' ||
+        name == 'LIST_RANDOM' ||
+        name == 'READ_COUNT';
+  }
+
+  final Divert _proxyDivert;
+  Divert get proxyDivert => _proxyDivert;
+  DivertTarget? _divertTargetToCount;
+  VariableReference? _variableReferenceToCount;
+
+  String get name => (_proxyDivert.target as Path).firstComponent ?? '';
+
+  List<Expression> get args => _proxyDivert.args;
+
+  runtime.RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
+
+  bool get isChoiceCount => name == 'CHOICE_COUNT';
+
+  bool get isTurns => name == 'TURNS';
+
+  bool get isTurnsSince => name == 'TURNS_SINCE';
+
+  bool get isRandom => name == 'RANDOM';
+
+  bool get isSeedRandom => name == 'SEED_RANDOM';
+
+  bool get isListRange => name == 'LIST_RANGE';
+
+  bool get isListRandom => name == 'LIST_RANDOM';
+
+  bool get isReadCount => name == 'READ_COUNT';
+
+  bool shouldPopReturnedValue = false;
+
+  FunctionCall(Identifier functionName, List<Expression> args) : super() {
+    _proxyDivert = Divert(Path(functionName), args);
+    _proxyDivert.isFunctionCall = true;
+    addContent(_proxyDivert);
+  }
+
+  @override
+  String get typeName => 'FunctionCall';
+
+  @override
+  void generateIntoContainer(RuntimeContainer container) {
+    final foundList = story.resolveList(name);
+
+    var usingProxyDivert = false;
+
+    if (isChoiceCount) {
+      if (args.isNotEmpty) {
+        error("The CHOICE_COUNT() function shouldn't take any arguments");
+      }
+
+      container.addContent(RuntimeControlCommand.choiceCount());
+    } else if (isTurns) {
+      if (args.isNotEmpty) {
+        error("The TURNS() function shouldn't take any arguments");
+      }
+
+      container.addContent(RuntimeControlCommand.turns());
+    } else if (isTurnsSince || isReadCount) {
+      final divertTarget = castOrNull<DivertTarget>(args[0]);
+      final variableDivertTarget = castOrNull<VariableReference>(args[0]);
+
+      if (args.length != 1 ||
+          (divertTarget == null && variableDivertTarget == null)) {
+        error(
+          'The ${name}() function should take one argument: a divert target to the target knot, stitch, gather or choice you want to check. e.g. TURNS_SINCE(-> myKnot)',
+        );
+        return;
+      }
+
+      if (divertTarget != null) {
+        _divertTargetToCount = divertTarget;
+        addContent(_divertTargetToCount!);
+
+        _divertTargetToCount!.generateIntoContainer(container);
+      } else if (variableDivertTarget != null) {
+        _variableReferenceToCount = variableDivertTarget;
+        addContent(_variableReferenceToCount!);
+
+        _variableReferenceToCount!.generateIntoContainer(container);
+      }
+
+      if (isTurnsSince) {
+        container.addContent(RuntimeControlCommand.turnsSince());
+      } else {
+        container.addContent(RuntimeControlCommand.readCount());
+      }
+    } else if (isRandom) {
+      if (args.length != 2) {
+        error(
+          'RANDOM should take 2 parameters: a minimum and a maximum integer',
+        );
+      }
+
+      // We can type check single values, but not complex expressions
+      for (var ii = 0; ii < args.length; ii += 1) {
+        final num = castOrNull<NumberExpression>(args[ii]);
+        if (num != null && !num.isInt()) {
+          final paramName = ii == 0 ? 'minimum' : 'maximum';
+          error('RANDOM\'s $paramName parameter should be an integer');
+        }
+
+        args[ii].generateIntoContainer(container);
+      }
+
+      container.addContent(RuntimeControlCommand.random());
+    } else if (isSeedRandom) {
+      if (args.length != 1) {
+        error('SEED_RANDOM should take 1 parameter - an integer seed');
+      }
+
+      final num = castOrNull<NumberExpression>(args[0]);
+      if (num != null && !num.isInt()) {
+        error('SEED_RANDOM\'s parameter should be an integer seed');
+      }
+
+      args[0].generateIntoContainer(container);
+
+      container.addContent(RuntimeControlCommand.seedRandom());
+    } else if (isListRange) {
+      if (args.length != 3) {
+        error(
+          'LIST_RANGE should take 3 parameters - a list, a min and a max',
+        );
+      }
+
+      for (var ii = 0; ii < args.length; ii += 1) {
+        args[ii].generateIntoContainer(container);
+      }
+
+      container.addContent(RuntimeControlCommand.listRange());
+    } else if (isListRandom) {
+      if (args.length != 1) {
+        error('LIST_RANDOM should take 1 parameter - a list');
+      }
+
+      args[0].generateIntoContainer(container);
+
+      container.addContent(RuntimeControlCommand.listRandom());
+    } else if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
+      final nativeCall = RuntimeNativeFunctionCall.callWithName(name);
+      if (nativeCall.numberOfParameters != args.length) {
+        var msg = '$name should take ${nativeCall.numberOfParameters} parameter';
+        if (nativeCall.numberOfParameters > 1) {
+          msg += 's';
+        }
+
+        error(msg);
+      }
+
+      for (var ii = 0; ii < args.length; ii += 1) {
+        args[ii].generateIntoContainer(container);
+      }
+
+      container.addContent(RuntimeNativeFunctionCall.callWithName(name));
+    } else if (foundList != null) {
+      if (args.length > 1) {
+        error(
+          'Can currently only construct a list from one integer (or an empty list from a given list definition)',
+        );
+      }
+
+      // List item from given int
+      if (args.length == 1) {
+        container.addContent(RuntimeStringValue(name));
+        args[0].generateIntoContainer(container);
+        container.addContent(RuntimeControlCommand.listFromInt());
+      } else {
+        // Empty list with given origin.
+        final list = RuntimeInkList();
+        list.setInitialOriginName(name);
+        container.addContent(RuntimeListValue.fromInkList(list));
+      }
+    } else {
+      // Normal function call
+      container.addContent(_proxyDivert.runtimeObject);
+      usingProxyDivert = true;
+    }
+
+    // Don't attempt to resolve as a divert if we're not doing a normal function call
+    if (!usingProxyDivert) {
+      content.remove(_proxyDivert);
+    }
+
+    // Function calls that are used alone on a tilda-based line:
+    //  ~ func()
+    // Should tidy up any returned value from the evaluation stack,
+    // since it's unused.
+    if (shouldPopReturnedValue) {
+      container.addContent(RuntimeControlCommand.popEvaluatedValue());
+    }
+  }
+
+  @override
+  void resolveReferences(Story context) {
+    super.resolveReferences(context);
+
+    // If we aren't using the proxy divert after all (e.g. if
+    // it's a native function call), but we still have arguments,
+    // we need to make sure they get resolved since the proxy divert
+    // is no longer in the content array.
+    if (!content.contains(_proxyDivert) && args.isNotEmpty) {
+      for (final arg in args) {
+        arg.resolveReferences(context);
+      }
+    }
+
+    if (_divertTargetToCount != null) {
+      final divert = _divertTargetToCount!.divert;
+      final attemptingTurnCountOfVariableTarget =
+          divert.runtimeDivert.variableDivertName != null;
+
+      if (attemptingTurnCountOfVariableTarget) {
+        error(
+          'When getting the TURNS_SINCE() of a variable target, remove the \'->\' - i.e. it should just be TURNS_SINCE(${divert.runtimeDivert.variableDivertName})',
+        );
+
+        return;
+      }
+
+      final targetObject = divert.targetContent;
+      if (targetObject == null) {
+        if (!attemptingTurnCountOfVariableTarget) {
+          error(
+            'Failed to find target for TURNS_SINCE: \'${divert.target}\'',
+          );
+        }
+      } else {
+        if (targetObject.containerForCounting == null) {
+          throw Exception();
+        }
+
+        targetObject.containerForCounting!.turnIndexShouldBeCounted = true;
+      }
+    } else if (_variableReferenceToCount != null) {
+      final runtimeVarRef = _variableReferenceToCount!.runtimeVarRef;
+      if (runtimeVarRef == null) {
+        throw Exception();
+      }
+
+      if (runtimeVarRef.pathForCount != null) {
+        error(
+          'Should be \'$name\'(-> \'${_variableReferenceToCount!.name}). Usage without the \'->\' only makes sense for variable targets.',
+        );
+      }
+    }
+  }
+
+  @override
+  String toString() {
+    final strArgs = args.map((a) => a.toString()).join(', ');
+    return '$name($strArgs)';
+  }
+}
+

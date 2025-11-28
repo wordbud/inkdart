@@ -1,0 +1,205 @@
+import '../../../../runtime_engine/container.dart';
+import '../../../../runtime_engine/control_command.dart';
+import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/native_function_call.dart';
+import '../../../../runtime_engine/value.dart';
+import '../content_list.dart';
+import '../object.dart';
+import '../story.dart';
+import '../weave.dart';
+import 'sequence_divert_to_resolve.dart';
+import 'sequence_type.dart';
+
+class Sequence extends ParsedObject {
+  final List<SequenceDivertToResolve> _sequenceDivertsToResolve = [];
+
+  final List<ParsedObject> sequenceElements;
+  final SequenceType sequenceType;
+
+  Sequence(List<ContentList> elementContentLists, this.sequenceType) : super() {
+    sequenceElements = [];
+
+    for (final elementContentList in elementContentLists) {
+      final contentObjs = elementContentList.content;
+      ParsedObject? seqElObject;
+
+      // Don't attempt to create a weave for the sequence element
+      // if the content list is empty. Weaves don't like it!
+      if (contentObjs.isEmpty) {
+        seqElObject = elementContentList;
+      } else {
+        seqElObject = Weave(contentObjs);
+      }
+
+      sequenceElements.add(seqElObject!);
+      addContent(seqElObject);
+    }
+  }
+
+  @override
+  String get typeName => 'Sequence';
+
+  // Generate runtime code that looks like:
+  //
+  //   chosenIndex = MIN(sequence counter, num elements) e.g. for "Stopping"
+  //   if chosenIndex == 0, divert to s0
+  //   if chosenIndex == 1, divert to s1  [etc]
+  //
+  //   - s0:
+  //      <content for sequence element>
+  //      divert to no-op
+  //   - s1:
+  //      <content for sequence element>
+  //      divert to no-op
+  //   - s2:
+  //      empty branch if using "once"
+  //      divert to no-op
+  //
+  //    no-op
+  //
+  @override
+  RuntimeObject? generateRuntimeObject() {
+    final container = RuntimeContainer();
+    container.visitsShouldBeCounted = true;
+    container.countingAtStartOnly = true;
+
+    _sequenceDivertsToResolve.clear();
+
+    // Get sequence read count
+    container.addContent(RuntimeControlCommand.evalStart());
+    container.addContent(RuntimeControlCommand.visitIndex());
+
+    final once = (sequenceType.value & SequenceType.once.value) > 0;
+    final cycle = (sequenceType.value & SequenceType.cycle.value) > 0;
+    final stopping = (sequenceType.value & SequenceType.stopping.value) > 0;
+    final shuffle = (sequenceType.value & SequenceType.shuffle.value) > 0;
+
+    var seqBranchCount = sequenceElements.length;
+    if (once) {
+      seqBranchCount += 1;
+    }
+
+    // Chosen sequence index:
+    //  - Stopping: take the MIN(read count, num elements - 1)
+    //  - Once: take the MIN(read count, num elements)
+    //    (the last one being empty)
+    if (stopping || once) {
+      //var limit = stopping ? seqBranchCount-1 : seqBranchCount;
+      container.addContent(RuntimeIntValue(seqBranchCount - 1));
+      container.addContent(RuntimeNativeFunctionCall.callWithName('MIN'));
+    } else if (cycle) {
+      // - Cycle: take (read count % num elements)
+      container.addContent(RuntimeIntValue(sequenceElements.length));
+      container.addContent(RuntimeNativeFunctionCall.callWithName('%'));
+    }
+
+    // Shuffle
+    if (shuffle) {
+      // Create point to return to when sequence is complete
+      final postShuffleNoOp = RuntimeControlCommand.noOp();
+
+      // When visitIndex == lastIdx, we skip the shuffle
+      if (once || stopping) {
+        // if( visitIndex == lastIdx ) -> skipShuffle
+        final lastIdx = stopping
+            ? sequenceElements.length - 1
+            : sequenceElements.length;
+
+        container.addContent(RuntimeControlCommand.duplicate());
+        container.addContent(RuntimeIntValue(lastIdx));
+        container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
+
+        final skipShuffleDivert = runtime.RuntimeDivert();
+        skipShuffleDivert.isConditional = true;
+        container.addContent(skipShuffleDivert);
+
+        addDivertToResolve(skipShuffleDivert, postShuffleNoOp);
+      }
+
+      // This one's a bit more complex! Choose the index at runtime.
+      var elementCountToShuffle = sequenceElements.length;
+      if (stopping) {
+        elementCountToShuffle -= 1;
+      }
+
+      container.addContent(RuntimeIntValue(elementCountToShuffle));
+      container.addContent(RuntimeControlCommand.sequenceShuffleIndex());
+      if (once || stopping) {
+        container.addContent(postShuffleNoOp);
+      }
+    }
+
+    container.addContent(RuntimeControlCommand.evalEnd());
+
+    // Create point to return to when sequence is complete
+    final postSequenceNoOp = RuntimeControlCommand.noOp();
+
+    // Each of the main sequence branches, and one extra empty branch if
+    // we have a "once" sequence.
+    for (var elIndex = 0; elIndex < seqBranchCount; elIndex += 1) {
+      // This sequence element:
+      //  if( chosenIndex == this index ) divert to this sequence element
+      // duplicate chosen sequence index, since it'll be consumed by "=="
+      container.addContent(RuntimeControlCommand.evalStart());
+      container.addContent(RuntimeControlCommand.duplicate());
+      container.addContent(RuntimeIntValue(elIndex));
+      container.addContent(RuntimeNativeFunctionCall.callWithName('=='));
+      container.addContent(RuntimeControlCommand.evalEnd());
+
+      // Divert branch for this sequence element
+      final sequenceDivert = runtime.RuntimeDivert();
+      sequenceDivert.isConditional = true;
+      container.addContent(sequenceDivert);
+
+      RuntimeContainer contentContainerForSequenceBranch;
+
+      // Generate content for this sequence element
+      if (elIndex < sequenceElements.length) {
+        final el = sequenceElements[elIndex];
+        contentContainerForSequenceBranch =
+            el.runtimeObject as RuntimeContainer;
+      } else {
+        // Final empty branch for "once" sequences
+        contentContainerForSequenceBranch = RuntimeContainer();
+      }
+
+      contentContainerForSequenceBranch.name = 's$elIndex';
+      contentContainerForSequenceBranch.insertContent(
+        RuntimeControlCommand.popEvaluatedValue(),
+        0,
+      );
+
+      // When sequence element is complete, divert back to end of sequence
+      final seqBranchCompleteDivert = runtime.RuntimeDivert();
+      contentContainerForSequenceBranch.addContent(seqBranchCompleteDivert);
+      container.addToNamedContentOnly(contentContainerForSequenceBranch);
+
+      // Save the diverts for reference resolution later (in ResolveReferences)
+      addDivertToResolve(sequenceDivert, contentContainerForSequenceBranch);
+      addDivertToResolve(seqBranchCompleteDivert, postSequenceNoOp);
+    }
+
+    container.addContent(postSequenceNoOp);
+
+    return container;
+  }
+
+  void addDivertToResolve(
+    runtime.RuntimeDivert divert,
+    RuntimeObject targetContent,
+  ) {
+    _sequenceDivertsToResolve.add(
+      SequenceDivertToResolve(divert, targetContent),
+    );
+  }
+
+  @override
+  void resolveReferences(Story context) {
+    super.resolveReferences(context);
+
+    for (final toResolve in _sequenceDivertsToResolve) {
+      toResolve.divert.targetPath = toResolve.targetContent.path;
+    }
+  }
+}
+

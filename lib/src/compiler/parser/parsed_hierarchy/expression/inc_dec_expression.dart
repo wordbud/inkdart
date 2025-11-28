@@ -1,0 +1,106 @@
+import '../../../../runtime_engine/container.dart';
+import '../../../../runtime_engine/native_function_call.dart';
+import '../../../../runtime_engine/value.dart';
+import '../../../../runtime_engine/variable_assignment.dart' as runtime;
+import '../../../../runtime_engine/variable_reference.dart' as runtime;
+import '../content_list.dart';
+import '../flow/flow_base.dart';
+import '../identifier.dart';
+import '../story.dart';
+import '../weave.dart';
+import 'expression.dart';
+
+class IncDecExpression extends Expression {
+  runtime.RuntimeVariableAssignment? _runtimeAssignment;
+
+  bool isInc;
+  Expression? expression;
+
+  IncDecExpression(
+    Identifier? varIdentifier,
+    Object isIncOrExpression, [
+    bool? isInc,
+  ]) : super() {
+    if (isIncOrExpression is Expression) {
+      expression = isIncOrExpression;
+      addContent(expression!);
+      this.isInc = isInc ?? false;
+    } else {
+      this.isInc = isIncOrExpression as bool;
+    }
+  }
+
+  @override
+  String get typeName => 'IncDecExpression';
+
+  @override
+  void generateIntoContainer(RuntimeContainer container) {
+    // x = x + y
+    // ^^^ ^ ^ ^
+    //  4  1 3 2
+    // Reverse polish notation: (x 1 +) (assign to x)
+
+    // 1.
+    container.addContent(
+        runtime.RuntimeVariableReference(varIdentifier?.name));
+
+    // 2.
+    // - Expression used in the form ~ x += y
+    // - Simple version: ~ x++
+    if (expression != null) {
+      expression!.generateIntoContainer(container);
+    } else {
+      container.addContent(RuntimeIntValue(1));
+    }
+
+    // 3.
+    container.addContent(RuntimeNativeFunctionCall.callWithName(isInc ? '+' : '-'));
+
+    // 4.
+    _runtimeAssignment = runtime.RuntimeVariableAssignment(
+      varIdentifier?.name,
+      false,
+    );
+    container.addContent(_runtimeAssignment!);
+  }
+
+  @override
+  void resolveReferences(Story context) {
+    super.resolveReferences(context);
+
+    final varResolveResult = context.resolveVariableWithName(
+      varIdentifier?.name ?? '',
+      this,
+    );
+
+    if (!varResolveResult.found) {
+      error(
+        'variable for $incrementDecrementWord could not be found: \'$varIdentifier\' after searching: {this.descriptionOfScope}',
+      );
+    }
+
+    if (_runtimeAssignment == null) {
+      throw Exception();
+    }
+
+    _runtimeAssignment!.isGlobal = varResolveResult.isGlobal;
+
+    if (parent is! Weave &&
+        parent is! FlowBase &&
+        parent is! ContentList) {
+      error('Can\'t use $incrementDecrementWord as sub-expression');
+    }
+  }
+
+  String get incrementDecrementWord => isInc ? 'increment' : 'decrement';
+
+  @override
+  String toString() {
+    if (expression != null) {
+      return '${varIdentifier?.name}${isInc ? ' += ' : ' -= '}$expression';
+    }
+
+    return '${varIdentifier?.name}${isInc ? '++' : '--'}';
+  }
+}
+

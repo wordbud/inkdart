@@ -1,0 +1,69 @@
+import '../../../../runtime_engine/container.dart';
+import '../../../../runtime_engine/control_command.dart';
+import '../../../../misc_helpers.dart';
+import '../object.dart';
+import '../text.dart';
+import 'expression.dart';
+
+class StringExpression extends Expression {
+  bool get isSingleString {
+    if (content.length != 1) {
+      return false;
+    }
+
+    final c = content[0];
+    if (c is! Text) {
+      return false;
+    }
+
+    return true;
+  }
+
+  StringExpression(List<ParsedObject> content) : super() {
+    addContent(content);
+  }
+
+  @override
+  String get typeName => 'String';
+
+  @override
+  void generateIntoContainer(RuntimeContainer container) {
+    container.addContent(RuntimeControlCommand.beginString());
+
+    for (final c in content) {
+      container.addContent(c.runtimeObject);
+    }
+
+    container.addContent(RuntimeControlCommand.endString());
+  }
+
+  @override
+  String toString() {
+    var sb = '';
+    for (final c in content) {
+      sb += c.toString();
+    }
+
+    return sb;
+  }
+
+  // Equals override necessary in order to check for CONST multiple definition equality
+  @override
+  bool equals(ParsedObject obj) {
+    final otherStr = castOrNull<StringExpression>(obj);
+    if (otherStr == null) {
+      return false;
+    }
+
+    // Can only compare direct equality on single strings rather than
+    // complex string expressions that contain dynamic logic
+    if (!isSingleString || !otherStr.isSingleString) {
+      return false;
+    }
+
+    final thisTxt = toString();
+    final otherTxt = otherStr.toString();
+    return thisTxt == otherTxt;
+  }
+}
+

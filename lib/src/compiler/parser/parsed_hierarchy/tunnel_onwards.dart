@@ -1,0 +1,107 @@
+import '../../../../runtime_engine/container.dart';
+import '../../../../runtime_engine/control_command.dart';
+import '../../../../runtime_engine/divert.dart' as runtime;
+import '../../../../runtime_engine/value.dart';
+import '../../../../runtime_engine/variable_reference.dart';
+import '../../../../runtime_engine/void.dart';
+import '../../../../misc_helpers.dart';
+import '../divert/divert.dart';
+import '../object.dart';
+import '../story.dart';
+
+class TunnelOnwards extends ParsedObject {
+  DivertTargetValue? _overrideDivertTarget;
+
+  Divert? _divertAfter;
+  Divert? get divertAfter => _divertAfter;
+
+  set divertAfter(Divert? value) {
+    _divertAfter = value;
+    if (_divertAfter != null) {
+      addContent(_divertAfter!);
+    }
+  }
+
+  @override
+  String get typeName => 'TunnelOnwards';
+
+  @override
+  RuntimeObject? generateRuntimeObject() {
+    final container = RuntimeContainer();
+
+    // Set override path for tunnel onwards (or nothing)
+    container.addContent(RuntimeControlCommand.evalStart());
+
+    if (divertAfter != null) {
+      // Generate runtime object's generated code and steal the arguments runtime code
+      final returnRuntimeObj = divertAfter!.generateRuntimeObject();
+      final returnRuntimeContainer = returnRuntimeObj as RuntimeContainer?;
+      if (returnRuntimeContainer != null) {
+        // Steal all code for generating arguments from the divert
+        final args = divertAfter!.args;
+        if (args.isNotEmpty) {
+          // Steal everything betwen eval start and eval end
+          var evalStart = -1;
+          var evalEnd = -1;
+          for (var ii = 0;
+              ii < returnRuntimeContainer.content.length;
+              ii += 1) {
+            final cmd = returnRuntimeContainer.content[ii]
+                as RuntimeControlCommand?;
+            if (cmd != null) {
+              if (evalStart == -1 &&
+                  cmd.commandType ==
+                      RuntimeControlCommandType.evalStart) {
+                evalStart = ii;
+              } else if (cmd.commandType ==
+                  RuntimeControlCommandType.evalEnd) {
+                evalEnd = ii;
+              }
+            }
+          }
+
+          for (var ii = evalStart + 1; ii < evalEnd; ii += 1) {
+            final obj = returnRuntimeContainer.content[ii];
+            obj.parent = null; // prevent error of being moved between owners
+            container.addContent(returnRuntimeContainer.content[ii]);
+          }
+        }
+      }
+      // Supply the divert target for the tunnel onwards target, either variable or more commonly, the explicit name
+      // var returnDivertObj = returnRuntimeObj as Runtime.Divert;
+      final returnDivertObj = castOrNull<runtime.RuntimeDivert>(returnRuntimeObj);
+      if (returnDivertObj != null && returnDivertObj.hasVariableTarget) {
+        final runtimeVarRef = RuntimeVariableReference(
+          returnDivertObj.variableDivertName,
+        );
+        container.addContent(runtimeVarRef);
+      } else {
+        _overrideDivertTarget = DivertTargetValue();
+        container.addContent(_overrideDivertTarget!);
+      }
+    } else {
+      // No divert after tunnel onwards
+      container.addContent(RuntimeVoid());
+    }
+
+    container.addContent(RuntimeControlCommand.evalEnd());
+    container.addContent(RuntimeControlCommand.popTunnel());
+
+    return container;
+  }
+
+  @override
+  void resolveReferences(Story context) {
+    super.resolveReferences(context);
+
+    if (divertAfter != null &&
+        divertAfter!.targetContent != null) {
+      _overrideDivertTarget!.targetPath =
+          divertAfter!.targetContent!.runtimePath;
+    }
+  }
+
+  @override
+  String toString() => ' -> $_divertAfter';
+}
+
