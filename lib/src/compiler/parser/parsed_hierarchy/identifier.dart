@@ -15,4 +15,3 @@ class Identifier {
   @override
   String toString() => name.isNotEmpty ? name : 'undefined identifer';
 }
-

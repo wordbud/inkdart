@@ -202,4 +202,3 @@ class Sequence extends ParsedObject {
     }
   }
 }
-

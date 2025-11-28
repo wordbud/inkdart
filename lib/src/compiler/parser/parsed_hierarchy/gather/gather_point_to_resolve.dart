@@ -7,4 +7,3 @@ class GatherPointToResolve {
 
   GatherPointToResolve(this.divert, this.targetRuntimeObj);
 }
-

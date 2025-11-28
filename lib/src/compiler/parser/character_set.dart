@@ -41,4 +41,3 @@ class CharacterSet {
     return this;
   }
 }
-

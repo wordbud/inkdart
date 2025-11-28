@@ -27,4 +27,3 @@ class Stitch extends FlowBase {
     return '${parent != null ? '$parent > ' : ''}${baseToString()}';
   }
 }
-

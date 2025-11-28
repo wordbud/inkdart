@@ -6,10 +6,5 @@ class FlowDecl {
   final List<Argument> args;
   final bool isFunction;
 
-  FlowDecl({
-    required this.name,
-    required this.args,
-    required this.isFunction,
-  });
+  FlowDecl({required this.name, required this.args, required this.isFunction});
 }
-

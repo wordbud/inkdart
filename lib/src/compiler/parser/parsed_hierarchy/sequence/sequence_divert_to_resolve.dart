@@ -7,4 +7,3 @@ class SequenceDivertToResolve {
 
   SequenceDivertToResolve(this.divert, this.targetContent);
 }
-

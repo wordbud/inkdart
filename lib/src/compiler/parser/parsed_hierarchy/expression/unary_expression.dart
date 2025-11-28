@@ -61,10 +61,10 @@ class UnaryExpression extends Expression {
   void generateIntoContainer(RuntimeContainer container) {
     innerExpression.generateIntoContainer(container);
     container.addContent(
-        RuntimeNativeFunctionCall.callWithName(nativeNameForOp));
+      RuntimeNativeFunctionCall.callWithName(nativeNameForOp),
+    );
   }
 
   @override
   String toString() => '$nativeNameForOp$innerExpression';
 }
-

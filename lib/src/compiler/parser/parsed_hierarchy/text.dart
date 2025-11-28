@@ -16,4 +16,3 @@ class Text extends ParsedObject {
   @override
   String toString() => text;
 }
-

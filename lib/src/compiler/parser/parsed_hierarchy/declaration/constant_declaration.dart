@@ -21,8 +21,8 @@ class ConstantDeclaration extends ParsedObject {
   String? get constantName => constantIdentifier.name;
 
   ConstantDeclaration(Identifier name, Expression assignedExpression)
-      : constantIdentifier = name,
-        super() {
+    : constantIdentifier = name,
+      super() {
     // Defensive programming in case parsing of assignedExpression failed
     if (assignedExpression != null) {
       _expression = addContent<Expression>(assignedExpression);
@@ -43,11 +43,6 @@ class ConstantDeclaration extends ParsedObject {
   @override
   void resolveReferences(Story context) {
     super.resolveReferences(context);
-    context.checkForNamingCollisions(
-      this,
-      constantIdentifier,
-      SymbolType.var_,
-    );
+    context.checkForNamingCollisions(this, constantIdentifier, SymbolType.var_);
   }
 }
-

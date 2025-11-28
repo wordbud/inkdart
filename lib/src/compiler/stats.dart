@@ -60,4 +60,3 @@ Stats generateStoryStats(Story story) {
     choices: choices.length,
   );
 }
-

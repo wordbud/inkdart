@@ -37,8 +37,7 @@ class VariableAssignment extends ParsedObject {
     return 'variable assignment';
   }
 
-  bool get isDeclaration =>
-      isGlobalDeclaration || isNewTemporaryDeclaration;
+  bool get isDeclaration => isGlobalDeclaration || isNewTemporaryDeclaration;
 
   VariableAssignment({
     Expression? assignedExpression,
@@ -47,7 +46,7 @@ class VariableAssignment extends ParsedObject {
     ListDefinition? listDef,
     required this.variableIdentifier,
   }) : isNewTemporaryDeclaration = isTemporaryNewDeclaration,
-        super() {
+       super() {
     // Defensive programming in case parsing of assignedExpression failed
     if (listDef != null) {
       listDefinition = addContent<ListDefinition>(listDef);
@@ -162,4 +161,3 @@ class VariableAssignment extends ParsedObject {
     return variableName;
   }
 }
-

@@ -68,10 +68,7 @@ class ListDefinition extends ParsedObject {
     final initialValues = RuntimeInkList();
     for (final itemDef in itemDefinitions) {
       if (itemDef.inInitialList) {
-        final item = RuntimeInkListItem(
-          identifier?.name,
-          itemDef.name,
-        );
+        final item = RuntimeInkListItem(identifier?.name, itemDef.name);
         initialValues.add(item, itemDef.seriesValue);
       }
     }
@@ -90,4 +87,3 @@ class ListDefinition extends ParsedObject {
     }
   }
 }
-

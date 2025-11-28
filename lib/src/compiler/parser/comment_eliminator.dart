@@ -24,11 +24,8 @@ class CommentEliminator extends StringParser {
     }
   }
 
-  String? mainInk() => parseUntil(
-        commentsAndNewlines,
-        _commentOrNewlineStartCharacter,
-        null,
-      );
+  String? mainInk() =>
+      parseUntil(commentsAndNewlines, _commentOrNewlineStartCharacter, null);
 
   String? commentsAndNewlines() {
     final newLines = interleave<String>(
@@ -88,4 +85,3 @@ class CommentEliminator extends StringParser {
     return str;
   }
 }
-

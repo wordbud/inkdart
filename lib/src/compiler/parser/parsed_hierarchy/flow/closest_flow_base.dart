@@ -13,4 +13,3 @@ FlowBase? closestFlowBase(ParsedObject obj) {
 
   return null;
 }
-

@@ -9,4 +9,3 @@ abstract class IWeavePoint extends ParsedObject {
   Identifier? get identifier;
   RuntimeContainer? get runtimeContainer;
 }
-

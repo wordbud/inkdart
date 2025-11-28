@@ -9,4 +9,3 @@ class Wrap<T extends RuntimeObject> extends ParsedObject {
   @override
   RuntimeObject? generateRuntimeObject() => _objToWrap;
 }
-

@@ -18,4 +18,3 @@ class PosixFileHandler implements IFileHandler {
     return File(filename).readAsStringSync();
   }
 }
-

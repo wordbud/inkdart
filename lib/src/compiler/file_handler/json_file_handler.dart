@@ -9,7 +9,8 @@ class JsonFileHandler implements IFileHandler {
   String resolveInkFilename(String filename, [String? sourceFilename]) {
     if (fileHierarchy.containsKey(filename)) return filename;
     throw Exception(
-        'Cannot locate $filename. Are you trying a relative import ? This is not yet implemented.');
+      'Cannot locate $filename. Are you trying a relative import ? This is not yet implemented.',
+    );
   }
 
   @override
@@ -21,4 +22,3 @@ class JsonFileHandler implements IFileHandler {
     }
   }
 }
-

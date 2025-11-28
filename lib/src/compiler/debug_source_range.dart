@@ -11,4 +11,3 @@ class DebugSourceRange {
     required this.text,
   });
 }
-

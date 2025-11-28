@@ -45,4 +45,3 @@ class Knot extends FlowBase {
     }
   }
 }
-

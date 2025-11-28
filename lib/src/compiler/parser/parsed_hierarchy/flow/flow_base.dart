@@ -460,21 +460,14 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
     final allDiverts = _rootWeave!.findAll<Divert>(Divert);
     for (final divert in allDiverts) {
-      if (!divert.isFunctionCall &&
-          !(divert.parent is DivertTarget)) {
-        error(
-          'Functions may not contain diverts, but saw \'$divert\'',
-          divert,
-        );
+      if (!divert.isFunctionCall && !(divert.parent is DivertTarget)) {
+        error('Functions may not contain diverts, but saw \'$divert\'', divert);
       }
     }
 
     final allChoices = _rootWeave!.findAll<Choice>(Choice);
     for (final choice in allChoices) {
-      error(
-        'Functions may not contain choices, but saw \'$choice\'',
-        choice,
-      );
+      error('Functions may not contain choices, but saw \'$choice\'', choice);
     }
   }
 
@@ -498,4 +491,3 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   @override
   String toString() => "${typeName} '$identifier'";
 }
-

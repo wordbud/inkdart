@@ -148,10 +148,7 @@ abstract class ParsedObject {
     return subContent;
   }
 
-  T? find<T extends ParsedObject>(
-    Type type, [
-    FindQueryFunc<T>? queryFunc,
-  ]) {
+  T? find<T extends ParsedObject>(Type type, [FindQueryFunc<T>? queryFunc]) {
     final tObj = castOrNull<T>(this);
     if (tObj != null && (queryFunc == null || queryFunc(tObj))) {
       return tObj;
@@ -202,11 +199,7 @@ abstract class ParsedObject {
     }
   }
 
-  void error(
-    String message, [
-    ParsedObject? source,
-    bool isWarning = false,
-  ]) {
+  void error(String message, [ParsedObject? source, bool isWarning = false]) {
     if (source == null) {
       source = this;
     }
@@ -234,4 +227,3 @@ abstract class ParsedObject {
     error(message, source, true);
   }
 }
-

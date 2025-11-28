@@ -66,4 +66,3 @@ class StringExpression extends Expression {
     return thisTxt == otherTxt;
   }
 }
-

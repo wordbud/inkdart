@@ -22,7 +22,7 @@ class StringParser {
   final List<String> _chars;
 
   void Function(String message, int index, [int? lineIndex, bool? isWarning])?
-      errorHandler;
+  errorHandler;
   final StringParserState state;
   bool hadError = false;
 
@@ -90,8 +90,12 @@ class StringParser {
     return finalResult;
   }
 
-  void Function(ParseRuleReturn? result, StringParserElement? startState,
-      StringParserElement endState)? ruleDidSucceed;
+  void Function(
+    ParseRuleReturn? result,
+    StringParserElement? startState,
+    StringParserElement endState,
+  )?
+  ruleDidSucceed;
 
   ParseRuleReturn expect(
     ParseRule rule, [
@@ -161,9 +165,7 @@ class StringParser {
   bool get endOfInput => index >= _chars.length;
 
   String get remainingString {
-    return _chars
-        .sublist(index, index + remainingLength)
-        .join('');
+    return _chars.sublist(index, index + remainingLength).join('');
   }
 
   String? lineRemainderMethod() =>
@@ -438,17 +440,13 @@ class StringParser {
     return '0';
   }
 
-  String? parseUntilCharactersFromString(
-    String str, [
-    int maxCount = -1,
-  ]) =>
+  String? parseUntilCharactersFromString(String str, [int maxCount = -1]) =>
       parseCharactersFromString(str, false, maxCount);
 
   String? parseUntilCharactersFromCharSet(
     CharacterSet charSet, [
     int maxCount = -1,
-  ]) =>
-      parseCharactersFromCharSet(charSet, false, maxCount);
+  ]) => parseCharactersFromCharSet(charSet, false, maxCount);
 
   String? parseCharactersFromString(
     String str, [
@@ -546,8 +544,7 @@ class StringParser {
     //  - When the end point is reached (or EOF), we're done
     do {
       // TODO: Perhaps if no pause or end characters are passed, we should check *every* character for stopRule?
-      final partialParsedString =
-          parseUntilCharactersFromCharSet(pauseAndEnd);
+      final partialParsedString = parseUntilCharactersFromCharSet(pauseAndEnd);
 
       if (partialParsedString != null) {
         parsedString += partialParsedString;
@@ -629,8 +626,9 @@ class StringParser {
     final leadingInt = parseInt();
     if (leadingInt != null) {
       if (parseString('.') != null) {
-        final afterDecimalPointStr =
-            parseCharactersFromCharSet(numbersCharacterSet);
+        final afterDecimalPointStr = parseCharactersFromCharSet(
+          numbersCharacterSet,
+        );
 
         return double.tryParse('$leadingInt.$afterDecimalPointStr');
       }
@@ -657,4 +655,3 @@ class StringParser {
     return succeedRule(ruleId, '\n') as String;
   }
 }
-

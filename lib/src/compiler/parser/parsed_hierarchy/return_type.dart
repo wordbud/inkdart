@@ -39,4 +39,3 @@ class ReturnType extends ParsedObject {
     return container;
   }
 }
-

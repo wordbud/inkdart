@@ -5,4 +5,3 @@ enum FlowLevel {
   // not actually a FlowBase, but used for diverts
   weavePoint, // 3
 }
-

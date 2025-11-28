@@ -63,8 +63,8 @@ class Compiler {
   List<DebugSourceRange> get debugSourceRanges => _debugSourceRanges;
 
   Compiler(String inkSource, [CompilerOptions? options])
-      : _inputString = inkSource,
-        _options = options ?? CompilerOptions();
+    : _inputString = inkSource,
+      _options = options ?? CompilerOptions();
 
   runtime.Story compile() {
     _parser = InkParser(
@@ -161,4 +161,3 @@ class Compiler {
     }
   }
 }
-

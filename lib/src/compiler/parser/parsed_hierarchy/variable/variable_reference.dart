@@ -19,8 +19,10 @@ class VariableReference extends Expression {
   // - List names are dot separated: listName.itemName (or just itemName)
   String get name => path.join('.');
 
-  List<String> get path =>
-      pathIdentifiers.map((id) => id.name ?? '').where((name) => name.isNotEmpty).toList();
+  List<String> get path => pathIdentifiers
+      .map((id) => id.name ?? '')
+      .where((name) => name.isNotEmpty)
+      .toList();
 
   Identifier? get identifier {
     if (pathIdentifiers.isEmpty) {
@@ -122,9 +124,7 @@ class VariableReference extends Expression {
       final targetFlow = castOrNull<FlowBase>(targetForCount);
       if (targetFlow != null && targetFlow.isFunction) {
         // Is parent context content rather than logic?
-        if (parent is Weave ||
-            parent is ContentList ||
-            parent is FlowBase) {
+        if (parent is Weave || parent is ContentList || parent is FlowBase) {
           warning(
             '\'${targetFlow.identifier}\' being used as read count rather than being called as function. Perhaps you intended to write ${targetFlow.identifier}()',
           );
@@ -139,7 +139,8 @@ class VariableReference extends Expression {
     if (path.length > 1) {
       var errorMsg = 'Could not find target for read count: $parsedPath';
       if (path.length <= 2) {
-        errorMsg += ', or couldn\'t find list item with the name ${path.join(',')}';
+        errorMsg +=
+            ', or couldn\'t find list item with the name ${path.join(',')}';
       }
 
       error(errorMsg);
@@ -155,4 +156,3 @@ class VariableReference extends Expression {
   @override
   String toString() => '{${path.join('.')}}';
 }
-

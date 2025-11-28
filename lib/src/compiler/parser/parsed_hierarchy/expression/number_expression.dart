@@ -49,4 +49,3 @@ class NumberExpression extends Expression {
         numberExpression.value == value;
   }
 }
-

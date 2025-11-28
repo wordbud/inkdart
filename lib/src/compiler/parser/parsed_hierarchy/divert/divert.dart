@@ -39,11 +39,9 @@ class Divert extends ParsedObject {
   bool isTunnel = false;
   bool isThread = false;
 
-  bool get isEnd =>
-      target != null && target!.dotSeparatedComponents == 'END';
+  bool get isEnd => target != null && target!.dotSeparatedComponents == 'END';
 
-  bool get isDone =>
-      target != null && target!.dotSeparatedComponents == 'DONE';
+  bool get isDone => target != null && target!.dotSeparatedComponents == 'DONE';
 
   Divert([this.target, List<Expression>? args]) : super() {
     if (args != null) {
@@ -81,10 +79,7 @@ class Divert extends ParsedObject {
 
     // Passing arguments to the knot
     final requiresArgCodeGen = args.isNotEmpty;
-    if (requiresArgCodeGen ||
-        isFunctionCall ||
-        isTunnel ||
-        isThread) {
+    if (requiresArgCodeGen || isFunctionCall || isTunnel || isThread) {
       final container = RuntimeContainer();
 
       // Generate code for argument evaluation
@@ -338,9 +333,7 @@ class Divert extends ParsedObject {
     if (numArgs == 0 && (targetFlow == null || !targetFlow.hasParameters)) {
       return;
     } else if (targetFlow == null && numArgs > 0) {
-      error(
-        'target needs to be a knot or stitch in order to pass arguments',
-      );
+      error('target needs to be a knot or stitch in order to pass arguments');
       return;
     } else if (targetFlow != null &&
         (targetFlow.args == null ||
@@ -433,11 +426,7 @@ class Divert extends ParsedObject {
   }
 
   @override
-  void error(
-    String message, [
-    ParsedObject? source,
-    bool isWarning = false,
-  ]) {
+  void error(String message, [ParsedObject? source, bool isWarning = false]) {
     // Could be getting an error from a nested Divert
     if (source != null && source != this) {
       super.error(message, source);
@@ -470,4 +459,3 @@ class Divert extends ParsedObject {
     return returnString;
   }
 }
-

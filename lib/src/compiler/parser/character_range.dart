@@ -40,9 +40,7 @@ class CharacterRange {
   /// <returns>The char set.</returns>
   CharacterSet toCharacterSet() {
     if (_correspondingCharSet.set.isEmpty) {
-      for (int ii = start.codeUnitAt(0);
-          ii <= end.codeUnitAt(0);
-          ii += 1) {
+      for (int ii = start.codeUnitAt(0); ii <= end.codeUnitAt(0); ii += 1) {
         final c = String.fromCharCode(ii);
         if (!_excludes.contains(c)) {
           _correspondingCharSet.addCharacters(c);
@@ -53,4 +51,3 @@ class CharacterRange {
     return _correspondingCharSet;
   }
 }
-

@@ -42,14 +42,9 @@ class ListElementDefinition extends ParsedObject {
   @override
   void resolveReferences(Story context) {
     super.resolveReferences(context);
-    context.checkForNamingCollisions(
-      this,
-      indentifier,
-      SymbolType.listItem,
-    );
+    context.checkForNamingCollisions(this, indentifier, SymbolType.listItem);
   }
 
   @override
   String toString() => fullName;
 }
-

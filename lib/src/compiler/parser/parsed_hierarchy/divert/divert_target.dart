@@ -58,10 +58,7 @@ class DivertTarget extends Expression {
     super.resolveReferences(context);
 
     if (divert.isDone || divert.isEnd) {
-      error(
-        'Can\'t use -> DONE or -> END as variable divert targets',
-        this,
-      );
+      error('Can\'t use -> DONE or -> END as variable divert targets', this);
 
       return;
     }
@@ -209,4 +206,3 @@ class DivertTarget extends Expression {
     return targetStr == otherTargetStr;
   }
 }
-

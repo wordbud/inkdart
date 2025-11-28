@@ -150,9 +150,7 @@ class FunctionCall extends Expression {
       container.addContent(RuntimeControlCommand.seedRandom());
     } else if (isListRange) {
       if (args.length != 3) {
-        error(
-          'LIST_RANGE should take 3 parameters - a list, a min and a max',
-        );
+        error('LIST_RANGE should take 3 parameters - a list, a min and a max');
       }
 
       for (var ii = 0; ii < args.length; ii += 1) {
@@ -171,7 +169,8 @@ class FunctionCall extends Expression {
     } else if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
       final nativeCall = RuntimeNativeFunctionCall.callWithName(name);
       if (nativeCall.numberOfParameters != args.length) {
-        var msg = '$name should take ${nativeCall.numberOfParameters} parameter';
+        var msg =
+            '$name should take ${nativeCall.numberOfParameters} parameter';
         if (nativeCall.numberOfParameters > 1) {
           msg += 's';
         }
@@ -252,9 +251,7 @@ class FunctionCall extends Expression {
       final targetObject = divert.targetContent;
       if (targetObject == null) {
         if (!attemptingTurnCountOfVariableTarget) {
-          error(
-            'Failed to find target for TURNS_SINCE: \'${divert.target}\'',
-          );
+          error('Failed to find target for TURNS_SINCE: \'${divert.target}\'');
         }
       } else {
         if (targetObject.containerForCounting == null) {
@@ -283,4 +280,3 @@ class FunctionCall extends Expression {
     return '$name($strArgs)';
   }
 }
-

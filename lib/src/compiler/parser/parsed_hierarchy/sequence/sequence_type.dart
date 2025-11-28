@@ -7,4 +7,3 @@ enum SequenceType {
   final int value;
   const SequenceType(this.value);
 }
-

@@ -12,4 +12,3 @@ class InfixOperator {
   @override
   String toString() => type;
 }
-

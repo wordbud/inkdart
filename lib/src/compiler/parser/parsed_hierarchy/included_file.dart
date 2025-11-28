@@ -16,4 +16,3 @@ class IncludedFile extends ParsedObject {
   @override
   String get typeName => 'IncludedFile';
 }
-

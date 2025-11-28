@@ -17,8 +17,7 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   bool get hasValidName => name != null && name!.isNotEmpty;
 
   @override
-  RuntimeContainer get runtimeContainer =>
-      runtimeObject as RuntimeContainer;
+  RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
 
   final int indentationDepth;
 
@@ -54,8 +53,7 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   void resolveReferences(Story context) {
     super.resolveReferences(context);
 
-    if (identifier != null &&
-        (identifier!.name ?? '').isNotEmpty) {
+    if (identifier != null && (identifier!.name ?? '').isNotEmpty) {
       context.checkForNamingCollisions(
         this,
         identifier!,
@@ -68,4 +66,3 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   String toString() =>
       '- ${identifier?.name != null ? '(${identifier!.name})' : 'gather'}';
 }
-

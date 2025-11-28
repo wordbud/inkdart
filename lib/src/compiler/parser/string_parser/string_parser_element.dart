@@ -32,4 +32,3 @@ class StringParserElement {
     customFlags = fromElement.customFlags;
   }
 }
-

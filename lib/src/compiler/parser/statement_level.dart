@@ -1,7 +1,1 @@
-enum StatementLevel {
-  innerBlock,
-  stitch,
-  knot,
-  top,
-}
-
+enum StatementLevel { innerBlock, stitch, knot, top }

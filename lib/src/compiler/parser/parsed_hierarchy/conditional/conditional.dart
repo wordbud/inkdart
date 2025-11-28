@@ -74,4 +74,3 @@ class Conditional extends ParsedObject {
     super.resolveReferences(context);
   }
 }
-

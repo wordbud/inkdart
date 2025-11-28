@@ -5,8 +5,7 @@ import 'expression.dart';
 class MultipleConditionExpression extends Expression {
   List<Expression> get subExpressions => content.cast<Expression>();
 
-  MultipleConditionExpression(List<Expression> conditionExpressions)
-      : super() {
+  MultipleConditionExpression(List<Expression> conditionExpressions) : super() {
     addContent(conditionExpressions);
   }
 
@@ -29,4 +28,3 @@ class MultipleConditionExpression extends Expression {
     }
   }
 }
-

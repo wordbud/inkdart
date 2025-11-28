@@ -16,4 +16,3 @@ class CompilerOptions {
     this.fileHandler,
   }) : pluginNames = pluginNames ?? [];
 }
-

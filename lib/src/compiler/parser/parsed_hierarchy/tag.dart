@@ -38,4 +38,3 @@ class LegacyTag extends Wrap<RuntimeTag> {
   @override
   String get typeName => 'Tag';
 }
-

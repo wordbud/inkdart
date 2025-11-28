@@ -71,7 +71,7 @@ class Story extends FlowBase {
   bool countAllVisits = false;
 
   Story(List<ParsedObject> toplevelObjects, [bool isInclude = false])
-      : super(null, toplevelObjects, null, false, isInclude);
+    : super(null, toplevelObjects, null, false, isInclude);
 
   @override
   String get typeName => 'Story';
@@ -209,7 +209,10 @@ class Story extends FlowBase {
           value.expression!.generateIntoContainer(variableInitialisation);
         }
 
-        final runtimeVarAss = runtime.RuntimeVariableAssignment(entry.key, true);
+        final runtimeVarAss = runtime.RuntimeVariableAssignment(
+          entry.key,
+          true,
+        );
         runtimeVarAss.isGlobal = true;
         variableInitialisation.addContent(runtimeVarAss);
       }
@@ -368,14 +371,8 @@ class Story extends FlowBase {
     }
   }
 
-  void error(
-    String message, [
-    ParsedObject? source,
-    bool? isWarning,
-  ]) {
-    var errorType = isWarning == true
-        ? ErrorType.warning
-        : ErrorType.error;
+  void error(String message, [ParsedObject? source, bool? isWarning]) {
+    var errorType = isWarning == true ? ErrorType.warning : ErrorType.error;
 
     var sb = '';
     if (source is AuthorWarning) {
@@ -429,15 +426,12 @@ class Story extends FlowBase {
     _hadWarning = false;
   }
 
-  bool isExternal(String namedFuncTarget) => externals.containsKey(namedFuncTarget);
+  bool isExternal(String namedFuncTarget) =>
+      externals.containsKey(namedFuncTarget);
 
   void addExternal(ExternalDeclaration decl) {
     if (externals.containsKey(decl.name)) {
-      error(
-        'Duplicate EXTERNAL definition of \'${decl.name}\'',
-        decl,
-        false,
-      );
+      error('Duplicate EXTERNAL definition of \'${decl.name}\'', decl, false);
     } else if (decl.name != null) {
       externals[decl.name!] = decl;
     }
@@ -510,7 +504,12 @@ class Story extends FlowBase {
       if (identifier.name == entry.key &&
           obj != entry.value &&
           entry.value.variableAssignment != obj) {
-        nameConflictError(obj, identifier.name ?? '', entry.value, typeNameToPrint);
+        nameConflictError(
+          obj,
+          identifier.name ?? '',
+          entry.value,
+          typeNameToPrint,
+        );
       }
 
       // We don't check for conflicts between individual elements in
@@ -536,7 +535,8 @@ class Story extends FlowBase {
     }
 
     // Global variable collision
-    final varDecl = (identifier.name != null &&
+    final varDecl =
+        (identifier.name != null &&
             variableDeclarations.containsKey(identifier.name))
         ? variableDeclarations[identifier.name]
         : null;
@@ -544,12 +544,7 @@ class Story extends FlowBase {
         varDecl != obj &&
         varDecl.isGlobalDeclaration &&
         varDecl.listDefinition == null) {
-      nameConflictError(
-        obj,
-        identifier.name ?? '',
-        varDecl,
-        typeNameToPrint,
-      );
+      nameConflictError(obj, identifier.name ?? '', varDecl, typeNameToPrint);
     }
 
     if (symbolType.index < SymbolType.subFlowAndWeave.index) {
@@ -580,9 +575,7 @@ class Story extends FlowBase {
         flow = closestFlowBase(obj);
       }
 
-      if (flow != null &&
-          flow.hasParameters &&
-          flow.args != null) {
+      if (flow != null && flow.hasParameters && flow.args != null) {
         for (final arg in flow.args!) {
           if (arg.identifier?.name == identifier.name) {
             obj.error(
@@ -596,4 +589,3 @@ class Story extends FlowBase {
     }
   }
 }
-

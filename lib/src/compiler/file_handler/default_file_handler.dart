@@ -13,13 +13,14 @@ class DefaultFileHandler implements IFileHandler {
   @override
   String resolveInkFilename(String filename, [String? sourceFilename]) {
     throw Exception(
-        "Can't resolve filename because no FileHandler was provided when instantiating the parser / compiler.");
+      "Can't resolve filename because no FileHandler was provided when instantiating the parser / compiler.",
+    );
   }
 
   @override
   String loadInkFileContents(String filename, [String? sourceFilename]) {
     throw Exception(
-        "Can't load ink content because no FileHandler was provided when instantiating the parser / compiler.");
+      "Can't load ink content because no FileHandler was provided when instantiating the parser / compiler.",
+    );
   }
 }
-

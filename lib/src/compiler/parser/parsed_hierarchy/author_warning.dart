@@ -14,4 +14,3 @@ class AuthorWarning extends ParsedObject {
     return null;
   }
 }
-

@@ -41,8 +41,7 @@ class IncDecExpression extends Expression {
     // Reverse polish notation: (x 1 +) (assign to x)
 
     // 1.
-    container.addContent(
-        runtime.RuntimeVariableReference(varIdentifier?.name));
+    container.addContent(runtime.RuntimeVariableReference(varIdentifier?.name));
 
     // 2.
     // - Expression used in the form ~ x += y
@@ -54,7 +53,9 @@ class IncDecExpression extends Expression {
     }
 
     // 3.
-    container.addContent(RuntimeNativeFunctionCall.callWithName(isInc ? '+' : '-'));
+    container.addContent(
+      RuntimeNativeFunctionCall.callWithName(isInc ? '+' : '-'),
+    );
 
     // 4.
     _runtimeAssignment = runtime.RuntimeVariableAssignment(
@@ -85,9 +86,7 @@ class IncDecExpression extends Expression {
 
     _runtimeAssignment!.isGlobal = varResolveResult.isGlobal;
 
-    if (parent is! Weave &&
-        parent is! FlowBase &&
-        parent is! ContentList) {
+    if (parent is! Weave && parent is! FlowBase && parent is! ContentList) {
       error('Can\'t use $incrementDecrementWord as sub-expression');
     }
   }
@@ -103,4 +102,3 @@ class IncDecExpression extends Expression {
     return '${varIdentifier?.name}${isInc ? '++' : '--'}';
   }
 }
-

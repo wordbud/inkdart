@@ -61,12 +61,14 @@ class StringParserState {
   void pop(int expectedRuleId) {
     if (_numElements == 1) {
       throw Exception(
-          'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?');
+        'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?',
+      );
     }
 
     if (currentElement.uniqueId != expectedRuleId) {
       throw Exception(
-          'Mismatched rule IDs while Poping - do you have mismatched Begin/Succeed/Fail?');
+        'Mismatched rule IDs while Poping - do you have mismatched Begin/Succeed/Fail?',
+      );
     }
 
     // Restore state
@@ -76,7 +78,8 @@ class StringParserState {
   StringParserElement peek(int expectedRuleId) {
     if (currentElement.uniqueId != expectedRuleId) {
       throw Exception(
-          'Mismatched rule IDs while Peeking - do you have mismatched Begin/Succeed/Fail?');
+        'Mismatched rule IDs while Peeking - do you have mismatched Begin/Succeed/Fail?',
+      );
     }
 
     return _stack[_numElements - 1];
@@ -97,7 +100,8 @@ class StringParserState {
   void squash() {
     if (_numElements < 2) {
       throw Exception(
-          'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?');
+        'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?',
+      );
     }
 
     final penultimateEl = _stack[_numElements - 2];
@@ -114,4 +118,3 @@ class StringParserState {
     }
   }
 }
-

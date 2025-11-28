@@ -84,13 +84,10 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     return _innerContentContainer!.path!;
   }
 
-  Choice(
-    this.startContent,
-    this.choiceOnlyContent,
-    this.innerContent,
-  ) : indentationDepth = 1,
-        onceOnly = true,
-        super() {
+  Choice(this.startContent, this.choiceOnlyContent, this.innerContent)
+    : indentationDepth = 1,
+      onceOnly = true,
+      super() {
     // default
     if (startContent != null) {
       addContent(startContent);
@@ -318,8 +315,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
 
     super.resolveReferences(context);
 
-    if (identifier != null &&
-        (identifier!.name ?? '').isNotEmpty) {
+    if (identifier != null && (identifier!.name ?? '').isNotEmpty) {
       context.checkForNamingCollisions(
         this,
         identifier!,
@@ -337,4 +333,3 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     return '* $startContent...';
   }
 }
-

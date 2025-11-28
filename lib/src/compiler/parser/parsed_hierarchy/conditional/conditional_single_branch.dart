@@ -170,4 +170,3 @@ class ConditionalSingleBranch extends ParsedObject {
     super.resolveReferences(context);
   }
 }
-

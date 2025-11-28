@@ -60,4 +60,3 @@ abstract class Expression extends ParsedObject {
   @override
   String toString() => 'No string value in JavaScript.';
 }
-

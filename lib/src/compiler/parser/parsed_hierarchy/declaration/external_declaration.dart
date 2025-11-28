@@ -29,4 +29,3 @@ class ExternalDeclaration extends ParsedObject implements RuntimeINamedContent {
   @override
   String toString() => 'EXTERNAL ${identifier.name}';
 }
-

@@ -30,11 +30,9 @@ class List extends Expression {
           listItemName = nameParts[0];
         }
 
-        final listItem = story.resolveListItem(
-          listName,
-          listItemName,
-          this,
-        ) as ListElementDefinition?;
+        final listItem =
+            story.resolveListItem(listName, listItemName, this)
+                as ListElementDefinition?;
 
         if (listItem == null) {
           if (listName == null) {
@@ -46,9 +44,7 @@ class List extends Expression {
           }
         } else {
           if (listItem.parent == null) {
-            error(
-              'Could not find list definition for item $itemIdentifier',
-            );
+            error('Could not find list definition for item $itemIdentifier');
             return;
           }
           if (listName == null) {
@@ -69,4 +65,3 @@ class List extends Expression {
     container.addContent(RuntimeListValue.fromInkList(runtimeRawList));
   }
 }
-

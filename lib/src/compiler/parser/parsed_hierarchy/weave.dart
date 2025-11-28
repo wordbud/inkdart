@@ -112,18 +112,15 @@ class Weave extends ParsedObject {
 
   void resolveWeavePointNaming() {
     final namedWeavePoints = <IWeavePoint>[
-      ...findAll<Gather>(Gather)(
-        (w) => w.name != null,
-      ),
-      ...findAll<Choice>(Choice)(
-        (w) => w.name != null,
-      ),
+      ...findAll<Gather>(Gather)((w) => w.name != null),
+      ...findAll<Choice>(Choice)((w) => w.name != null),
     ];
     _namedWeavePoints.clear();
 
     for (final weavePoint in namedWeavePoints) {
       // Check for weave point naming collisions
-      final existingWeavePoint = _namedWeavePoints[weavePoint.identifier?.name ?? ''];
+      final existingWeavePoint =
+          _namedWeavePoints[weavePoint.identifier?.name ?? ''];
 
       if (existingWeavePoint != null) {
         final typeName = existingWeavePoint is Gather ? 'gather' : 'choice';
@@ -158,7 +155,8 @@ class Weave extends ParsedObject {
           // Step through content until indent jumps out again
           final innerWeaveStartIdx = contentIdx;
           while (contentIdx < content.length) {
-            final innerWeaveObj = castOrNull<Choice>(content[contentIdx]) ??
+            final innerWeaveObj =
+                castOrNull<Choice>(content[contentIdx]) ??
                 castOrNull<Gather>(content[contentIdx]);
             if (innerWeaveObj != null) {
               final innerIndentIdx = innerWeaveObj.indentationDepth - 1;
@@ -176,7 +174,10 @@ class Weave extends ParsedObject {
             innerWeaveStartIdx + weaveContentCount,
           );
 
-          content.removeRange(innerWeaveStartIdx, innerWeaveStartIdx + weaveContentCount);
+          content.removeRange(
+            innerWeaveStartIdx,
+            innerWeaveStartIdx + weaveContentCount,
+          );
 
           final weave = Weave(weaveContent, weaveIndentIdx);
           insertContent(innerWeaveStartIdx, weave);
@@ -303,9 +304,7 @@ class Weave extends ParsedObject {
       // Pass back knowledge of this loose end being diverted
       // to the FlowBase so that it can maintain a list of them,
       // and resolve the divert references later
-      gatherPointsToResolve.add(
-        GatherPointToResolve(divert, gatherContainer),
-      );
+      gatherPointsToResolve.add(GatherPointToResolve(divert, gatherContainer));
     }
 
     looseEnds = [];
@@ -319,7 +318,6 @@ class Weave extends ParsedObject {
     if (weavePoint is Gather) {
       addRuntimeForGather(weavePoint);
     }
-
     // Current level choice
     else if (weavePoint is Choice) {
       if (currentContainer == null) {
@@ -435,9 +433,7 @@ class Weave extends ParsedObject {
 
     // Find inner and outer ancestor weaves as defined above.
     var nested = false;
-    for (var ancestor = parent;
-        ancestor != null;
-        ancestor = ancestor.parent) {
+    for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
       // Found ancestor?
       final weaveAncestor = castOrNull<Weave>(ancestor);
       if (weaveAncestor != null) {
@@ -509,9 +505,11 @@ class Weave extends ParsedObject {
     // Check that choices nested within conditionals and sequences are terminated
     if (looseEnds.isNotEmpty) {
       var isNestedWeave = false;
-      for (var ancestor = parent;
-          ancestor != null;
-          ancestor = ancestor.parent) {
+      for (
+        var ancestor = parent;
+        ancestor != null;
+        ancestor = ancestor.parent
+      ) {
         if (ancestor is Sequence || ancestor is Conditional) {
           isNestedWeave = true;
           break;
@@ -547,9 +545,7 @@ class Weave extends ParsedObject {
   // when iterating over content that follows loose ends
   bool isGlobalDeclaration(ParsedObject obj) {
     final varAss = castOrNull<VariableAssignment>(obj);
-    if (varAss != null &&
-        varAss.isGlobalDeclaration &&
-        varAss.isDeclaration) {
+    if (varAss != null && varAss.isGlobalDeclaration && varAss.isDeclaration) {
       return true;
     }
 
@@ -650,19 +646,17 @@ class Weave extends ParsedObject {
       }
 
       // Straight linear flow? Check it terminates
-      validateFlowOfObjectsTerminates(
-        content,
-        this,
-        badTerminationHandler,
-      );
+      validateFlowOfObjectsTerminates(content, this, badTerminationHandler);
     }
   }
 
   void badNestedTerminationHandler(ParsedObject terminatingObj) {
     Conditional? conditional;
-    for (var ancestor = terminatingObj.parent;
-        ancestor != null;
-        ancestor = ancestor.parent) {
+    for (
+      var ancestor = terminatingObj.parent;
+      ancestor != null;
+      ancestor = ancestor.parent
+    ) {
       if (ancestor is Sequence || ancestor is Conditional) {
         conditional = castOrNull<Conditional>(ancestor);
         break;
@@ -740,7 +734,8 @@ class Weave extends ParsedObject {
     for (var ii = weavePoint.content.length - 1; ii >= 0; --ii) {
       final innerDivert = castOrNull<Divert>(weavePoint.content[ii]);
       if (innerDivert != null) {
-        final willReturn = innerDivert.isThread ||
+        final willReturn =
+            innerDivert.isThread ||
             innerDivert.isTunnel ||
             innerDivert.isFunctionCall;
         if (!willReturn) {
@@ -774,9 +769,11 @@ class Weave extends ParsedObject {
       final weavePoint = entry.value;
       for (final flow in ancestorFlows) {
         // Shallow search
-        final otherContentWithName =
-            flow.contentWithNameAtLevel(weavePointName);
-        if (otherContentWithName != null && otherContentWithName != weavePoint) {
+        final otherContentWithName = flow.contentWithNameAtLevel(
+          weavePointName,
+        );
+        if (otherContentWithName != null &&
+            otherContentWithName != weavePoint) {
           final errorMsg =
               '${weavePoint.getType()} \'$weavePointName\' has the same label name as a ${otherContentWithName.getType()} (on ${otherContentWithName.debugMetadata})';
           error(errorMsg, weavePoint as ParsedObject);
@@ -785,4 +782,3 @@ class Weave extends ParsedObject {
     }
   }
 }
-

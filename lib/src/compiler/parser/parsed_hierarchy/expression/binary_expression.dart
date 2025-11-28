@@ -43,8 +43,7 @@ class BinaryExpression extends Expression {
     //    not (A ? B)
     if (nativeNameForOp(opName) == '?') {
       final leftUnary = castOrNull<UnaryExpression>(leftExpression);
-      if (leftUnary != null &&
-          (leftUnary.op == 'not' || leftUnary.op == '!')) {
+      if (leftUnary != null && (leftUnary.op == 'not' || leftUnary.op == '!')) {
         error(
           'Using \'not\' or \'!\' here negates \'${leftUnary.innerExpression}\' rather than the result of the \'?\' or \'has\' operator. You need to add parentheses around the (A ? B) expression.',
         );
@@ -71,4 +70,3 @@ class BinaryExpression extends Expression {
   @override
   String toString() => '($leftExpression $opName $rightExpression)';
 }
-

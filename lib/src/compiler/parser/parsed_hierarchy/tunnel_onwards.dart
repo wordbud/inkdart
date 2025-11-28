@@ -43,18 +43,18 @@ class TunnelOnwards extends ParsedObject {
           // Steal everything betwen eval start and eval end
           var evalStart = -1;
           var evalEnd = -1;
-          for (var ii = 0;
-              ii < returnRuntimeContainer.content.length;
-              ii += 1) {
-            final cmd = returnRuntimeContainer.content[ii]
-                as RuntimeControlCommand?;
+          for (
+            var ii = 0;
+            ii < returnRuntimeContainer.content.length;
+            ii += 1
+          ) {
+            final cmd =
+                returnRuntimeContainer.content[ii] as RuntimeControlCommand?;
             if (cmd != null) {
               if (evalStart == -1 &&
-                  cmd.commandType ==
-                      RuntimeControlCommandType.evalStart) {
+                  cmd.commandType == RuntimeControlCommandType.evalStart) {
                 evalStart = ii;
-              } else if (cmd.commandType ==
-                  RuntimeControlCommandType.evalEnd) {
+              } else if (cmd.commandType == RuntimeControlCommandType.evalEnd) {
                 evalEnd = ii;
               }
             }
@@ -69,7 +69,9 @@ class TunnelOnwards extends ParsedObject {
       }
       // Supply the divert target for the tunnel onwards target, either variable or more commonly, the explicit name
       // var returnDivertObj = returnRuntimeObj as Runtime.Divert;
-      final returnDivertObj = castOrNull<runtime.RuntimeDivert>(returnRuntimeObj);
+      final returnDivertObj = castOrNull<runtime.RuntimeDivert>(
+        returnRuntimeObj,
+      );
       if (returnDivertObj != null && returnDivertObj.hasVariableTarget) {
         final runtimeVarRef = RuntimeVariableReference(
           returnDivertObj.variableDivertName,
@@ -94,8 +96,7 @@ class TunnelOnwards extends ParsedObject {
   void resolveReferences(Story context) {
     super.resolveReferences(context);
 
-    if (divertAfter != null &&
-        divertAfter!.targetContent != null) {
+    if (divertAfter != null && divertAfter!.targetContent != null) {
       _overrideDivertTarget!.targetPath =
           divertAfter!.targetContent!.runtimePath;
     }
@@ -104,4 +105,3 @@ class TunnelOnwards extends ParsedObject {
   @override
   String toString() => ' -> $_divertAfter';
 }
-

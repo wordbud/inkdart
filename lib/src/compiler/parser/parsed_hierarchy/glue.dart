@@ -7,4 +7,3 @@ class Glue extends Wrap<RuntimeGlue> {
   @override
   String get typeName => 'Glue';
 }
-
