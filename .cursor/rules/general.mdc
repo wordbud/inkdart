@@ -15,7 +15,7 @@ In porting the C# and/or Typescript code to Dart, match the original logic as cl
 
 Follow standart Dart style guidelines, even when they differ from the C# or Typescript style that the original code is in. That means using proper casing for class/variable names, etc., which may differ from the C# or Typescript conventions. If some part of the C# or Typescript code can be written in idiomtic Dart, go ahead and do that as long as you are not making any changes to the resulting logic.
 
-The `Object` class in the C# code MUST be renamed to `RuntimeObject` everywhere it appears in the Dart code, to avoid conflicting with Dart's native Object class.
+Some type names in the source code may need to be renamed in the Dart code due to conflicts with Dart's native types, such as `Object` or `List`.
 
 PLEASE KEEP ALL EXISTING COMMENTS FROM THE C# CODE, ONLY CHANGING THEM TO REFLECT ANY CHANGES IN NAMES AS A RESULT OF CHANGING THEM FROM C# TO DART.
 
