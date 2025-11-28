@@ -6,7 +6,7 @@ import 'path.dart';
 /// A single ChoicePoint in the Story could potentially generate
 /// different Choices dynamically dependent on state, so they're
 /// separated.
-class Choice extends RuntimeObject {
+class RuntimeChoice extends RuntimeObject {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -22,9 +22,9 @@ class Choice extends RuntimeObject {
   /// this Choice was generated, for convenience.
   int? index;
 
-  Path? targetPath;
+  RuntimePath? targetPath;
 
-  CallStackThread? threadAtGeneration;
+  RuntimeCallStackThread? threadAtGeneration;
   int? originalThreadIndex;
 
   bool isInvisibleDefault = false;
@@ -38,20 +38,25 @@ class Choice extends RuntimeObject {
   /// this Choice is chosen.
   String get pathStringOnChoice => targetPath.toString();
   set pathStringOnChoice(String value) {
-    targetPath = Path.fromComponentsString(value);
+    targetPath = RuntimePath.fromComponentsString(value);
   }
 
   //----------------------------
   // PUBLIC METHODS
 
-  Choice clone() {
-    final copy = Choice();
+  RuntimeChoice clone() {
+    final copy = RuntimeChoice();
     copy.text = text;
     copy.sourcePath = sourcePath;
     copy.index = index;
     copy.targetPath = targetPath;
     copy.originalThreadIndex = originalThreadIndex;
     copy.isInvisibleDefault = isInvisibleDefault;
+    // TODO: in the C# and typescript implementations, the tags are not
+    //  copied at all...is this an oversight in the original implementation, or
+    //  is it a deliberate decision and it's in fact wrong here?
+    copy.tags = tags != null ? List<String>.from(tags!) : null;
+
     if (threadAtGeneration != null) {
       copy.threadAtGeneration = threadAtGeneration!.copy();
     }

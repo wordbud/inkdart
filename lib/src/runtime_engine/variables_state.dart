@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'call_stack.dart';
+import 'json_serialisation.dart';
 import 'list_definitions_origin.dart';
 import 'object.dart';
 import 'state_patch.dart';
@@ -7,24 +8,26 @@ import 'story_exception.dart';
 import 'value.dart';
 import 'variable_assignment.dart';
 import 'simple_json.dart';
+import '../misc_helpers.dart';
 
-typedef VariableChanged =
+typedef RuntimeVariableChanged =
     void Function(String variableName, RuntimeObject newValue);
 
 /// Encompasses all the global variables in an ink Story, and
 /// allows binding of a VariableChanged event so that that game
 /// code can be notified whenever the global variables change.
-class VariablesState extends Iterable<String> {
+class RuntimeVariablesState extends Iterable<String> {
   //----------------------------
   // INSTANCE VARIABLES
 
-  /// Callback for when a variable changes
-  VariableChanged? variableChangedEvent; //TODO: subscriber issues
+  /// Callbacks for when a variable changes
+  /// This matches the inkjs implementation which supports multiple callbacks
+  final List<RuntimeVariableChanged> _variableChangedEventCallbacks = [];
 
   /// Current state patch
-  StatePatch? patch;
+  RuntimeStatePatch? patch;
 
-  CallStack? callStack;
+  RuntimeCallStack? callStack;
 
   /// When saving out JSON state, we can skip saving global values that
   /// remain equal to the initial values that were declared in ink.
@@ -38,7 +41,7 @@ class VariablesState extends Iterable<String> {
 
   Map<String, RuntimeObject> _globalVariables = {};
   Map<String, RuntimeObject>? _defaultGlobalVariables;
-  final ListDefinitionsOrigin? _listDefsOrigin;
+  final RuntimeListDefinitionsOrigin? _listDefsOrigin;
   HashSet<String>? _changedVariablesForBatchObs;
   bool _batchObservingVariableChanges = false;
 
@@ -51,12 +54,28 @@ class VariablesState extends Iterable<String> {
   //----------------------------
   // CONSTRUCTORS
 
-  VariablesState(this.callStack, this._listDefsOrigin) {
+  RuntimeVariablesState(this.callStack, this._listDefsOrigin) {
     _globalVariables = <String, RuntimeObject>{};
   }
 
   //----------------------------
   // PUBLIC METHODS
+
+  /// This function allows registering a callback that will be called when a
+  /// variable changes. This matches the inkjs version which supports multiple
+  /// callbacks; the original C# code uses `state.variableChangedEvent +=
+  /// callback` instead.
+  void observeVariableChange(RuntimeVariableChanged callback) {
+    _variableChangedEventCallbacks.add(callback);
+  }
+
+  /// Call all registered callbacks when a variable changes
+  /// This matches the inkjs variableChangedEvent method
+  void variableChangedEvent(String variableName, RuntimeObject newValue) {
+    for (final callback in _variableChangedEventCallbacks) {
+      callback(variableName, newValue);
+    }
+  }
 
   /// Start observing variable changes in batch
   void startVariableObservation() {
@@ -78,7 +97,8 @@ class VariablesState extends Iterable<String> {
       }
     }
 
-    // Patch may still be active - e.g. if we were in the middle of a background save
+    // Patch may still be active - e.g. if we were in the middle of a
+    // background save
     if (patch != null) {
       for (final variableName in patch!.changedVariables) {
         final patchedVal = patch!.tryGetGlobal(variableName);
@@ -95,7 +115,8 @@ class VariablesState extends Iterable<String> {
   /// Notify observers of variable changes
   void notifyObservers(Map<String, RuntimeObject> changedVars) {
     for (final varToVal in changedVars.entries) {
-      variableChangedEvent?.call(varToVal.key, varToVal.value);
+      // Call variableChangedEvent for each changed variable (matches inkjs)
+      variableChangedEvent(varToVal.key, varToVal.value);
     }
   }
 
@@ -123,7 +144,7 @@ class VariablesState extends Iterable<String> {
     for (final varVal in _defaultGlobalVariables!.entries) {
       final loadedToken = jToken[varVal.key];
       if (loadedToken != null) {
-        final val = AbstractValue.create(loadedToken);
+        final val = RuntimeAbstractValue.create(loadedToken);
         if (val != null) {
           _globalVariables[varVal.key] = val;
         }
@@ -134,7 +155,7 @@ class VariablesState extends Iterable<String> {
   }
 
   /// Write state to JSON
-  void writeJson(SimpleJsonWriter writer) {
+  void writeJson(RuntimeSimpleJsonWriter writer) {
     writer.writeObjectStart();
     for (final keyVal in _globalVariables.entries) {
       final name = keyVal.key;
@@ -148,26 +169,9 @@ class VariablesState extends Iterable<String> {
         }
       }
 
-      writer.writeProperty(name, (w) {
-        if (val is Value) {
-          final value = val.valueObject;
-          if (value is String) {
-            w.writeString(value);
-          } else if (value is int) {
-            w.writeInt(value);
-          } else if (value is double) {
-            w.writeDouble(value);
-          } else if (value is bool) {
-            w.writeBool(value);
-          } else {
-            throw Exception("Unsupported value type: ${value.runtimeType}");
-          }
-        } else {
-          throw Exception(
-            "Unsupported runtime object type: ${val.runtimeType}",
-          );
-        }
-      });
+      writer.writePropertyStart(name);
+      RuntimeJson.writeRuntimeObject(writer, val);
+      writer.writePropertyEnd();
     }
     writer.writeObjectEnd();
   }
@@ -177,25 +181,26 @@ class VariablesState extends Iterable<String> {
     if (obj1.runtimeType != obj2.runtimeType) return false;
 
     // Perform equality on int/float/bool manually to avoid boxing
-    if (obj1 is BoolValue) {
-      return obj1.value == (obj2 as BoolValue).value;
+    if (obj1 is RunimteBoolValue) {
+      return obj1.value == (obj2 as RunimteBoolValue).value;
     }
 
-    if (obj1 is IntValue) {
-      return obj1.value == (obj2 as IntValue).value;
+    if (obj1 is RuntimeIntValue) {
+      return obj1.value == (obj2 as RuntimeIntValue).value;
     }
 
-    if (obj1 is FloatValue) {
-      return obj1.value == (obj2 as FloatValue).value;
+    if (obj1 is RuntimeFloatValue) {
+      return obj1.value == (obj2 as RuntimeFloatValue).value;
     }
 
     // Other Value type (using proper Equals: list, string, divert path)
-    if (obj1 is Value) {
-      return obj1.valueObject == (obj2 as Value).valueObject;
+    if (obj1 is RuntimeValue) {
+      return obj1.valueObject == (obj2 as RuntimeValue).valueObject;
     }
 
     throw Exception(
-      "FastRoughDefinitelyEquals: Unsupported runtime object type: ${obj1.runtimeType}",
+      "FastRoughDefinitelyEquals: Unsupported runtime object type: "
+      "${obj1.runtimeType}",
     );
   }
 
@@ -225,7 +230,7 @@ class VariablesState extends Iterable<String> {
     if (varValue == null) return null;
 
     // Get value from pointer?
-    if (varValue is VariablePointerValue) {
+    if (varValue is RuntimeVariablePointerValue) {
       return valueAtVariablePointer(varValue);
     }
 
@@ -247,11 +252,13 @@ class VariablesState extends Iterable<String> {
         return _globalVariables[name];
       }
 
-      // Getting variables can actually happen during globals set up since you can do
+      // Getting variables can actually happen during globals set up since you
+      // can do:
       //  VAR x = A_LIST_ITEM
       // So _defaultGlobalVariables may be null.
-      // We need to do this check though in case a new global is added, so we need to
-      // revert to the default globals dictionary since an initial value hasn't yet been set.
+      // We need to do this check though in case a new global is added, so we
+      // need to revert to the default globals dictionary since an initial
+      // value hasn't yet been set.
       if (_defaultGlobalVariables != null &&
           _defaultGlobalVariables!.containsKey(name)) {
         return _defaultGlobalVariables![name];
@@ -269,7 +276,7 @@ class VariablesState extends Iterable<String> {
   }
 
   /// Get value at variable pointer
-  RuntimeObject? valueAtVariablePointer(VariablePointerValue pointer) {
+  RuntimeObject? valueAtVariablePointer(RuntimeVariablePointerValue pointer) {
     return getVariableWithNameAndContextIndex(
       pointer.variableName,
       pointer.contextIndex,
@@ -277,7 +284,7 @@ class VariablesState extends Iterable<String> {
   }
 
   /// Assign value to variable
-  void assign(VariableAssignment varAss, RuntimeObject value) {
+  void assign(RuntimeVariableAssignment varAss, RuntimeObject value) {
     var name = varAss.variableName;
     if (name == null) return;
 
@@ -293,18 +300,18 @@ class VariablesState extends Iterable<String> {
 
     // Constructing new variable pointer reference
     if (varAss.isNewDeclaration) {
-      if (value is VariablePointerValue) {
+      if (value is RuntimeVariablePointerValue) {
         final fullyResolvedVariablePointer = resolveVariablePointer(value);
         value = fullyResolvedVariablePointer;
       }
     } else {
       // Assign to existing variable pointer?
       // Then assign to the variable that the pointer is pointing to by name.
-      VariablePointerValue? existingPointer;
+      RuntimeVariablePointerValue? existingPointer;
       do {
-        existingPointer =
-            getRawVariableWithName(name!, contextIndex)
-                as VariablePointerValue?;
+        existingPointer = castOrNull<RuntimeVariablePointerValue>(
+          getRawVariableWithName(name!, contextIndex),
+        );
         if (existingPointer != null) {
           name = existingPointer.variableName;
           contextIndex = existingPointer.contextIndex;
@@ -333,11 +340,14 @@ class VariablesState extends Iterable<String> {
   /// Set global variable
   void setGlobal(String variableName, RuntimeObject value) {
     RuntimeObject? oldValue;
-    if (patch == null || patch!.tryGetGlobal(variableName) == null) {
+    if (patch == null) {
       oldValue = _globalVariables[variableName];
+    } else {
+      oldValue = patch!.tryGetGlobal(variableName);
+      oldValue ??= _globalVariables[variableName];
     }
 
-    ListValue.retainListOriginsForAssignment(oldValue!, value);
+    RuntimeListValue.retainListOriginsForAssignment(oldValue, value);
 
     if (patch != null) {
       patch!.setGlobal(variableName, value);
@@ -345,7 +355,8 @@ class VariablesState extends Iterable<String> {
       _globalVariables[variableName] = value;
     }
 
-    if (variableChangedEvent != null && value != oldValue) {
+    if (_variableChangedEventCallbacks.isNotEmpty &&
+        (oldValue == null || !runtimeObjectsEqual(value, oldValue))) {
       if (_batchObservingVariableChanges) {
         if (patch != null) {
           patch!.addChangedVariable(variableName);
@@ -353,13 +364,16 @@ class VariablesState extends Iterable<String> {
           _changedVariablesForBatchObs!.add(variableName);
         }
       } else {
-        variableChangedEvent!(variableName, value);
+        // Call variableChangedEvent directly (matches inkjs)
+        variableChangedEvent(variableName, value);
       }
     }
   }
 
   /// Resolve variable pointer
-  VariablePointerValue resolveVariablePointer(VariablePointerValue varPointer) {
+  RuntimeVariablePointerValue resolveVariablePointer(
+    RuntimeVariablePointerValue varPointer,
+  ) {
     var contextIndex = varPointer.contextIndex;
 
     if (contextIndex == -1) {
@@ -373,15 +387,15 @@ class VariablesState extends Iterable<String> {
 
     // Extra layer of indirection:
     // When accessing a pointer to a pointer (e.g. when calling nested or
-    // recursive functions that take a variable references, ensure we don't create
-    // a chain of indirection by just returning the final target.
-    if (valueOfVariablePointedTo is VariablePointerValue) {
+    // recursive functions that take a variable references, ensure we don't
+    // create a chain of indirection by just returning the final target.
+    if (valueOfVariablePointedTo is RuntimeVariablePointerValue) {
       return valueOfVariablePointedTo;
     }
 
-    // Make copy of the variable pointer so we're not using the value direct from
-    // the runtime. Temporary must be local to the current scope.
-    return VariablePointerValue(varPointer.variableName, contextIndex);
+    // Make copy of the variable pointer so we're not using the value direct
+    // from the runtime. Temporary must be local to the current scope.
+    return RuntimeVariablePointerValue(varPointer.variableName, contextIndex);
   }
 
   /// Get context index of variable named
@@ -404,7 +418,7 @@ class VariablesState extends Iterable<String> {
     if (patch != null) {
       varContents = patch!.tryGetGlobal(variableName);
       if (varContents != null) {
-        return (varContents as AbstractValue).valueObject;
+        return (varContents as RuntimeAbstractValue).valueObject;
       }
     }
 
@@ -416,7 +430,7 @@ class VariablesState extends Iterable<String> {
       varContents =
           _globalVariables[variableName] ??
           _defaultGlobalVariables![variableName];
-      return (varContents as AbstractValue).valueObject;
+      return (varContents as RuntimeAbstractValue).valueObject;
     }
 
     return null;
@@ -425,12 +439,13 @@ class VariablesState extends Iterable<String> {
   void operator []=(String variableName, dynamic value) {
     if (_defaultGlobalVariables == null ||
         !_defaultGlobalVariables!.containsKey(variableName)) {
-      throw StoryException(
-        "Cannot assign to a variable ($variableName) that hasn't been declared in the story",
+      throw RuntimeStoryException(
+        "Cannot assign to a variable ($variableName) that hasn't been "
+        "declared in the story",
       );
     }
 
-    final val = AbstractValue.create(value);
+    final val = RuntimeAbstractValue.create(value);
     if (val == null) {
       if (value == null) {
         throw Exception("Cannot pass null to VariableState");

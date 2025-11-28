@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 
-import 'object.dart';
 import 'list_definition.dart';
 import 'story.dart';
 import 'value.dart';
@@ -10,7 +9,7 @@ import 'value.dart';
 /// definition name as well as the item name, but without the value of the item.
 /// When the value is stored, it's stored in a KeyValuePair of InkListItem and
 /// int.
-class InkListItem extends Equatable {
+class RuntimeInkListItem extends Equatable {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -39,16 +38,16 @@ class InkListItem extends Equatable {
 
   /// Create an item with the given original list definition name, and the name
   /// of this item.
-  InkListItem(this.originName, this.itemName);
+  RuntimeInkListItem(this.originName, this.itemName);
 
   /// Create an item from a dot-separted string of the form
   /// "listDefinitionName.listItemName".
-  InkListItem.fromFullName(String fullName)
+  RuntimeInkListItem.fromFullName(String fullName)
     : originName = fullName.split('.')[0],
       itemName = fullName.split('.')[1];
 
   // can't use 'null' name from orig code bc it's dart keyword
-  static InkListItem getNull() => InkListItem(null, null);
+  static RuntimeInkListItem getNull() => RuntimeInkListItem(null, null);
 
   //----------------------------
   // PUBLIC METHODS
@@ -67,7 +66,7 @@ class InkListItem extends Equatable {
 /// value that's stored in a variable.
 /// Somewhat confusingly, it's backed by a C# Dictionary, and has nothing to
 /// do with a C# List!
-class InkList extends DelegatingMap<InkListItem, int> {
+class RuntimeInkList extends DelegatingMap<RuntimeInkListItem, int> {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -77,12 +76,12 @@ class InkList extends DelegatingMap<InkListItem, int> {
   // necessary for certain operations (e.g. interacting with ints).
   // Only the story has access to the full set of lists, so that
   // the origin can be resolved from the originListName.
-  List<ListDefinition>? origins;
+  List<RuntimeListDefinition>? origins;
 
   //----------------------------
   // GETTERS & SETTERS
 
-  ListDefinition? get originOfMaxItem {
+  RuntimeListDefinition? get originOfMaxItem {
     if (origins == null) {
       return null;
     }
@@ -99,8 +98,11 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// Get the maximum item in the list, equivalent to calling LIST_MAX(list)
   /// in ink.
-  MapEntry<InkListItem, int> get maxItem {
-    MapEntry<InkListItem, int> max = MapEntry(InkListItem.getNull(), 0);
+  MapEntry<RuntimeInkListItem, int> get maxItem {
+    MapEntry<RuntimeInkListItem, int> max = MapEntry(
+      RuntimeInkListItem.getNull(),
+      0,
+    );
     for (final kv in entries) {
       if (max.key.isNull || kv.value > max.value) {
         max = kv;
@@ -111,8 +113,11 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// Get the minimum item in the list, equivalent to calling LIST_MIN(list)
   /// in ink.
-  MapEntry<InkListItem, int> get minItem {
-    MapEntry<InkListItem, int> min = MapEntry(InkListItem.getNull(), 0);
+  MapEntry<RuntimeInkListItem, int> get minItem {
+    MapEntry<RuntimeInkListItem, int> min = MapEntry(
+      RuntimeInkListItem.getNull(),
+      0,
+    );
     for (final kv in entries) {
       if (min.key.isNull || kv.value < min.value) {
         min = kv;
@@ -134,8 +139,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
   }
 
   /// The inverse of the list, equivalent to calling LIST_INVERSE(list) in ink
-  InkList get inverse {
-    final list = InkList();
+  RuntimeInkList get inverse {
+    final list = RuntimeInkList();
     if (origins != null) {
       for (final origin in origins!) {
         for (final itemAndValue in origin.items.entries) {
@@ -150,8 +155,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// The list of all items from the original list definition, equivalent to
   /// calling LIST_ALL(list) in ink.
-  InkList get all {
-    final list = InkList();
+  RuntimeInkList get all {
+    final list = RuntimeInkList();
     if (origins != null) {
       for (final origin in origins!) {
         list.addAll(origin.items);
@@ -160,8 +165,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
     return list;
   }
 
-  List<MapEntry<InkListItem, int>> get orderedItems {
-    final List<MapEntry<InkListItem, int>> ordered = [];
+  List<MapEntry<RuntimeInkListItem, int>> get orderedItems {
+    final List<MapEntry<RuntimeInkListItem, int>> ordered = [];
     ordered.addAll(entries);
     ordered.sort((x, y) {
       // Ensure consistent ordering of mixed lists.
@@ -176,11 +181,11 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// If you have an InkList that's known to have one single item, this is a
   /// convenient way to get it.
-  InkListItem get singleItem {
+  RuntimeInkListItem get singleItem {
     for (final item in entries) {
       return item.key;
     }
-    return InkListItem.getNull();
+    return RuntimeInkListItem.getNull();
   }
 
   /// Return the hashcode for this object, used for comparisons and inserting
@@ -198,25 +203,27 @@ class InkList extends DelegatingMap<InkListItem, int> {
   // CONSTRUCTORS
 
   /// Create a new empty ink list.
-  InkList() : super({});
+  RuntimeInkList() : super({});
 
   /// Create a new ink list that contains the same contents as another list.
-  InkList.fromOtherList(InkList otherList) : super(otherList) {
+  RuntimeInkList.fromOtherList(RuntimeInkList otherList) : super(otherList) {
     _originNames.clear();
     _originNames.addAll(otherList.originNames);
     if (otherList.origins != null) {
-      origins = List<ListDefinition>.from(otherList.origins!);
+      origins = List<RuntimeListDefinition>.from(otherList.origins!);
     }
   }
 
   /// Create a new empty ink list that's intended to hold items from a
   /// particular origin list definition. The origin Story is needed in order to
   /// be able to look up that definition.
-  InkList.emptyFromSingleOrigin(String singleOriginListName, Story originStory)
-    : super({}) {
+  RuntimeInkList.emptyFromSingleOrigin(
+    String singleOriginListName,
+    RuntimeStory originStory,
+  ) : super({}) {
     setInitialOriginName(singleOriginListName);
 
-    final ListDefinition? def = originStory.listDefinitions
+    final RuntimeListDefinition? def = originStory.listDefinitions
         ?.tryListGetDefinition(singleOriginListName);
     if (def != null) {
       origins = [def];
@@ -228,20 +235,24 @@ class InkList extends DelegatingMap<InkListItem, int> {
     }
   }
 
-  InkList.fromSingleElement(MapEntry<InkListItem, int> singleElement)
-    : super({singleElement.key: singleElement.value});
+  RuntimeInkList.fromSingleElement(
+    MapEntry<RuntimeInkListItem, int> singleElement,
+  ) : super({singleElement.key: singleElement.value});
 
   /// Converts a string to an ink list and returns for use in the story.
   /// Returns InkList created from string list item.
-  static InkList fromString(String myListItem, Story originStory) {
+  static RuntimeInkList fromString(
+    String myListItem,
+    RuntimeStory originStory,
+  ) {
     if (myListItem.isEmpty) {
-      return InkList();
+      return RuntimeInkList();
     }
 
-    final ListValue? listValue = originStory.listDefinitions
+    final RuntimeListValue? listValue = originStory.listDefinitions
         ?.findSingleItemListWithName(myListItem);
     if (listValue != null) {
-      return InkList.fromOtherList(listValue.value);
+      return RuntimeInkList.fromOtherList(listValue.value);
     } else {
       throw Exception(
         "Could not find the InkListItem from the string '$myListItem' "
@@ -260,7 +271,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// it from that source, or it did at one point - it can't be a completely
   /// fresh empty list, or a list that only contains items from a different
   /// list definition.
-  void addItem(InkListItem item) {
+  void addItem(RuntimeInkListItem item) {
     if (item.originName == null) {
       addItemName(item.itemName!);
       return;
@@ -298,8 +309,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// definition.
   /// You can also provide the Story object, so in the case of an unknown
   /// element, it can be created fresh
-  void addItemName(String itemName, [Story? storyObject]) {
-    ListDefinition? foundListDef;
+  void addItemName(String itemName, [RuntimeStory? storyObject]) {
+    RuntimeListDefinition? foundListDef;
 
     if (origins != null) {
       for (final origin in origins!) {
@@ -324,14 +335,14 @@ class InkList extends DelegatingMap<InkListItem, int> {
           "and no ink Story object was provided to create it from.",
         );
       } else {
-        final newItem = InkList.fromString(
+        final newItem = RuntimeInkList.fromString(
           itemName,
           storyObject,
         ).orderedItems[0];
         this[newItem.key] = newItem.value;
       }
     } else {
-      final item = InkListItem(foundListDef.name, itemName);
+      final item = RuntimeInkListItem(foundListDef.name, itemName);
       final itemVal = foundListDef.valueForItem(item);
       this[item] = itemVal;
     }
@@ -360,8 +371,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// Returns a new list that is the combination of the current list and one
   /// that's passed in. Equivalent to calling (list1 + list2) in ink.
-  InkList union(InkList otherList) {
-    final union = InkList.fromOtherList(this);
+  RuntimeInkList union(RuntimeInkList otherList) {
+    final union = RuntimeInkList.fromOtherList(this);
     union.addAll(otherList);
     return union;
   }
@@ -369,8 +380,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// Returns a new list that is the intersection of the current list with
   /// another list that's passed in - i.e. a list of the items that are shared
   /// between the two other lists. Equivalent to calling (list1 ^ list2) in ink.
-  InkList intersect(InkList otherList) {
-    final intersection = InkList();
+  RuntimeInkList intersect(RuntimeInkList otherList) {
+    final intersection = RuntimeInkList();
     for (final kv in entries) {
       if (otherList.containsKey(kv.key)) {
         intersection[kv.key] = kv.value;
@@ -381,7 +392,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// Fast test for the existence of any intersection between the current list
   /// and another
-  bool hasIntersection(InkList otherList) {
+  bool hasIntersection(RuntimeInkList otherList) {
     for (final kv in entries) {
       if (otherList.containsKey(kv.key)) {
         return true;
@@ -393,8 +404,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// Returns a new list that's the same as the current one, except with the
   /// given items removed that are in the passed in list. Equivalent to calling
   /// (list1 - list2) in ink.
-  InkList without(InkList listToRemove) {
-    final result = InkList.fromOtherList(this);
+  RuntimeInkList without(RuntimeInkList listToRemove) {
+    final result = RuntimeInkList.fromOtherList(this);
     for (final kv in listToRemove.entries) {
       result.remove(kv.key);
     }
@@ -403,7 +414,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
 
   /// Returns true if the current list contains all the items that are in the
   /// list that is passed in. Equivalent to calling (list1 ? list2) in ink.
-  bool containsAllItems(InkList otherList) {
+  bool containsAllItems(RuntimeInkList otherList) {
     if (otherList.isEmpty || isEmpty) {
       return false;
     }
@@ -429,7 +440,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// Returns true if all the item values in the current list are greater than
   /// all the item values in the passed in list. Equivalent to calling
   /// (list1 > list2) in ink.
-  bool greaterThan(InkList otherList) {
+  bool greaterThan(RuntimeInkList otherList) {
     if (isEmpty) return false;
     if (otherList.isEmpty) return true;
 
@@ -442,7 +453,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// values in the current list must fall below the item values in the passed
   /// in list. Equivalent to (list1 >= list2) in ink, or LIST_MIN(list1) >=
   /// LIST_MIN(list2) &amp;&amp; LIST_MAX(list1) >= LIST_MAX(list2).
-  bool greaterThanOrEquals(InkList otherList) {
+  bool greaterThanOrEquals(RuntimeInkList otherList) {
     if (isEmpty) return false;
     if (otherList.isEmpty) return true;
 
@@ -453,7 +464,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// Returns true if all the item values in the current list are less than all
   /// the item values in the passed in list. Equivalent to calling (list1 &lt;
   /// list2) in ink.
-  bool lessThan(InkList otherList) {
+  bool lessThan(RuntimeInkList otherList) {
     if (otherList.isEmpty) return false;
     if (isEmpty) return true;
 
@@ -465,7 +476,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// in the current list must go above the item values in the passed in list.
   /// Equivalent to (list1 &lt;= list2) in ink, or LIST_MAX(list1) &lt;=
   /// LIST_MAX(list2) &amp;&amp; LIST_MIN(list1) &lt;= LIST_MIN(list2).
-  bool lessThanOrEquals(InkList otherList) {
+  bool lessThanOrEquals(RuntimeInkList otherList) {
     if (otherList.isEmpty) return false;
     if (isEmpty) return true;
 
@@ -473,19 +484,19 @@ class InkList extends DelegatingMap<InkListItem, int> {
         minItem.value <= otherList.minItem.value;
   }
 
-  InkList maxAsList() {
+  RuntimeInkList maxAsList() {
     if (isNotEmpty) {
-      return InkList.fromSingleElement(maxItem);
+      return RuntimeInkList.fromSingleElement(maxItem);
     } else {
-      return InkList();
+      return RuntimeInkList();
     }
   }
 
-  InkList minAsList() {
+  RuntimeInkList minAsList() {
     if (isNotEmpty) {
-      return InkList.fromSingleElement(minItem);
+      return RuntimeInkList.fromSingleElement(minItem);
     } else {
-      return InkList();
+      return RuntimeInkList();
     }
   }
 
@@ -497,8 +508,8 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// lists respectively.
   /// WARNING: Calling this method requires a full sort of all the elements in
   /// the list.
-  InkList listWithSubRange(RuntimeObject minBound, RuntimeObject maxBound) {
-    if (isEmpty) return InkList();
+  RuntimeInkList listWithSubRange(Object minBound, Object maxBound) {
+    if (isEmpty) return RuntimeInkList();
 
     final ordered = orderedItems;
 
@@ -506,22 +517,22 @@ class InkList extends DelegatingMap<InkListItem, int> {
     int maxValue = 1 << 63;
 
     if (minBound is int) {
-      minValue = minBound as int;
+      minValue = minBound;
     } else {
-      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
-        minValue = (minBound as InkList).minItem.value;
+      if (minBound is RuntimeInkList && (minBound).isNotEmpty) {
+        minValue = (minBound).minItem.value;
       }
     }
 
     if (maxBound is int) {
-      maxValue = maxBound as int;
+      maxValue = maxBound;
     } else {
-      if (minBound is InkList && (minBound as InkList).isNotEmpty) {
-        maxValue = (maxBound as InkList).maxItem.value;
+      if (maxBound is RuntimeInkList && (maxBound).isNotEmpty) {
+        maxValue = (maxBound).maxItem.value;
       }
     }
 
-    final subList = InkList();
+    final subList = RuntimeInkList();
     subList.setInitialOriginNames(originNames);
     for (final item in ordered) {
       if (item.value >= minValue && item.value <= maxValue) {
@@ -536,7 +547,7 @@ class InkList extends DelegatingMap<InkListItem, int> {
   /// the same items as the current list, false otherwise.
   @override
   bool operator ==(Object other) {
-    var otherRawList = other as InkList;
+    var otherRawList = other as RuntimeInkList;
     if (otherRawList.length != length) return false;
 
     for (final kv in entries) {

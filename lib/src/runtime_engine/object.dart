@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../misc_helpers.dart';
 import 'container.dart';
 import 'debug_metadata.dart';
 import 'i_named_content.dart';
@@ -18,27 +19,28 @@ class RuntimeObject {
   /// Usually parents are [RuntimeContainer] objects.
   RuntimeObject? parent;
 
-  DebugMetadata? _debugMetadata;
+  RuntimeDebugMetadata? _debugMetadata;
 
-  Path? _path;
+  RuntimePath? _path;
 
   //----------------------------
   // GETTERS & SETTERS
 
-  DebugMetadata? get debugMetadata => _debugMetadata ?? parent?.debugMetadata;
-  set debugMetadata(DebugMetadata? value) => _debugMetadata = value;
+  RuntimeDebugMetadata? get debugMetadata =>
+      _debugMetadata ?? parent?.debugMetadata;
+  set debugMetadata(RuntimeDebugMetadata? value) => _debugMetadata = value;
 
-  DebugMetadata? get ownDebugMetadata => _debugMetadata;
+  RuntimeDebugMetadata? get ownDebugMetadata => _debugMetadata;
 
-  Path get path {
+  RuntimePath get path {
     if (_path == null) {
       if (parent == null) {
-        _path = Path();
+        _path = RuntimePath();
       } else {
         // Maintain a Stack so that the order of the components
         // is reversed when they're added to the Path.
         // We're iterating up the hierarchy from the leaves/children to the root.
-        final List<PathComponent> comps = [];
+        final List<RuntimePathComponent> comps = [];
 
         RuntimeObject child = this;
         RuntimeContainer? container = child.parent is RuntimeContainer
@@ -46,15 +48,15 @@ class RuntimeObject {
             : null;
 
         while (container != null) {
-          final namedChild = child is INamedContent
-              ? child as INamedContent
+          final namedChild = child is RuntimeINamedContent
+              ? child as RuntimeINamedContent
               : null;
           if (namedChild != null && namedChild.hasValidName) {
-            comps.insert(0, PathComponent.fromName(namedChild.name));
+            comps.insert(0, RuntimePathComponent.fromName(namedChild.name));
           } else {
             comps.insert(
               0,
-              PathComponent.fromIndex(container.content.indexOf(child)),
+              RuntimePathComponent.fromIndex(container.content.indexOf(child)),
             );
           }
 
@@ -64,7 +66,7 @@ class RuntimeObject {
               : null;
         }
 
-        _path = Path.fromComponents(comps);
+        _path = RuntimePath.fromComponents(comps);
       }
     }
 
@@ -79,9 +81,6 @@ class RuntimeObject {
     return (ancestor is RuntimeContainer) ? ancestor : null;
   }
 
-  @override
-  int get hashCode => path.hashCode;
-
   //----------------------------
   // PUBLIC METHODS
 
@@ -94,57 +93,55 @@ class RuntimeObject {
     );
   }
 
-  int? debugLineNumberOfPath(Path? path) {
+  int? debugLineNumberOfPath(RuntimePath? path) {
     if (path == null) {
       return null;
     }
 
     // Try to get a line number from debug metadata
-    final RuntimeObject? targetContent = rootContentContainer
-        ?.contentAtPath(path)
-        .obj;
-    if (targetContent != null) {
-      final dm = targetContent.debugMetadata;
-      if (dm != null) {
-        return dm.startLineNumber;
+    final root = rootContentContainer;
+    if (root != null) {
+      final RuntimeObject? targetContent = root.contentAtPath(path).obj;
+      if (targetContent != null) {
+        final dm = targetContent.debugMetadata;
+        if (dm != null) {
+          return dm.startLineNumber;
+        }
       }
     }
 
     return null;
   }
 
-  SearchResult resolvePath(Path path) {
+  RuntimeSearchResult resolvePath(RuntimePath path) {
     if (path.isRelative) {
-      RuntimeContainer? nearestContainer = this is RuntimeContainer
-          ? this as RuntimeContainer
-          : null;
+      RuntimeContainer? nearestContainer = castOrNull<RuntimeContainer>(this);
 
-      if (nearestContainer != null) {
+      if (nearestContainer == null) {
         assert(
           parent != null,
           "Can't resolve relative path because we don't have a parent",
         );
-        nearestContainer = parent is RuntimeContainer
-            ? parent as RuntimeContainer
-            : null;
+        nearestContainer = castOrNull<RuntimeContainer>(parent);
         assert(nearestContainer != null, "Expected parent to be a container");
         assert(path.getComponent(0).isParent);
         path = path.tail;
       }
 
       if (nearestContainer == null) {
-        throw ("nearestContainer");
+        throw Exception("nearestContainer");
       }
       return nearestContainer.contentAtPath(path);
     } else {
-      if (rootContentContainer == null) {
-        throw ("contentContainer");
+      final contentContainer = rootContentContainer;
+      if (contentContainer == null) {
+        throw Exception("contentContainer");
       }
-      return rootContentContainer!.contentAtPath(path);
+      return contentContainer.contentAtPath(path);
     }
   }
 
-  Path convertPathToRelative(Path globalPath) {
+  RuntimePath convertPathToRelative(RuntimePath globalPath) {
     // 1. Find last shared ancestor
     // 2. Drill up using ".." style (actually represented as "^")
     // 3. Re-build downward chain from common ancestor
@@ -170,10 +167,10 @@ class RuntimeObject {
 
     final numUpwardsMoves = (ownPath.length - 1) - lastSharedPathCompIndex;
 
-    final List<PathComponent> newPathComps = [];
+    final List<RuntimePathComponent> newPathComps = [];
 
     for (var up = 0; up < numUpwardsMoves; up++) {
-      newPathComps.add(PathComponent.toParent());
+      newPathComps.add(RuntimePathComponent.toParent());
     }
 
     for (
@@ -184,12 +181,15 @@ class RuntimeObject {
       newPathComps.add(globalPath.getComponent(down));
     }
 
-    final relativePath = Path.fromComponents(newPathComps, isRelative: true);
+    final relativePath = RuntimePath.fromComponents(
+      newPathComps,
+      isRelative: true,
+    );
     return relativePath;
   }
 
   /// Find most compact representation for a path, whether relative or global
-  String compactPathString(Path otherPath) {
+  String compactPathString(RuntimePath otherPath) {
     String? globalPathStr;
     String? relativePathStr;
     if (otherPath.isRelative) {
@@ -207,11 +207,4 @@ class RuntimeObject {
       return globalPathStr;
     }
   }
-
-  //----------------------------
-  // OPERATORS
-
-  @override
-  bool operator ==(Object other) =>
-      other is RuntimeObject && other.path == path;
 }

@@ -10,7 +10,7 @@ import 'object.dart';
 /// story hierarchy in the path to find the closest valid container. Instead of
 /// crashing horribly, we might see some slight oddness in the content, but
 /// hopefully it recovers!
-class SearchResult extends Equatable {
+class RuntimeSearchResult extends Equatable {
   late final RuntimeObject? obj;
   late final bool approximate;
 

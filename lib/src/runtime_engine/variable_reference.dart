@@ -2,7 +2,7 @@ import 'object.dart';
 import 'path.dart';
 import 'container.dart';
 
-class VariableReference extends RuntimeObject {
+class RuntimeVariableReference extends RuntimeObject {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -10,7 +10,7 @@ class VariableReference extends RuntimeObject {
   String? name;
 
   // Variable reference is actually a path for a visit (read) count
-  Path? pathForCount;
+  RuntimePath? pathForCount;
 
   //----------------------------
   // GETTERS & SETTERS
@@ -29,14 +29,14 @@ class VariableReference extends RuntimeObject {
     if (value == null) {
       pathForCount = null;
     } else {
-      pathForCount = Path.fromComponentsString(value);
+      pathForCount = RuntimePath.fromComponentsString(value);
     }
   }
 
   //----------------------------
   // CONSTRUCTORS
 
-  VariableReference([this.name]);
+  RuntimeVariableReference([this.name]);
 
   //----------------------------
   // PUBLIC METHODS

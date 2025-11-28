@@ -5,11 +5,11 @@ import 'object.dart';
 /// The ChoicePoint represents the point within the Story where
 /// a Choice instance gets generated. The distinction is made
 /// because the text of the Choice can be dynamically generated.
-class ChoicePoint extends RuntimeObject {
+class RuntimeChoicePoint extends RuntimeObject {
   //----------------------------
   // INSTANCE VARIABLES
 
-  Path? _pathOnChoice;
+  RuntimePath? _pathOnChoice;
 
   bool hasCondition = false;
   bool hasStartContent = false;
@@ -20,7 +20,7 @@ class ChoicePoint extends RuntimeObject {
   //----------------------------
   // GETTERS & SETTERS
 
-  Path? get pathOnChoice {
+  RuntimePath? get pathOnChoice {
     // Resolve any relative paths to global ones as we come across them
     if (_pathOnChoice != null && _pathOnChoice!.isRelative) {
       final choiceTargetObj = choiceTarget;
@@ -31,7 +31,7 @@ class ChoicePoint extends RuntimeObject {
     return _pathOnChoice;
   }
 
-  set pathOnChoice(Path? value) {
+  set pathOnChoice(RuntimePath? value) {
     _pathOnChoice = value;
   }
 
@@ -44,7 +44,7 @@ class ChoicePoint extends RuntimeObject {
   }
 
   set pathStringOnChoice(String value) {
-    pathOnChoice = Path.fromComponentsString(value);
+    pathOnChoice = RuntimePath.fromComponentsString(value);
   }
 
   int get flags {
@@ -68,7 +68,7 @@ class ChoicePoint extends RuntimeObject {
   //----------------------------
   // CONSTRUCTORS
 
-  ChoicePoint({bool? onceOnly}) {
+  RuntimeChoicePoint({bool? onceOnly}) {
     this.onceOnly = onceOnly ?? true;
   }
 

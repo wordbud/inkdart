@@ -10,7 +10,7 @@ import 'void.dart';
 typedef BinaryOp<T> = Object Function(T left, T right);
 typedef UnaryOp<T> = Object Function(T val);
 
-class NativeFunctionCall extends RuntimeObject {
+class RuntimeNativeFunctionCall extends RuntimeObject {
   //----------------------------
   // CONSTANTS
 
@@ -58,13 +58,13 @@ class NativeFunctionCall extends RuntimeObject {
   String _name = '';
   int _numberOfParameters = 0;
 
-  NativeFunctionCall? _prototype;
+  RuntimeNativeFunctionCall? _prototype;
   bool _isPrototype = false;
 
   // Operations for each data type, for a single operation (e.g. "+")
-  Map<ValueType, Object>? _operationFuncs;
+  Map<RuntimeValueType, Object>? _operationFuncs;
 
-  static Map<String, NativeFunctionCall>? _nativeFunctions;
+  static Map<String, RuntimeNativeFunctionCall>? _nativeFunctions;
 
   //----------------------------
   // GETTERS & SETTERS
@@ -93,21 +93,23 @@ class NativeFunctionCall extends RuntimeObject {
   //----------------------------
   // CONSTRUCTORS
 
-  static NativeFunctionCall callWithName(String functionName) {
-    return NativeFunctionCall(functionName);
+  static RuntimeNativeFunctionCall callWithName(String functionName) {
+    return RuntimeNativeFunctionCall(functionName);
   }
 
-  NativeFunctionCall(this._name) {
+  RuntimeNativeFunctionCall(String name) {
     _generateNativeFunctionsIfNecessary();
+    this.name = name;
+    // This triggers the setter; necessary to correctly set _prototype
   }
 
   // Require default constructor for serialization
-  NativeFunctionCall.empty() {
+  RuntimeNativeFunctionCall.empty() {
     _generateNativeFunctionsIfNecessary();
   }
 
   // Only called internally to generate prototypes
-  NativeFunctionCall._prototype(this._name, this._numberOfParameters) {
+  RuntimeNativeFunctionCall._prototype(this._name, this._numberOfParameters) {
     _isPrototype = true;
   }
 
@@ -126,12 +128,12 @@ class NativeFunctionCall extends RuntimeObject {
     bool hasList = false;
     for (var p in parameters) {
       if (p is RuntimeVoid) {
-        throw StoryException(
+        throw RuntimeStoryException(
           'Attempting to perform $name on a void value. Did you forget to '
           '\'return\' a value from a function you called here?',
         );
       }
-      if (p is ListValue) {
+      if (p is RuntimeListValue) {
         hasList = true;
       }
     }
@@ -143,18 +145,28 @@ class NativeFunctionCall extends RuntimeObject {
     }
 
     var coercedParams = _coerceValuesToSingleType(parameters);
-    ValueType coercedType = coercedParams[0].valueType;
+    RuntimeValueType coercedType = coercedParams[0].valueType;
 
-    if (coercedType == ValueType.intType) {
-      return _call<int>(coercedParams as List<Value<int>>);
-    } else if (coercedType == ValueType.floatType) {
-      return _call<double>(coercedParams as List<Value<double>>);
-    } else if (coercedType == ValueType.stringType) {
-      return _call<String>(coercedParams as List<Value<String>>);
-    } else if (coercedType == ValueType.divertTarget) {
-      return _call<Path>(coercedParams as List<Value<Path>>);
-    } else if (coercedType == ValueType.listType) {
-      return _call<InkList>(coercedParams as List<Value<InkList>>);
+    if (coercedType == RuntimeValueType.intType) {
+      return _call<int>(
+        coercedParams.map((p) => p as RuntimeValue<int>).toList(),
+      );
+    } else if (coercedType == RuntimeValueType.floatType) {
+      return _call<double>(
+        coercedParams.map((p) => p as RuntimeValue<double>).toList(),
+      );
+    } else if (coercedType == RuntimeValueType.stringType) {
+      return _call<String>(
+        coercedParams.map((p) => p as RuntimeValue<String>).toList(),
+      );
+    } else if (coercedType == RuntimeValueType.divertTarget) {
+      return _call<RuntimePath>(
+        coercedParams.map((p) => p as RuntimeValue<RuntimePath>).toList(),
+      );
+    } else if (coercedType == RuntimeValueType.listType) {
+      return _call<RuntimeInkList>(
+        coercedParams.map((p) => p as RuntimeValue<RuntimeInkList>).toList(),
+      );
     }
 
     return null;
@@ -180,7 +192,7 @@ class NativeFunctionCall extends RuntimeObject {
 
   static void _generateNativeFunctionsIfNecessary() {
     if (_nativeFunctions == null) {
-      _nativeFunctions = <String, NativeFunctionCall>{};
+      _nativeFunctions = <String, RuntimeNativeFunctionCall>{};
 
       // Why no bool operations?
       // Before evaluation, all bools are coerced to ints in
@@ -212,8 +224,15 @@ class NativeFunctionCall extends RuntimeObject {
       _addIntBinaryOp(max, (x, y) => math.max(x, y));
       _addIntBinaryOp(min, (x, y) => math.min(x, y));
 
-      // Have to cast to float since you could do POW(2, -1)
-      _addIntBinaryOp(pow, (x, y) => math.pow(x, y).toDouble());
+      _addIntBinaryOp(pow, (x, y) {
+        final result = math.pow(x, y);
+        // Return integer if the result is a whole number
+        if (result == result.toInt()) {
+          return result.toInt();
+        }
+        // Otherwise cast to double since you could do POW(2, -1)
+        return result.toDouble();
+      });
       _addIntUnaryOp(floor, (x) => x);
       _addIntUnaryOp(ceiling, (x) => x);
       _addIntUnaryOp(int_, (x) => x);
@@ -284,13 +303,18 @@ class NativeFunctionCall extends RuntimeObject {
       _addListUnaryOp(valueOfList, (x) => x.maxItem.value);
 
       // Special case: The only operations you can do on divert target values
-      divertTargetsEqual(Path d1, Path d2) => d1 == d2;
-      divertTargetsNotEqual(Path d1, Path d2) => d1 != d2;
-      _addOpToNativeFunc(equal, 2, ValueType.divertTarget, divertTargetsEqual);
+      divertTargetsEqual(RuntimePath d1, RuntimePath d2) => d1 == d2;
+      divertTargetsNotEqual(RuntimePath d1, RuntimePath d2) => d1 != d2;
+      _addOpToNativeFunc(
+        equal,
+        2,
+        RuntimeValueType.divertTarget,
+        divertTargetsEqual,
+      );
       _addOpToNativeFunc(
         notEquals,
         2,
-        ValueType.divertTarget,
+        RuntimeValueType.divertTarget,
         divertTargetsNotEqual,
       );
     }
@@ -299,12 +323,12 @@ class NativeFunctionCall extends RuntimeObject {
   static void _addOpToNativeFunc(
     String name,
     int args,
-    ValueType valType,
+    RuntimeValueType valType,
     Object op,
   ) {
     var nativeFunc = _nativeFunctions![name];
     if (nativeFunc == null) {
-      nativeFunc = NativeFunctionCall._prototype(name, args);
+      nativeFunc = RuntimeNativeFunctionCall._prototype(name, args);
       _nativeFunctions![name] = nativeFunc;
     }
 
@@ -312,39 +336,41 @@ class NativeFunctionCall extends RuntimeObject {
   }
 
   static void _addIntBinaryOp(String name, BinaryOp<int> op) {
-    _addOpToNativeFunc(name, 2, ValueType.intType, op);
+    _addOpToNativeFunc(name, 2, RuntimeValueType.intType, op);
   }
 
   static void _addIntUnaryOp(String name, UnaryOp<int> op) {
-    _addOpToNativeFunc(name, 1, ValueType.intType, op);
+    _addOpToNativeFunc(name, 1, RuntimeValueType.intType, op);
   }
 
   static void _addFloatBinaryOp(String name, BinaryOp<double> op) {
-    _addOpToNativeFunc(name, 2, ValueType.floatType, op);
+    _addOpToNativeFunc(name, 2, RuntimeValueType.floatType, op);
   }
 
   static void _addStringBinaryOp(String name, BinaryOp<String> op) {
-    _addOpToNativeFunc(name, 2, ValueType.stringType, op);
+    _addOpToNativeFunc(name, 2, RuntimeValueType.stringType, op);
   }
 
-  static void _addListBinaryOp(String name, BinaryOp<InkList> op) {
-    _addOpToNativeFunc(name, 2, ValueType.listType, op);
+  static void _addListBinaryOp(String name, BinaryOp<RuntimeInkList> op) {
+    _addOpToNativeFunc(name, 2, RuntimeValueType.listType, op);
   }
 
-  static void _addListUnaryOp(String name, UnaryOp<InkList> op) {
-    _addOpToNativeFunc(name, 1, ValueType.listType, op);
+  static void _addListUnaryOp(String name, UnaryOp<RuntimeInkList> op) {
+    _addOpToNativeFunc(name, 1, RuntimeValueType.listType, op);
   }
 
   static void _addFloatUnaryOp(String name, UnaryOp<double> op) {
-    _addOpToNativeFunc(name, 1, ValueType.floatType, op);
+    _addOpToNativeFunc(name, 1, RuntimeValueType.floatType, op);
   }
 
   //----------------------------
   // PRIVATE METHODS
 
-  Value? _call<T extends Object>(List<Value<T>> parametersOfSingleType) {
-    Value<T> param1 = parametersOfSingleType[0];
-    ValueType valType = param1.valueType;
+  RuntimeValue? _call<T extends Object>(
+    List<RuntimeValue<T>> parametersOfSingleType,
+  ) {
+    RuntimeValue<T> param1 = parametersOfSingleType[0];
+    RuntimeValueType valType = param1.valueType;
 
     var val1 = param1;
 
@@ -353,22 +379,24 @@ class NativeFunctionCall extends RuntimeObject {
     if (paramCount == 2 || paramCount == 1) {
       var opForTypeObj = _operationFuncs![valType];
       if (opForTypeObj == null) {
-        throw StoryException('Cannot perform operation \'$name\' on $valType');
+        throw RuntimeStoryException(
+          'Cannot perform operation \'$name\' on $valType',
+        );
       }
 
       // Binary
       if (paramCount == 2) {
-        Value<T> param2 = parametersOfSingleType[1];
+        RuntimeValue<T> param2 = parametersOfSingleType[1];
         var val2 = param2;
         var opForType = opForTypeObj as BinaryOp<T>;
         var resultVal = opForType(val1.value, val2.value);
-        return AbstractValue.create(resultVal);
+        return RuntimeAbstractValue.create(resultVal);
       }
       // Unary
       else {
         var opForType = opForTypeObj as UnaryOp<T>;
         var resultVal = opForType(val1.value);
-        return AbstractValue.create(resultVal);
+        return RuntimeAbstractValue.create(resultVal);
       }
     } else {
       throw Exception(
@@ -378,57 +406,60 @@ class NativeFunctionCall extends RuntimeObject {
     }
   }
 
-  Value _callBinaryListOperation(List<RuntimeObject> parameters) {
+  RuntimeValue _callBinaryListOperation(List<RuntimeObject> parameters) {
     // List-Int addition/subtraction returns a List (e.g. "alpha" + 1 = "beta")
     if ((name == add || name == subtract) &&
-        parameters[0] is ListValue &&
-        parameters[1] is IntValue) {
+        parameters[0] is RuntimeListValue &&
+        parameters[1] is RuntimeIntValue) {
       return _callListIncrementOperation(parameters);
     }
 
-    var v1 = parameters[0] as Value;
-    var v2 = parameters[1] as Value;
+    var v1 = parameters[0] as RuntimeValue;
+    var v2 = parameters[1] as RuntimeValue;
 
     // And/or with any other type requires coercion to bool (int)
     if ((name == and || name == or) &&
-        (v1.valueType != ValueType.listType ||
-            v2.valueType != ValueType.listType)) {
-      var op = _operationFuncs![ValueType.intType] as BinaryOp<int>;
+        (v1.valueType != RuntimeValueType.listType ||
+            v2.valueType != RuntimeValueType.listType)) {
+      var op = _operationFuncs![RuntimeValueType.intType] as BinaryOp<int>;
       var result = op(v1.isTruthy ? 1 : 0, v2.isTruthy ? 1 : 0) as bool;
-      return BoolValue(result);
+      return RunimteBoolValue(result);
     }
 
     // Normal (list • list) operation
-    if (v1.valueType == ValueType.listType &&
-        v2.valueType == ValueType.listType) {
-      return _call<InkList>([v1 as Value<InkList>, v2 as Value<InkList>])!;
+    if (v1.valueType == RuntimeValueType.listType &&
+        v2.valueType == RuntimeValueType.listType) {
+      return _call<RuntimeInkList>([
+        v1 as RuntimeValue<RuntimeInkList>,
+        v2 as RuntimeValue<RuntimeInkList>,
+      ])!;
     }
 
-    throw StoryException(
+    throw RuntimeStoryException(
       'Can not call use \'$name\' operation on ${v1.valueType} and '
       '${v2.valueType}',
     );
   }
 
-  Value _callListIncrementOperation(List<RuntimeObject> listIntParams) {
-    var listVal = listIntParams[0] as ListValue;
-    var intVal = listIntParams[1] as IntValue;
+  RuntimeValue _callListIncrementOperation(List<RuntimeObject> listIntParams) {
+    var listVal = listIntParams[0] as RuntimeListValue;
+    var intVal = listIntParams[1] as RuntimeIntValue;
 
-    var resultRawList = InkList();
+    var resultRawList = RuntimeInkList();
 
     for (var entry in listVal.value.entries) {
       var listItem = entry.key;
       var listItemValue = entry.value;
 
       // Find + or - operation
-      var intOp = _operationFuncs![ValueType.intType] as BinaryOp<int>;
+      var intOp = _operationFuncs![RuntimeValueType.intType] as BinaryOp<int>;
 
       // Return value unknown until it's evaluated
       int targetInt = intOp(listItemValue, intVal.value) as int;
 
       // Find this item's origin
       // (linear search should be ok, should be short haha)
-      ListDefinition? itemOrigin;
+      RuntimeListDefinition? itemOrigin;
       for (var origin in listVal.value.origins!) {
         if (origin.name == listItem.originName) {
           itemOrigin = origin;
@@ -443,55 +474,57 @@ class NativeFunctionCall extends RuntimeObject {
       }
     }
 
-    return ListValue.fromInkList(resultRawList);
+    return RuntimeListValue.fromInkList(resultRawList);
   }
 
-  List<Value> _coerceValuesToSingleType(List<RuntimeObject> parametersIn) {
-    ValueType valType = ValueType.intType;
+  List<RuntimeValue> _coerceValuesToSingleType(
+    List<RuntimeObject> parametersIn,
+  ) {
+    RuntimeValueType valType = RuntimeValueType.intType;
 
-    ListValue? specialCaseList;
+    RuntimeListValue? specialCaseList;
 
     // Find out what the output type is
     // "higher level" types infect both so that binary operations
     // use the same type on both sides. e.g. binary operation of
     // int and float causes the int to be casted to a float.
     for (var obj in parametersIn) {
-      var val = obj as Value;
+      var val = obj as RuntimeValue;
       if (val.valueType.index > valType.index) {
         valType = val.valueType;
       }
 
-      if (val.valueType == ValueType.listType) {
-        specialCaseList = val as ListValue;
+      if (val.valueType == RuntimeValueType.listType) {
+        specialCaseList = val as RuntimeListValue;
       }
     }
 
     // Coerce to this chosen type
-    var parametersOut = <Value>[];
+    var parametersOut = <RuntimeValue>[];
 
     // Special case: Coercing to Ints to Lists
     // We have to do it early when we have both parameters
     // to hand - so that we can make use of the List's origin
-    if (valType == ValueType.listType) {
+    if (valType == RuntimeValueType.listType) {
       for (var obj in parametersIn) {
-        var val = obj as Value;
-        if (val.valueType == ValueType.listType) {
+        var val = obj as RuntimeValue;
+        if (val.valueType == RuntimeValueType.listType) {
           parametersOut.add(val);
-        } else if (val.valueType == ValueType.intType) {
+        } else if (val.valueType == RuntimeValueType.intType) {
           int intVal = val.valueObject as int;
           var list = specialCaseList!.value.originOfMaxItem;
 
           var item = list?.tryGetItemWithValue(intVal);
           if (item != null) {
-            var castedValue = ListValue.fromInkListItem(item, intVal);
+            var castedValue = RuntimeListValue.fromInkListItem(item, intVal);
             parametersOut.add(castedValue);
           } else {
-            throw StoryException(
+            throw RuntimeStoryException(
               'Could not find List item with the value $intVal in ${list?.name}',
             );
           }
         } else {
-          throw StoryException(
+          throw RuntimeStoryException(
             'Cannot mix Lists and ${val.valueType} values in this operation',
           );
         }
@@ -500,8 +533,8 @@ class NativeFunctionCall extends RuntimeObject {
     // Normal Coercing (with standard casting)
     else {
       for (var obj in parametersIn) {
-        var val = obj as Value;
-        var castedValue = val.cast(valType) as Value<Object>;
+        var val = obj as RuntimeValue;
+        var castedValue = val.cast(valType) as RuntimeValue<Object>;
         parametersOut.add(castedValue);
       }
     }
@@ -509,8 +542,8 @@ class NativeFunctionCall extends RuntimeObject {
     return parametersOut;
   }
 
-  void _addOpFuncForType(ValueType valType, Object op) {
-    _operationFuncs ??= <ValueType, Object>{};
+  void _addOpFuncForType(RuntimeValueType valType, Object op) {
+    _operationFuncs ??= <RuntimeValueType, Object>{};
 
     _operationFuncs![valType] = op;
   }

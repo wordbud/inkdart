@@ -8,24 +8,24 @@ import 'path.dart';
 /// the current piece of content within that container. This scheme makes it as
 /// fast and efficient as possible to increment the pointer (move the story
 /// forwards) in a way that's as native to the internal engine as possible.
-class Pointer {
+class RuntimePointer {
   //----------------------------
   // INSTANCE VARIABLES
 
   RuntimeContainer? container;
-  int index;
+  int index = -1;
 
   //----------------------------
   // GETTERS & SETTERS
 
   bool get isNull => container == null;
 
-  Path? get path {
+  RuntimePath? get path {
     if (isNull) return null;
 
     if (index >= 0) {
       return container!.path.pathByAppendingComponent(
-        PathComponent.fromIndex(index),
+        RuntimePathComponent.fromIndex(index),
       );
     } else {
       return container!.path;
@@ -35,13 +35,13 @@ class Pointer {
   //----------------------------
   // CONSTRUCTORS
 
-  Pointer(this.container, this.index);
+  RuntimePointer(this.container, this.index);
 
-  static Pointer startOf(RuntimeContainer? container) {
-    return Pointer(container, 0);
+  static RuntimePointer startOf(RuntimeContainer? container) {
+    return RuntimePointer(container, 0);
   }
 
-  static final Pointer nullPointer = Pointer(null, -1);
+  static RuntimePointer get nullPointer => RuntimePointer(null, -1);
 
   //----------------------------
   // PUBLIC METHODS
@@ -52,6 +52,12 @@ class Pointer {
     if (container!.content.isEmpty) return container;
     if (index >= container!.content.length) return null;
     return container!.content[index];
+  }
+
+  // This method does not exist in the original C# code, but is here to
+  // maintain the value semantics of Pointer (as in inkjs).
+  RuntimePointer copy() {
+    return RuntimePointer(container, index);
   }
 
   @override

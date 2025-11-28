@@ -1,1 +1,1 @@
-enum PushPopType { tunnel, function, functionEvaluationFromGame }
+enum RuntimePushPopType { tunnel, function, functionEvaluationFromGame }

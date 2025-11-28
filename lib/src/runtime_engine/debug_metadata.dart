@@ -1,6 +1,6 @@
 import 'dart:math';
 
-class DebugMetadata {
+class RuntimeDebugMetadata {
   //----------------------------
   // INSTANCE VARIABLES
 
@@ -17,8 +17,8 @@ class DebugMetadata {
   /// Currently only used in VariableReference in order to
   /// merge the debug metadata of a Path.Of.Indentifiers into
   /// one single range.
-  DebugMetadata merge(DebugMetadata dm) {
-    final newDebugMetadata = DebugMetadata();
+  RuntimeDebugMetadata merge(RuntimeDebugMetadata dm) {
+    final newDebugMetadata = RuntimeDebugMetadata();
 
     // These are not supposed to differ between 'this' and 'dm'.
     newDebugMetadata.fileName = fileName;
