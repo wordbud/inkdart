@@ -10,13 +10,37 @@ import '../variable/variable_assignment.dart';
 import 'list_element_definition.dart';
 
 class ParsedListDefinition extends ParsedObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   ParsedIdentifier? identifier;
   ParsedVariableAssignment? variableAssignment;
+  Map<String, ParsedListElementDefinition>? _elementsByName;
+  final List<ParsedListElementDefinition> itemDefinitions;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedListDefinition(this.itemDefinitions) : super() {
+    var currentValue = 1;
+    for (final e in itemDefinitions) {
+      if (e.explicitValue != null) {
+        currentValue = e.explicitValue!;
+      }
+
+      e.seriesValue = currentValue;
+
+      currentValue += 1;
+    }
+
+    addContent(itemDefinitions);
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get typeName => 'ListDefinition';
-
-  Map<String, ParsedListElementDefinition>? _elementsByName;
 
   RuntimeListDefinition get runtimeListDefinition {
     final allItems = <String, int>{};
@@ -33,6 +57,9 @@ class ParsedListDefinition extends ParsedObject {
     return RuntimeListDefinition(identifier?.name ?? '', allItems);
   }
 
+  //----------------------------
+  // PUBLIC METHODS
+
   ParsedListElementDefinition? itemNamed(String itemName) {
     if (_elementsByName == null) {
       _elementsByName = {};
@@ -45,23 +72,6 @@ class ParsedListDefinition extends ParsedObject {
     }
 
     return _elementsByName![itemName];
-  }
-
-  final List<ParsedListElementDefinition> itemDefinitions;
-
-  ParsedListDefinition(this.itemDefinitions) : super() {
-    var currentValue = 1;
-    for (final e in itemDefinitions) {
-      if (e.explicitValue != null) {
-        currentValue = e.explicitValue!;
-      }
-
-      e.seriesValue = currentValue;
-
-      currentValue += 1;
-    }
-
-    addContent(itemDefinitions);
   }
 
   @override

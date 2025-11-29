@@ -5,6 +5,22 @@ import 'expression.dart';
 import 'number_expression.dart';
 
 class ParsedUnaryExpression extends ParsedExpression {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  late final ParsedExpression innerExpression;
+  final String op;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedUnaryExpression(ParsedExpression inner, this.op) : super() {
+    innerExpression = addContent<ParsedExpression>(inner) as ParsedExpression;
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   String get nativeNameForOp {
     // Replace "-" with "_" to make it unique (compared to subtraction)
     if (op == '-') {
@@ -16,8 +32,11 @@ class ParsedUnaryExpression extends ParsedExpression {
     return op;
   }
 
-  late final ParsedExpression innerExpression;
-  final String op;
+  @override
+  String get typeName => 'UnaryExpression';
+
+  //----------------------------
+  // STATIC METHODS
 
   // Attempt to flatten inner expression immediately
   // e.g. convert (-(5)) into (-5)
@@ -59,12 +78,8 @@ class ParsedUnaryExpression extends ParsedExpression {
     return unary;
   }
 
-  ParsedUnaryExpression(ParsedExpression inner, this.op) : super() {
-    innerExpression = addContent<ParsedExpression>(inner) as ParsedExpression;
-  }
-
-  @override
-  String get typeName => 'UnaryExpression';
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {

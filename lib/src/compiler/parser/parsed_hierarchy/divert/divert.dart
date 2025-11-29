@@ -1,9 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
-import '../../../../runtime_engine/object.dart' show RuntimeObject;
-import '../../../../runtime_engine/path.dart'
-    show RuntimePath, RuntimePathComponent;
+import '../../../../runtime_engine/divert.dart';
+import '../../../../runtime_engine/object.dart';
+import '../../../../runtime_engine/path.dart';
 import '../../../../runtime_engine/push_pop.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
@@ -19,11 +18,21 @@ import '../variable/variable_reference.dart';
 import 'divert_target.dart';
 
 class ParsedDivert extends ParsedObject {
-  final List<ParsedExpression> args = [];
+  //----------------------------
+  // INSTANCE VARIABLES
 
+  final List<ParsedExpression> args = [];
   final ParsedPath? target;
   ParsedObject? targetContent;
   RuntimeDivert? _runtimeDivert;
+  bool isFunctionCall = false;
+  bool isEmpty = false;
+  bool isTunnel = false;
+  bool isThread = false;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   RuntimeDivert get runtimeDivert {
     if (_runtimeDivert == null) {
       throw Exception();
@@ -36,14 +45,14 @@ class ParsedDivert extends ParsedObject {
     _runtimeDivert = value;
   }
 
-  bool isFunctionCall = false;
-  bool isEmpty = false;
-  bool isTunnel = false;
-  bool isThread = false;
-
   bool get isEnd => target != null && target!.dotSeparatedComponents == 'END';
-
   bool get isDone => target != null && target!.dotSeparatedComponents == 'DONE';
+
+  @override
+  String get typeName => 'Divert';
+
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedDivert([this.target, List<ParsedExpression>? args]) : super() {
     if (args != null) {
@@ -52,13 +61,13 @@ class ParsedDivert extends ParsedObject {
     }
   }
 
-  @override
-  String get typeName => 'Divert';
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
-    // End = end flow immediately
-    // Done = return from thread or instruct the flow that it's safe to exit
+    // End = end flow immediately. Done = return from thread or instruct
+    // the flow that it's safe to exit
     if (isEnd) {
       return RuntimeControlCommand.end();
     } else if (isDone) {
@@ -67,14 +76,12 @@ class ParsedDivert extends ParsedObject {
 
     runtimeDivert = RuntimeDivert();
 
-    // Normally we resolve the target content during the
-    // Resolve phase, since we expect all runtime objects to
-    // be available in order to find the final runtime path for
-    // the destination. However, we need to resolve the target
-    // (albeit without the runtime target) early so that
-    // we can get information about the arguments - whether
-    // they're by reference - since it affects the code we
-    // generate here.
+    // Normally we resolve the target content during the Resolve phase,
+    // since we expect all runtime objects to be available in order to
+    // find the final runtime path for the destination. However, we need
+    // to resolve the target (albeit without the runtime target) early so
+    // that we can get information about the arguments - whether they're
+    // by reference - since it affects the code we generate here.
     resolveTargetContent();
 
     checkArgumentValidity();
@@ -84,13 +91,12 @@ class ParsedDivert extends ParsedObject {
     if (requiresArgCodeGen || isFunctionCall || isTunnel || isThread) {
       final container = RuntimeContainer();
 
-      // Generate code for argument evaluation
-      // This argument generation is coded defensively - it should
-      // attempt to generate the code for all the parameters, even if
-      // they don't match the expected arguments. This is so that the
-      // parameter objects themselves are generated correctly and don't
-      // get into a state of attempting to resolve references etc
-      // without being generated.
+      // Generate code for argument evaluation. This argument generation
+      // is coded defensively - it should attempt to generate the code
+      // for all the parameters, even if they don't match the expected
+      // arguments. This is so that the parameter objects themselves are
+      // generated correctly and don't get into a state of attempting to
+      // resolve references etc without being generated.
       if (requiresArgCodeGen) {
         // Function calls already in an evaluation context
         if (!isFunctionCall) {
@@ -120,12 +126,17 @@ class ParsedDivert extends ParsedObject {
               break;
             }
 
-            // Check that we're not attempting to pass a read count by reference
+            // Check that we're not attempting to pass a read count by
+            // reference
             final targetPath = ParsedPath(varRef.pathIdentifiers);
             final targetForCount = targetPath.resolveFromContext(this);
             if (targetForCount != null) {
               error(
-                'can\'t pass a read count by reference. \'${targetPath.dotSeparatedComponents}\' is a knot/stitch/label, but \'${target!.dotSeparatedComponents}\' requires the name of a VAR to be passed.',
+                'can\'t pass a read count by reference. '
+                '\'${targetPath.dotSeparatedComponents}\' is a '
+                'knot/stitch/label, but '
+                '\'${target!.dotSeparatedComponents}\' requires the name '
+                'of a VAR to be passed.',
               );
 
               break;

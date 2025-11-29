@@ -28,10 +28,11 @@ class ParsedVariableResolveResult {
   ParsedVariableResolveResult(this.ownerFlow);
 }
 
-// Base class for Knots and Stitches
+/// Base class for Knots and Stitches
 abstract class ParsedFlowBase extends ParsedObject
     implements RuntimeINamedContent {
-  ParsedFlowLevel get flowLevel;
+  //----------------------------
+  // INSTANCE VARIABLES
 
   ParsedWeave? _rootWeave;
   final Map<String, ParsedFlowBase> _subFlowsByName = {};
@@ -39,6 +40,37 @@ abstract class ParsedFlowBase extends ParsedObject
   RuntimeObject? _startingSubFlowRuntime;
   ParsedFlowBase? _firstChildFlow;
   final Map<String, ParsedVariableAssignment> variableDeclarations = {};
+  ParsedIdentifier? identifier;
+  List<ParsedArgument>? args;
+  final bool isFunction;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedFlowBase(
+    this.identifier,
+    List<ParsedObject>? topLevelObjects, [
+    this.args,
+    this.isFunction = false,
+    bool isIncludedStory = false,
+  ]) : super() {
+    topLevelObjects ??= [];
+
+    // Used by story to add includes
+    preProcessTopLevelObjects(topLevelObjects);
+
+    topLevelObjects = _splitWeaveAndSubFlowContent(
+      topLevelObjects,
+      getType() == 'Story' && !isIncludedStory,
+    );
+
+    addContent(topLevelObjects);
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  ParsedFlowLevel get flowLevel;
 
   bool get hasParameters => args != null && args!.isNotEmpty;
 
@@ -59,81 +91,164 @@ abstract class ParsedFlowBase extends ParsedObject
   @override
   bool get hasValidName => name.isNotEmpty;
 
-  ParsedIdentifier? identifier;
-  List<ParsedArgument>? args;
-  final bool isFunction;
+  //----------------------------
+  // PUBLIC METHODS
 
-  ParsedFlowBase(
-    this.identifier,
-    List<ParsedObject>? topLevelObjects, [
-    this.args,
-    this.isFunction = false,
-    bool isIncludedStory = false,
-  ]) : super() {
-    topLevelObjects ??= [];
+  @override
+  RuntimeObject? generateRuntimeObject() {
+    ParsedReturnType? foundReturn;
+    if (isFunction) {
+      _checkForDisallowedFunctionFlowControl();
+    } else if (flowLevel == ParsedFlowLevel.knot ||
+        flowLevel == ParsedFlowLevel.stitch) {
+      // Non-functon: Make sure knots and stitches don't attempt to use Return
+      // statement
+      foundReturn = find<ParsedReturnType>(ParsedReturnType);
 
-    // Used by story to add includes
-    preProcessTopLevelObjects(topLevelObjects);
+      if (foundReturn != null) {
+        error(
+          'Return statements can only be used in knots that are declared as '
+          'functions: == function $identifier ==',
+          foundReturn,
+        );
+      }
+    }
 
-    topLevelObjects = splitWeaveAndSubFlowContent(
-      topLevelObjects,
-      getType() == 'Story' && !isIncludedStory,
-    );
+    final container = RuntimeContainer();
+    container.name = identifier?.name ?? '';
 
-    addContent(topLevelObjects);
+    if (story.countAllVisits) {
+      container.visitsShouldBeCounted = true;
+    }
+
+    _generateArgumentVariableAssignments(container);
+
+    // Run through content defined for this knot/stitch:
+    //  - First of all, any initial content before a sub-stitch
+    //    or any weave content is added to the main content container
+    //  - The first inner knot/stitch is automatically entered, while
+    //    the others are only accessible by an explicit divert
+    //       - The exception to this rule is if the knot/stitch takes
+    //         parameters, in which case it can't be auto-entered.
+    //  - Any Choices and Gathers (i.e. IWeavePoint) found are
+    //    processsed by GenerateFlowContent.
+    var contentIdx = 0;
+    while (content.isNotEmpty && contentIdx < content.length) {
+      final obj = content[contentIdx];
+
+      // Inner knots and stitches
+      if (obj is ParsedFlowBase) {
+        final childFlow = obj;
+        final childFlowRuntime = childFlow.runtimeObject;
+
+        // First inner stitch - automatically step into it
+        // 20/09/2016 - let's not auto step into knots
+        if (contentIdx == 0 &&
+            !childFlow.hasParameters &&
+            flowLevel == ParsedFlowLevel.knot) {
+          _startingSubFlowDivert = RuntimeDivert();
+          container.addContentObj(_startingSubFlowDivert!);
+          _startingSubFlowRuntime = childFlowRuntime;
+        }
+
+        // Check for duplicate knots/stitches with same name
+        final namedChild = childFlowRuntime as RuntimeINamedContent;
+        final existingChild = container.namedContent[namedChild.name];
+
+        if (existingChild != null) {
+          final errorMsg =
+              '${getType()} already contains flow named \'${namedChild.name}\' '
+              '(at ${(existingChild as RuntimeObject).debugMetadata})';
+          error(errorMsg, childFlow);
+        }
+
+        final namedContent = namedChild;
+        container.addToNamedContentOnly(namedContent);
+      } else {
+        // Other content (including entire Weaves that were grouped in the
+        // constructor)
+        // At the time of writing, all FlowBases have a maximum of one piece of
+        // "other content" and it's always the root Weave
+        container.addContentObj(obj.runtimeObject);
+      }
+
+      contentIdx += 1;
+    }
+
+    // CHECK FOR FINAL LOOSE ENDS!
+    // Notes:
+    //  - Functions don't need to terminate - they just implicitly return
+    //  - If return statement was found, don't continue finding warnings for
+    // missing control flow,
+    // since it's likely that a return statement has been used instead of
+    // a ->-> or something,
+    // or the writer failed to mark the knot as a function.
+    //  - _rootWeave may be null if it's a knot that only has stitches
+    if (flowLevel != ParsedFlowLevel.story &&
+        !isFunction &&
+        _rootWeave != null &&
+        foundReturn == null) {
+      _rootWeave!.validateTermination(_warningInTermination);
+    }
+
+    return container;
+  }
+
+  @override
+  void resolveReferences(ParsedStory context) {
+    if (_startingSubFlowDivert != null) {
+      if (_startingSubFlowRuntime == null) {
+        throw Exception();
+      }
+
+      _startingSubFlowDivert!.targetPath = _startingSubFlowRuntime!.path;
+    }
+
+    super.resolveReferences(context);
+
+    // Check validity of parameter names
+    if (args != null) {
+      for (final arg in args!) {
+        if (arg.identifier == null) continue;
+        context.checkForNamingCollisions(
+          this,
+          arg.identifier!,
+          ParsedSymbolType.arg,
+          'argument',
+        );
+      }
+
+      // Separately, check for duplicate arugment names, since they aren't
+      // Parsed.Objects,
+      // so have to be checked independently.
+      for (var ii = 0; ii < args!.length; ii += 1) {
+        for (var jj = ii + 1; jj < args!.length; jj += 1) {
+          if (args![ii].identifier?.name == args![jj].identifier?.name) {
+            error(
+              'Multiple arguments with the same name: '
+              '\'${args![ii].identifier}\'',
+            );
+          }
+        }
+      }
+    }
+
+    // Check naming collisions for knots and stitches
+    if (flowLevel != ParsedFlowLevel.story && identifier != null) {
+      // Weave points aren't FlowBases, so this will only be knot or stitch
+      final symbolType = flowLevel == ParsedFlowLevel.knot
+          ? ParsedSymbolType.knot
+          : ParsedSymbolType.subFlowAndWeave;
+
+      context.checkForNamingCollisions(this, identifier!, symbolType);
+    }
   }
 
   bool iamFlowbase() => true;
 
-  List<ParsedObject> splitWeaveAndSubFlowContent(
-    List<ParsedObject> contentObjs,
-    bool isRootStory,
-  ) {
-    final weaveObjs = <ParsedObject>[];
-    final subFlowObjs = <ParsedObject>[];
-
-    _subFlowsByName.clear();
-
-    for (final obj in contentObjs) {
-      final subFlow = castOrNull<ParsedFlowBase>(obj);
-      if (subFlow != null) {
-        _firstChildFlow ??= subFlow;
-
-        subFlowObjs.add(obj);
-        if (subFlow.identifier?.name != null) {
-          _subFlowsByName[subFlow.identifier!.name] = subFlow;
-        }
-      } else {
-        weaveObjs.add(obj);
-      }
-    }
-
-    // Implicit final gather in top level story for ending without warning that you run out of content
-    if (isRootStory) {
-      // These will be created later, so we'll use dynamic for now
-      // weaveObjs.add(new Gather(null, 1));
-      // weaveObjs.add(new Divert(new Path(Identifier.Done())));
-    }
-
-    final finalContent = <ParsedObject>[];
-
-    if (weaveObjs.isNotEmpty) {
-      _rootWeave = ParsedWeave(weaveObjs, 0);
-      finalContent.add(_rootWeave!);
-    }
-
-    if (subFlowObjs.isNotEmpty) {
-      finalContent.addAll(subFlowObjs);
-    }
-    return finalContent;
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   void preProcessTopLevelObjects(List<ParsedObject> _) {
     // empty by default, used by Story to process included file references
   }
-
-  ParsedVariableResolveResult? variableResolveResult;
 
   ParsedVariableResolveResult resolveVariableWithName(
     String varName,
@@ -193,7 +308,8 @@ abstract class ParsedFlowBase extends ParsedObject
       }
 
       error(
-        "found declaration variable '$varName' that was already declared$prevDeclError",
+        "found declaration variable '$varName' that was already declared: "
+        "$prevDeclError",
         varDecl,
         false,
       );
@@ -213,115 +329,6 @@ abstract class ParsedFlowBase extends ParsedObject
 
     for (final value in _subFlowsByName.values) {
       value.resolveWeavePointNaming();
-    }
-  }
-
-  @override
-  RuntimeObject? generateRuntimeObject() {
-    ParsedReturnType? foundReturn;
-    if (isFunction) {
-      checkForDisallowedFunctionFlowControl();
-    } else if (flowLevel == ParsedFlowLevel.knot ||
-        flowLevel == ParsedFlowLevel.stitch) {
-      // Non-functon: Make sure knots and stitches don't attempt to use Return statement
-      foundReturn = find<ParsedReturnType>(ParsedReturnType);
-
-      if (foundReturn != null) {
-        error(
-          'Return statements can only be used in knots that are declared as functions: == function $identifier ==',
-          foundReturn,
-        );
-      }
-    }
-
-    final container = RuntimeContainer();
-    container.name = identifier?.name ?? '';
-
-    if (story.countAllVisits) {
-      container.visitsShouldBeCounted = true;
-    }
-
-    generateArgumentVariableAssignments(container);
-
-    // Run through content defined for this knot/stitch:
-    //  - First of all, any initial content before a sub-stitch
-    //    or any weave content is added to the main content container
-    //  - The first inner knot/stitch is automatically entered, while
-    //    the others are only accessible by an explicit divert
-    //       - The exception to this rule is if the knot/stitch takes
-    //         parameters, in which case it can't be auto-entered.
-    //  - Any Choices and Gathers (i.e. IWeavePoint) found are
-    //    processsed by GenerateFlowContent.
-    var contentIdx = 0;
-    while (content.isNotEmpty && contentIdx < content.length) {
-      final obj = content[contentIdx];
-
-      // Inner knots and stitches
-      if (obj is ParsedFlowBase) {
-        final childFlow = obj;
-        final childFlowRuntime = childFlow.runtimeObject;
-
-        // First inner stitch - automatically step into it
-        // 20/09/2016 - let's not auto step into knots
-        if (contentIdx == 0 &&
-            !childFlow.hasParameters &&
-            flowLevel == ParsedFlowLevel.knot) {
-          _startingSubFlowDivert = RuntimeDivert();
-          container.addContentObj(_startingSubFlowDivert!);
-          _startingSubFlowRuntime = childFlowRuntime;
-        }
-
-        // Check for duplicate knots/stitches with same name
-        final namedChild = childFlowRuntime as RuntimeINamedContent;
-        final existingChild = container.namedContent[namedChild.name];
-
-        if (existingChild != null) {
-          final errorMsg =
-              '${getType()} already contains flow named \'${namedChild.name}\' (at ${(existingChild as RuntimeObject).debugMetadata})';
-          error(errorMsg, childFlow);
-        }
-
-        final namedContent = namedChild;
-        container.addToNamedContentOnly(namedContent);
-      } else {
-        // Other content (including entire Weaves that were grouped in the constructor)
-        // At the time of writing, all FlowBases have a maximum of one piece of "other content"
-        // and it's always the root Weave
-        container.addContentObj(obj.runtimeObject);
-      }
-
-      contentIdx += 1;
-    }
-
-    // CHECK FOR FINAL LOOSE ENDS!
-    // Notes:
-    //  - Functions don't need to terminate - they just implicitly return
-    //  - If return statement was found, don't continue finding warnings for missing control flow,
-    // since it's likely that a return statement has been used instead of a ->-> or something,
-    // or the writer failed to mark the knot as a function.
-    //  - _rootWeave may be null if it's a knot that only has stitches
-    if (flowLevel != ParsedFlowLevel.story &&
-        !isFunction &&
-        _rootWeave != null &&
-        foundReturn == null) {
-      _rootWeave!.validateTermination(warningInTermination);
-    }
-
-    return container;
-  }
-
-  void generateArgumentVariableAssignments(RuntimeContainer container) {
-    if (args == null || args!.isEmpty) {
-      return;
-    }
-
-    // Assign parameters in reverse since they'll be popped off the evaluation stack
-    // No need to generate EvalStart and EvalEnd since there's nothing being pushed
-    // back onto the evaluation stack.
-    for (var ii = args!.length - 1; ii >= 0; --ii) {
-      final paramName = args![ii].identifier?.name;
-      final assign = RuntimeVariableAssignment(paramName, true);
-      container.addContentObj(assign);
     }
   }
 
@@ -349,12 +356,12 @@ abstract class ParsedFlowBase extends ParsedObject
 
       // Stop now if we only wanted a result if it's a weave point?
       if (level == ParsedFlowLevel.weavePoint) {
-        return deepSearch ? deepSearchForAnyLevelContent(name) : null;
+        return deepSearch ? _deepSearchForAnyLevelContent(name) : null;
       }
     }
 
-    // If this flow would be incapable of containing the requested level, early out
-    // (e.g. asking for a Knot from a Stitch)
+    // If this flow would be incapable of containing the requested level,
+    // early out (e.g. asking for a Knot from a Stitch)
     if (level != null && level.index < flowLevel.index) {
       return null;
     }
@@ -365,10 +372,76 @@ abstract class ParsedFlowBase extends ParsedObject
       return subFlow;
     }
 
-    return deepSearch ? deepSearchForAnyLevelContent(name) : null;
+    return deepSearch ? _deepSearchForAnyLevelContent(name) : null;
   }
 
-  ParsedObject? deepSearchForAnyLevelContent(String name) {
+  @override
+  String toString() => "$typeName '$identifier'";
+
+  //----------------------------
+  // PRIVATE METHODS
+
+  List<ParsedObject> _splitWeaveAndSubFlowContent(
+    List<ParsedObject> contentObjs,
+    bool isRootStory,
+  ) {
+    final weaveObjs = <ParsedObject>[];
+    final subFlowObjs = <ParsedObject>[];
+
+    _subFlowsByName.clear();
+
+    for (final obj in contentObjs) {
+      final subFlow = castOrNull<ParsedFlowBase>(obj);
+      if (subFlow != null) {
+        _firstChildFlow ??= subFlow;
+
+        subFlowObjs.add(obj);
+        if (subFlow.identifier?.name != null) {
+          _subFlowsByName[subFlow.identifier!.name] = subFlow;
+        }
+      } else {
+        weaveObjs.add(obj);
+      }
+    }
+
+    // Implicit final gather in top level story for ending without warning that
+    // you run out of content
+    if (isRootStory) {
+      // These will be created later, so we'll use dynamic for now
+      // weaveObjs.add(new Gather(null, 1));
+      // weaveObjs.add(new Divert(new Path(Identifier.Done())));
+    }
+
+    final finalContent = <ParsedObject>[];
+
+    if (weaveObjs.isNotEmpty) {
+      _rootWeave = ParsedWeave(weaveObjs, 0);
+      finalContent.add(_rootWeave!);
+    }
+
+    if (subFlowObjs.isNotEmpty) {
+      finalContent.addAll(subFlowObjs);
+    }
+    return finalContent;
+  }
+
+  void _generateArgumentVariableAssignments(RuntimeContainer container) {
+    if (args == null || args!.isEmpty) {
+      return;
+    }
+
+    // Assign parameters in reverse since they'll be popped off the evaluation
+    // stack;
+    // No need to generate EvalStart and EvalEnd since there's nothing being
+    // pushed back onto the evaluation stack.
+    for (var ii = args!.length - 1; ii >= 0; --ii) {
+      final paramName = args![ii].identifier?.name;
+      final assign = RuntimeVariableAssignment(paramName, true);
+      container.addContentObj(assign);
+    }
+  }
+
+  ParsedObject? _deepSearchForAnyLevelContent(String name) {
     final weaveResultSelf = contentWithNameAtLevel(
       name,
       ParsedFlowLevel.weavePoint,
@@ -390,66 +463,21 @@ abstract class ParsedFlowBase extends ParsedObject
     return null;
   }
 
-  @override
-  void resolveReferences(ParsedStory context) {
-    if (_startingSubFlowDivert != null) {
-      if (_startingSubFlowRuntime == null) {
-        throw Exception();
-      }
-
-      _startingSubFlowDivert!.targetPath = _startingSubFlowRuntime!.path;
-    }
-
-    super.resolveReferences(context);
-
-    // Check validity of parameter names
-    if (args != null) {
-      for (final arg in args!) {
-        if (arg.identifier == null) continue;
-        context.checkForNamingCollisions(
-          this,
-          arg.identifier!,
-          ParsedSymbolType.arg,
-          'argument',
-        );
-      }
-
-      // Separately, check for duplicate arugment names, since they aren't Parsed.Objects,
-      // so have to be checked independently.
-      for (var ii = 0; ii < args!.length; ii += 1) {
-        for (var jj = ii + 1; jj < args!.length; jj += 1) {
-          if (args![ii].identifier?.name == args![jj].identifier?.name) {
-            error(
-              'Multiple arguments with the same name: \'${args![ii].identifier}\'',
-            );
-          }
-        }
-      }
-    }
-
-    // Check naming collisions for knots and stitches
-    if (flowLevel != ParsedFlowLevel.story && identifier != null) {
-      // Weave points aren't FlowBases, so this will only be knot or stitch
-      final symbolType = flowLevel == ParsedFlowLevel.knot
-          ? ParsedSymbolType.knot
-          : ParsedSymbolType.subFlowAndWeave;
-
-      context.checkForNamingCollisions(this, identifier!, symbolType);
-    }
-  }
-
-  void checkForDisallowedFunctionFlowControl() {
-    // if (!(this instanceof Knot)) { // cannont use Knot here because of circular dependancy
+  void _checkForDisallowedFunctionFlowControl() {
+    // if (!(this instanceof Knot)) { // cannont use Knot here because of
+    // circular dependancy
     if (flowLevel != ParsedFlowLevel.knot) {
       error(
-        "Functions cannot be stitches - i.e. they should be defined as '== function myFunc ==' rather than internal to another knot.",
+        "Functions cannot be stitches - i.e. they should be defined as '== "
+        "function myFunc ==' rather than internal to another knot.",
       );
     }
 
     // Not allowed sub-flows
     for (final entry in _subFlowsByName.entries) {
       error(
-        'Functions may not contain stitches, but saw \'${entry.key}\' within the function \'$identifier\'',
+        'Functions may not contain stitches, but saw \'${entry.key}\' within '
+        'the function \'$identifier\'',
         entry.value,
       );
     }
@@ -471,23 +499,24 @@ abstract class ParsedFlowBase extends ParsedObject
     }
   }
 
-  void warningInTermination(ParsedObject terminatingObject) {
+  void _warningInTermination(ParsedObject terminatingObject) {
     var message =
-        "Apparent loose end exists where the flow runs out. Do you need a '-> DONE' statement, choice or divert?";
+        "Apparent loose end exists where the flow runs out. Do you need a '-> "
+        "DONE' statement, choice or divert?";
     if (terminatingObject.parent == _rootWeave && _firstChildFlow != null) {
       message =
-          '$message Note that if you intend to enter \'${_firstChildFlow!.identifier}\' next, you need to divert to it explicitly.';
+          '$message Note that if you intend to enter '
+          '\'${_firstChildFlow!.identifier}\' next, you need to divert to it '
+          'explicitly.';
     }
 
     final terminatingDivert = castOrNull<ParsedDivert>(terminatingObject);
     if (terminatingDivert != null && terminatingDivert.isTunnel) {
       message +=
-          ' When final tunnel to \'${terminatingDivert.target} ->\' returns it won\'t have anywhere to go.';
+          ' When final tunnel to \'${terminatingDivert.target} ->\' returns it '
+          'won\'t have anywhere to go.';
     }
 
     warning(message, terminatingObject);
   }
-
-  @override
-  String toString() => "$typeName '$identifier'";
 }

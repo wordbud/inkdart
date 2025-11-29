@@ -17,10 +17,38 @@ import 'symbol_type.dart';
 
 class ParsedChoice extends ParsedObject
     implements ParsedIWeavePoint, RuntimeINamedContent {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   ParsedExpression? _condition;
   RuntimeContainer? _innerContentContainer;
   RuntimeContainer? _outerContainer;
   RuntimeChoicePoint? _runtimeChoice;
+  RuntimeDivertTargetValue? _returnToR1;
+  RuntimeDivertTargetValue? _returnToR2;
+  RuntimeContainer? _r1Label;
+  RuntimeContainer? _r2Label;
+  RuntimeDivert? _divertToStartContentOuter;
+  RuntimeDivert? _divertToStartContentInner;
+  RuntimeContainer? _startContentRuntimeContainer;
+  final ParsedContentList _startContent;
+  final ParsedContentList _choiceOnlyContent;
+  final ParsedContentList _innerContent;
+
+  @override
+  ParsedIdentifier? identifier;
+
+  bool onceOnly;
+  bool isInvisibleDefault = false;
+
+  @override
+  final int indentationDepth;
+
+  bool hasWeaveStyleInlineBrackets = false;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   RuntimeChoicePoint get runtimeChoice {
     if (_runtimeChoice == null) {
       throw Exception();
@@ -29,30 +57,10 @@ class ParsedChoice extends ParsedObject
     return _runtimeChoice!;
   }
 
-  RuntimeDivertTargetValue? _returnToR1;
-  RuntimeDivertTargetValue? _returnToR2;
-  RuntimeContainer? _r1Label;
-  RuntimeContainer? _r2Label;
-  RuntimeDivert? _divertToStartContentOuter;
-  RuntimeDivert? _divertToStartContentInner;
-  RuntimeContainer? _startContentRuntimeContainer;
-
-  final ParsedContentList startContent;
-  final ParsedContentList choiceOnlyContent;
-  final ParsedContentList innerContent;
-  @override
-  ParsedIdentifier? identifier;
   @override
   String get name => identifier?.name ?? '';
-
   @override
   bool get hasValidName => name.isNotEmpty;
-
-  bool onceOnly;
-  bool isInvisibleDefault = false;
-  @override
-  final int indentationDepth;
-  bool hasWeaveStyleInlineBrackets = false;
 
   ParsedExpression? get condition => _condition;
 
@@ -63,9 +71,8 @@ class ParsedChoice extends ParsedObject
     }
   }
 
-  // Required for IWeavePoint interface
-  // Choice's target container. Used by weave to append any extra
-  // nested weave content into.
+  // Required for IWeavePoint interface. Choice's target container. Used
+  // by weave to append any extra nested weave content into.
   @override
   RuntimeContainer? get runtimeContainer => _innerContentContainer;
 
@@ -74,9 +81,10 @@ class ParsedChoice extends ParsedObject
   @override
   RuntimeContainer? get containerForCounting => _innerContentContainer;
 
-  // Override runtimePath to point to the Choice's target content (after it's chosen),
-  // as opposed to the default implementation which would point to the choice itself
-  // (or it's outer container), which is what runtimeObject is.
+  // Override runtimePath to point to the Choice's target content (after
+  // it's chosen), as opposed to the default implementation which would
+  // point to the choice itself (or it's outer container), which is what
+  // runtimeObject is.
   @override
   RuntimePath get runtimePath {
     if (_innerContentContainer == null) {
@@ -86,24 +94,30 @@ class ParsedChoice extends ParsedObject
     return _innerContentContainer!.path;
   }
 
+  @override
+  String get typeName => 'Choice';
+
+  //----------------------------
+  // CONSTRUCTORS
+
   ParsedChoice(
-    this.startContent,
-    this.choiceOnlyContent,
-    this.innerContent, [
+    this._startContent,
+    this._choiceOnlyContent,
+    this._innerContent, [
     int? indentDepth,
   ]) : indentationDepth = indentDepth ?? 1,
        onceOnly = true,
        super() {
     // default
-    addContent(startContent);
+    addContent(_startContent);
 
-    addContent(choiceOnlyContent);
+    addContent(_choiceOnlyContent);
 
-    addContent(innerContent);
+    addContent(_innerContent);
   }
 
-  @override
-  String get typeName => 'Choice';
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
@@ -156,10 +170,10 @@ class ParsedChoice extends ParsedObject
 
     // Start content is put into a named container that's referenced both
     // when displaying the choice initially, and when generating the text
-    // when the choice is chosen.
-    // Generate start content and return
-    //  - We can't use a function since it uses a call stack element, which would
-    //    put temporary values out of scope. Instead we manually divert around.
+    // when the choice is chosen. Generate start content and return
+    //  - We can't use a function since it uses a call stack element, which
+    //    would put temporary values out of scope. Instead we manually divert
+    //    around.
     //  - $r is a variable divert target contains the return point
     _returnToR1 = RuntimeDivertTargetValue(RuntimePath());
     _outerContainer!.addContentObj(_returnToR1!);
@@ -167,7 +181,8 @@ class ParsedChoice extends ParsedObject
     _outerContainer!.addContentObj(RuntimeVariableAssignment('\$r', true));
 
     // Mark the start of the choice text generation, so that the runtime
-    // knows where to rewind to to extract the content from the output stream.
+    // knows where to rewind to to extract the content from the output
+    // stream.
     _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
 
     _divertToStartContentOuter = RuntimeDivert();
@@ -175,7 +190,7 @@ class ParsedChoice extends ParsedObject
 
     // Start content itself in a named container
     _startContentRuntimeContainer =
-        startContent.generateRuntimeObject() as RuntimeContainer;
+        _startContent.generateRuntimeObject() as RuntimeContainer;
     _startContentRuntimeContainer!.name = 's';
 
     // Effectively, the "return" statement - return to the point specified by $r
@@ -195,11 +210,12 @@ class ParsedChoice extends ParsedObject
 
     _runtimeChoice!.hasStartContent = true;
 
-    // Choice only content - mark the start, then generate it directly into the outer container
+    // Choice only content - mark the start, then generate it directly into
+    // the outer container
     _outerContainer!.addContentObj(RuntimeControlCommand.beginString());
 
     final choiceOnlyRuntimeContent =
-        choiceOnlyContent.generateRuntimeObject() as RuntimeContainer;
+        _choiceOnlyContent.generateRuntimeObject() as RuntimeContainer;
     _outerContainer!.addContentsOfContainer(choiceOnlyRuntimeContent);
 
     _outerContainer!.addContentObj(RuntimeControlCommand.endString());
@@ -222,8 +238,8 @@ class ParsedChoice extends ParsedObject
     // Container that choice points to for when it's chosen
     _innerContentContainer = RuntimeContainer();
 
-    // Repeat start content by diverting to its container
-    // Set the return point when jumping back into the start content
+    // Repeat start content by diverting to its container. Set the return
+    // point when jumping back into the start content
     //  - In this case, it's the $r2 point, within the choice content "c".
     _returnToR2 = RuntimeDivertTargetValue(RuntimePath());
     _innerContentContainer!.addContentObj(RuntimeControlCommand.evalStart());
@@ -244,7 +260,7 @@ class ParsedChoice extends ParsedObject
 
     // Choice's own inner content
     final innerChoiceOnlyContent =
-        innerContent.generateRuntimeObject() as RuntimeContainer;
+        _innerContent.generateRuntimeObject() as RuntimeContainer;
     _innerContentContainer!.addContentsOfContainer(innerChoiceOnlyContent);
 
     if (story.countAllVisits) {
@@ -314,6 +330,6 @@ class ParsedChoice extends ParsedObject
 
   @override
   String toString() {
-    return '* $startContent[$choiceOnlyContent]...';
+    return '* $_startContent[$_choiceOnlyContent]...';
   }
 }

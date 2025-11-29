@@ -1,5 +1,5 @@
 import '../../../../runtime_engine/container.dart';
-import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
+import '../../../../runtime_engine/divert.dart';
 import '../../../../runtime_engine/path.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
@@ -17,7 +17,23 @@ import '../variable/variable_reference.dart';
 import 'divert.dart';
 
 class ParsedDivertTarget extends ParsedExpression {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   RuntimeDivert? _runtimeDivert;
+  RuntimeDivertTargetValue? _runtimeDivertTargetValue;
+  late final ParsedDivert divert;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedDivertTarget(ParsedDivert divertParam) : super() {
+    divert = addContent<ParsedDivert>(divertParam) as ParsedDivert;
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   RuntimeDivert get runtimeDivert {
     if (_runtimeDivert == null) {
       throw Exception();
@@ -26,7 +42,6 @@ class ParsedDivertTarget extends ParsedExpression {
     return _runtimeDivert!;
   }
 
-  RuntimeDivertTargetValue? _runtimeDivertTargetValue;
   RuntimeDivertTargetValue get runtimeDivertTargetValue {
     if (_runtimeDivertTargetValue == null) {
       throw Exception();
@@ -35,14 +50,11 @@ class ParsedDivertTarget extends ParsedExpression {
     return _runtimeDivertTargetValue!;
   }
 
-  late final ParsedDivert divert;
-
-  ParsedDivertTarget(ParsedDivert divertParam) : super() {
-    divert = addContent<ParsedDivert>(divertParam) as ParsedDivert;
-  }
-
   @override
   String get typeName => 'DivertTarget';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
@@ -115,7 +127,9 @@ class ParsedDivertTarget extends ParsedExpression {
 
       if (badUsage) {
         error(
-          'Can\'t use a divert target like that. Did you intend to call \'${divert.target}\' as a function: likeThis(), or check the read count: likeThis, with no arrows?',
+          'Can\'t use a divert target like that. Did you intend to call '
+          '\'${divert.target}\' as a function: likeThis(), or check the '
+          'read count: likeThis, with no arrows?',
           this,
         );
       }
@@ -131,17 +145,19 @@ class ParsedDivertTarget extends ParsedExpression {
     //
     //     VAR x = -> blah
     //
-    // ...which means that "blah" is expected to be a literal stitch target rather
-    // than a variable name. We can't really intelligently recover from this (e.g. if blah happens to
-    // contain a divert target itself) since really we should be generating a variable reference
-    // rather than a concrete DivertTarget, so we list it as an error.
+    // ...which means that "blah" is expected to be a literal stitch target
+    // rather than a variable name. We can't really intelligently recover
+    // from this (e.g. if blah happens to contain a divert target itself)
+    // since really we should be generating a variable reference rather
+    // than a concrete DivertTarget, so we list it as an error.
     if (runtimeDivert.hasVariableTarget) {
       if (divert.target == null) {
         throw Exception();
       }
 
       error(
-        'Since \'${divert.target!.dotSeparatedComponents}\' is a variable, it shouldn\'t be preceded by \'->\' here.',
+        'Since \'${divert.target!.dotSeparatedComponents}\' is a variable, '
+        'it shouldn\'t be preceded by \'->\' here.',
       );
     }
 
@@ -150,9 +166,11 @@ class ParsedDivertTarget extends ParsedExpression {
       _runtimeDivertTargetValue!.targetPath = runtimeDivert.targetPath!;
     }
 
-    // Tell hard coded (yet variable) divert targets that they also need to be counted
-    // INK-TODO: Only detect DivertTargets that are values rather than being used directly for
-    // read or turn counts. Should be able to detect this by looking for other uses of containerForCounting
+    // Tell hard coded (yet variable) divert targets that they also need
+    // to be counted. INK-TODO: Only detect DivertTargets that are values
+    // rather than being used directly for read or turn counts. Should be
+    // able to detect this by looking for other uses of
+    // containerForCounting
     final targetContent = divert.targetContent;
     if (targetContent != null) {
       final target = targetContent.containerForCounting;
@@ -176,16 +194,18 @@ class ParsedDivertTarget extends ParsedExpression {
       // === function double(ref x)
       //    ~ x = x * 2
       //
-      // Because when generating the parameters for a function
-      // to be called, it needs to know ahead of time when
-      // compiling whether to pass a variable reference or value.
+      // Because when generating the parameters for a function to be called,
+      // it needs to know ahead of time when compiling whether to pass a
+      // variable reference or value.
       //
       final targetFlow = castOrNull<ParsedFlowBase>(targetContent);
       if (targetFlow != null && targetFlow.args != null) {
         for (final arg in targetFlow.args!) {
           if (arg.isByReference == true) {
             error(
-              'Can\'t store a divert target to a knot or function that has by-reference arguments (\'${targetFlow.identifier}\' has \'ref ${arg.identifier}\').',
+              'Can\'t store a divert target to a knot or function that has '
+              'by-reference arguments (\'${targetFlow.identifier}\' has '
+              '\'ref ${arg.identifier}\').',
             );
           }
         }
@@ -193,7 +213,8 @@ class ParsedDivertTarget extends ParsedExpression {
     }
   }
 
-  // Equals override necessary in order to check for CONST multiple definition equality
+  // Equals override necessary in order to check for CONST multiple definition
+  // equality
   @override
   bool equals(ParsedObject obj) {
     final otherDivTarget = castOrNull<ParsedDivertTarget>(obj);

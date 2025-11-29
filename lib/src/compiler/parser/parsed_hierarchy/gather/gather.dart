@@ -9,8 +9,24 @@ import '../symbol_type.dart';
 
 class ParsedGather extends ParsedObject
     implements RuntimeINamedContent, ParsedIWeavePoint {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   @override
   ParsedIdentifier? identifier;
+
+  @override
+  final int indentationDepth;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedGather(ParsedIdentifier? identifier, this.indentationDepth) : super() {
+    if (identifier != null) this.identifier = identifier;
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get name => identifier?.name ?? '';
@@ -22,14 +38,10 @@ class ParsedGather extends ParsedObject
   RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
 
   @override
-  final int indentationDepth;
-
-  ParsedGather(ParsedIdentifier? identifier, this.indentationDepth) : super() {
-    if (identifier != null) this.identifier = identifier;
-  }
-
-  @override
   String get typeName => 'Gather';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {

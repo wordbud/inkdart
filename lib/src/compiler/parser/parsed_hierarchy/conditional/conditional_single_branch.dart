@@ -1,8 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/divert.dart' show RuntimeDivert;
+import '../../../../runtime_engine/divert.dart';
 import '../../../../runtime_engine/native_function_call.dart';
-import '../../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../../runtime_engine/object.dart';
 import '../../../../runtime_engine/value.dart';
 import '../../../../misc_helpers.dart';
 import '../expression/expression.dart';
@@ -12,6 +12,9 @@ import '../text.dart';
 import '../weave.dart';
 
 class ParsedConditionalSingleBranch extends ParsedObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   RuntimeContainer? _contentContainer;
   RuntimeDivert? _conditionalDivert;
   ParsedExpression? _ownExpression;
@@ -23,8 +26,34 @@ class ParsedConditionalSingleBranch extends ParsedObject {
   // }
   bool isTrueBranch = false;
 
-  // When each branch has its own expression like a switch statement,
-  // this is non-null. e.g.
+  // In the above example, match equality of x with 4 for the first branch.
+  // This is as opposed to simply evaluating boolean equality for each
+  // branch, example when shouldMatchEquality is FALSE:
+  // {
+  //    3 > 2:  This will happen
+  //    2 > 3:  This won't happen
+  // }
+  bool matchingEquality = false;
+  bool isElse = false;
+  bool isInline = false;
+  RuntimeDivert? returnDivert;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedConditionalSingleBranch([List<ParsedObject>? content]) : super() {
+    // Branches are allowed to be empty
+    if (content != null && content.isNotEmpty) {
+      _innerWeave = ParsedWeave(content);
+      addContent(_innerWeave!);
+    }
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  // When each branch has its own expression like a switch statement, this
+  // is non-null. e.g.
   // { x:
   //    - 4: the value of x is four (ownExpression is the value 4)
   //    - 3: the value of x is three
@@ -38,30 +67,11 @@ class ParsedConditionalSingleBranch extends ParsedObject {
     }
   }
 
-  // In the above example, match equality of x with 4 for the first branch.
-  // This is as opposed to simply evaluating boolean equality for each branch,
-  // example when shouldMatchEquality is FALSE:
-  // {
-  //    3 > 2:  This will happen
-  //    2 > 3:  This won't happen
-  // }
-  bool matchingEquality = false;
-
-  bool isElse = false;
-  bool isInline = false;
-
-  RuntimeDivert? returnDivert;
-
-  ParsedConditionalSingleBranch([List<ParsedObject>? content]) : super() {
-    // Branches are allowed to be empty
-    if (content != null && content.isNotEmpty) {
-      _innerWeave = ParsedWeave(content);
-      addContent(_innerWeave!);
-    }
-  }
-
   @override
   String get typeName => 'ConditionalSingleBranch';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   // Runtime content can be summarised as follows:
   //  - Evaluate an expression if necessary to branch on
@@ -75,10 +85,12 @@ class ParsedConditionalSingleBranch extends ParsedObject {
       for (final c in _innerWeave!.content) {
         final text = castOrNull<ParsedText>(c);
         if (text != null) {
-          // Don't need to trim at the start since the parser handles that already
+          // Don't need to trim at the start since the parser handles that
+          // already
           if (text.text.startsWith('else:')) {
             warning(
-              "Saw the text 'else:' which is being treated as content. Did you mean '- else:'?",
+              "Saw the text 'else:' which is being treated as content. Did "
+              "you mean '- else:'?",
               text,
             );
           }
@@ -89,9 +101,9 @@ class ParsedConditionalSingleBranch extends ParsedObject {
     final container = RuntimeContainer();
 
     // Are we testing against a condition that's used for more than just this
-    // branch? If so, the first thing we need to do is replicate the value that's
-    // on the evaluation stack so that we don't fully consume it, in case other
-    // branches need to use it.
+    // branch? If so, the first thing we need to do is replicate the value
+    // that's on the evaluation stack so that we don't fully consume it, in
+    // case other branches need to use it.
     final duplicatesStackValue = matchingEquality && !isElse;
 
     if (duplicatesStackValue) {
@@ -100,7 +112,8 @@ class ParsedConditionalSingleBranch extends ParsedObject {
 
     _conditionalDivert = RuntimeDivert();
 
-    // else clause is unconditional catch-all, otherwise the divert is conditional
+    // else clause is unconditional catch-all, otherwise the divert is
+    // conditional
     _conditionalDivert!.isConditional = !isElse;
 
     // Need extra evaluation?
@@ -130,9 +143,9 @@ class ParsedConditionalSingleBranch extends ParsedObject {
     _contentContainer = generateRuntimeForContent();
     _contentContainer!.name = 'b';
 
-    // Multi-line conditionals get a newline at the start of each branch
-    // (as opposed to the start of the multi-line conditional since the condition
-    //  may evaluate to false.)
+    // Multi-line conditionals get a newline at the start of each branch (as
+    // opposed to the start of the multi-line conditional since the condition
+    // may evaluate to false.)
     if (!isInline) {
       _contentContainer!.insertContent(RuntimeStringValue('\n'), 0);
     }

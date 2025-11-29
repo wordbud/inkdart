@@ -17,22 +17,28 @@ export 'file_handler/json_file_handler.dart';
 export '../runtime_engine/story.dart';
 
 class Compiler {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   final List<String> _errors = [];
-  List<String> get errors => _errors;
-
   final List<String> _warnings = [];
-  List<String> get warnings => _warnings;
-
   final List<String> _authorMessages = [];
-  List<String> get authorMessages => _authorMessages;
-
   final String _inputString;
-  String get inputString => _inputString;
-
   final CompilerOptions _options;
+  ParsedStory? _parsedStory;
+  RuntimeStory? _runtimeStory;
+  CompilerInkParser? _parser;
+  final List<CompilerDebugSourceRange> _debugSourceRanges = [];
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  List<String> get errors => _errors;
+  List<String> get warnings => _warnings;
+  List<String> get authorMessages => _authorMessages;
+  String get inputString => _inputString;
   CompilerOptions get options => _options;
 
-  ParsedStory? _parsedStory;
   ParsedStory get parsedStory {
     if (_parsedStory == null) {
       throw StateError("Parsed story is null");
@@ -41,7 +47,6 @@ class Compiler {
     return _parsedStory!;
   }
 
-  RuntimeStory? _runtimeStory;
   RuntimeStory get runtimeStory {
     if (_runtimeStory == null) {
       throw StateError("Compilation failed.");
@@ -50,7 +55,6 @@ class Compiler {
     return _runtimeStory!;
   }
 
-  CompilerInkParser? _parser;
   CompilerInkParser get parser {
     if (_parser == null) {
       throw StateError("Parser is null");
@@ -59,19 +63,25 @@ class Compiler {
     return _parser!;
   }
 
-  final List<CompilerDebugSourceRange> _debugSourceRanges = [];
   List<CompilerDebugSourceRange> get debugSourceRanges => _debugSourceRanges;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   Compiler(String inkSource, [CompilerOptions? options])
     : _inputString = inkSource,
       _options = options ?? CompilerOptions();
+
+  //----------------------------
+  // PUBLIC METHODS
 
   RuntimeStory compile() {
     _parser = CompilerInkParser(
       inputString,
       _options.sourceFilename,
       (String message, InkErrorType type) {
-        // Convert InkErrorType back to ErrorType for internal tracking
+        // Convert InkErrorType back to ErrorType for internal
+        // tracking
         CompilerErrorType errorType;
         switch (type) {
           case InkErrorType.author:
@@ -84,7 +94,7 @@ class Compiler {
             errorType = CompilerErrorType.error;
             break;
         }
-        onError(message, errorType);
+        _onError(message, errorType);
       },
       null,
       _options.fileHandler,
@@ -98,7 +108,8 @@ class Compiler {
         String message,
         InkErrorType type,
       ) {
-        // Convert InkErrorType back to ErrorType for internal tracking
+        // Convert InkErrorType back to ErrorType for internal
+        // tracking
         CompilerErrorType errorType;
         switch (type) {
           case InkErrorType.author:
@@ -111,7 +122,7 @@ class Compiler {
             errorType = CompilerErrorType.error;
             break;
         }
-        onError(message, errorType);
+        _onError(message, errorType);
       });
     } else {
       _runtimeStory = null;
@@ -161,7 +172,10 @@ class Compiler {
     return null;
   }
 
-  void onError(String message, CompilerErrorType errorType) {
+  //----------------------------
+  // PRIVATE METHODS
+
+  void _onError(String message, CompilerErrorType errorType) {
     switch (errorType) {
       case CompilerErrorType.author:
         _authorMessages.add(message);

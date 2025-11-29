@@ -6,6 +6,16 @@ import '../text.dart';
 import 'expression.dart';
 
 class ParsedStringExpression extends ParsedExpression {
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedStringExpression(List<ParsedObject> content) : super() {
+    addContent(content);
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   bool get isSingleString {
     if (content.length != 1) {
       return false;
@@ -19,12 +29,11 @@ class ParsedStringExpression extends ParsedExpression {
     return true;
   }
 
-  ParsedStringExpression(List<ParsedObject> content) : super() {
-    addContent(content);
-  }
-
   @override
   String get typeName => 'String';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
@@ -47,7 +56,8 @@ class ParsedStringExpression extends ParsedExpression {
     return sb;
   }
 
-  // Equals override necessary in order to check for CONST multiple definition equality
+  // Equals override necessary in order to check for CONST multiple
+  // definition equality
   @override
   bool equals(ParsedObject obj) {
     final otherStr = castOrNull<ParsedStringExpression>(obj);

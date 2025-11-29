@@ -5,9 +5,13 @@ import 'object.dart';
 import 'text.dart';
 
 class ParsedContentList extends ParsedObject {
-  bool dontFlatten = false;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
+  final bool _dontFlatten = false;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedContentList([
     List<ParsedObject>? objects,
@@ -22,8 +26,16 @@ class ParsedContentList extends ParsedObject {
     }
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   @override
   String get typeName => 'ContentList';
+
+  RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
+
+  //----------------------------
+  // PUBLIC METHODS
 
   void trimTrailingWhitespace() {
     for (var ii = content.length - 1; ii >= 0; --ii) {
@@ -48,12 +60,13 @@ class ParsedContentList extends ParsedObject {
       for (final obj in content) {
         final contentObjRuntime = obj.runtimeObject;
 
-        // Some objects (e.g. author warnings) don't generate runtime objects
+        // Some objects (e.g. author warnings) don't generate runtime
+        // objects
         container.addContentObj(contentObjRuntime);
       }
     }
 
-    if (dontFlatten) {
+    if (_dontFlatten) {
       story.dontFlattenContainer(container);
     }
 

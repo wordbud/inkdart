@@ -1,10 +1,8 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/native_function_call.dart';
 import '../../../../runtime_engine/value.dart';
-import '../../../../runtime_engine/variable_assignment.dart'
-    show RuntimeVariableAssignment;
-import '../../../../runtime_engine/variable_reference.dart'
-    show RuntimeVariableReference;
+import '../../../../runtime_engine/variable_assignment.dart';
+import '../../../../runtime_engine/variable_reference.dart';
 import '../content_list.dart';
 import '../flow/flow_base.dart';
 import '../identifier.dart';
@@ -13,28 +11,41 @@ import '../weave.dart';
 import 'expression.dart';
 
 class ParsedIncDecExpression extends ParsedExpression {
-  RuntimeVariableAssignment? _runtimeAssignment;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  final ParsedIdentifier? varIdentifier;
-  late final bool isInc;
-  ParsedExpression? expression;
+  RuntimeVariableAssignment? _runtimeAssignment;
+  final ParsedIdentifier? _varIdentifier;
+  late final bool _isInc;
+  ParsedExpression? _expression;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedIncDecExpression(
-    this.varIdentifier,
+    this._varIdentifier,
     Object isIncOrExpression, [
     bool? isInc,
   ]) : super() {
     if (isIncOrExpression is ParsedExpression) {
-      expression = isIncOrExpression;
-      addContent(expression!);
-      this.isInc = isInc ?? false;
+      _expression = isIncOrExpression;
+      addContent(_expression!);
+      _isInc = isInc ?? false;
     } else {
-      this.isInc = isIncOrExpression as bool;
+      _isInc = isIncOrExpression as bool;
     }
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   @override
   String get typeName => 'IncDecExpression';
+
+  String get incrementDecrementWord => _isInc ? 'increment' : 'decrement';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
@@ -44,24 +55,24 @@ class ParsedIncDecExpression extends ParsedExpression {
     // Reverse polish notation: (x 1 +) (assign to x)
 
     // 1.
-    container.addContentObj(RuntimeVariableReference(varIdentifier?.name));
+    container.addContentObj(RuntimeVariableReference(_varIdentifier?.name));
 
     // 2.
     // - Expression used in the form ~ x += y
     // - Simple version: ~ x++
-    if (expression != null) {
-      expression!.generateIntoContainer(container);
+    if (_expression != null) {
+      _expression!.generateIntoContainer(container);
     } else {
       container.addContentObj(RuntimeIntValue(1));
     }
 
     // 3.
     container.addContentObj(
-      RuntimeNativeFunctionCall.callWithName(isInc ? '+' : '-'),
+      RuntimeNativeFunctionCall.callWithName(_isInc ? '+' : '-'),
     );
 
     // 4.
-    _runtimeAssignment = RuntimeVariableAssignment(varIdentifier?.name, false);
+    _runtimeAssignment = RuntimeVariableAssignment(_varIdentifier?.name, false);
     container.addContentObj(_runtimeAssignment!);
   }
 
@@ -70,13 +81,14 @@ class ParsedIncDecExpression extends ParsedExpression {
     super.resolveReferences(context);
 
     final varResolveResult = context.resolveVariableWithName(
-      varIdentifier?.name ?? '',
+      _varIdentifier?.name ?? '',
       this,
     );
 
     if (!varResolveResult.found) {
       error(
-        'variable for $incrementDecrementWord could not be found: \'$varIdentifier\' after searching: {this.descriptionOfScope}',
+        'variable for $incrementDecrementWord could not be found: '
+        '\'$_varIdentifier\' after searching: {this.descriptionOfScope}',
       );
     }
 
@@ -93,14 +105,12 @@ class ParsedIncDecExpression extends ParsedExpression {
     }
   }
 
-  String get incrementDecrementWord => isInc ? 'increment' : 'decrement';
-
   @override
   String toString() {
-    if (expression != null) {
-      return '${varIdentifier?.name}${isInc ? ' += ' : ' -= '}$expression';
+    if (_expression != null) {
+      return '${_varIdentifier?.name}${_isInc ? ' += ' : ' -= '}$_expression';
     }
 
-    return '${varIdentifier?.name}${isInc ? '++' : '--'}';
+    return '${_varIdentifier?.name}${_isInc ? '++' : '--'}';
   }
 }

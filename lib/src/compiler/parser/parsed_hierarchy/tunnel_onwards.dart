@@ -12,9 +12,15 @@ import 'object.dart';
 import 'story.dart';
 
 class ParsedTunnelOnwards extends ParsedObject {
-  RuntimeDivertTargetValue? _overrideDivertTarget;
+  //----------------------------
+  // INSTANCE VARIABLES
 
+  RuntimeDivertTargetValue? _overrideDivertTarget;
   ParsedDivert? _divertAfter;
+
+  //----------------------------
+  // GETTERS & SETTERS
+
   ParsedDivert? get divertAfter => _divertAfter;
 
   set divertAfter(ParsedDivert? value) {
@@ -27,6 +33,9 @@ class ParsedTunnelOnwards extends ParsedObject {
   @override
   String get typeName => 'TunnelOnwards';
 
+  //----------------------------
+  // PUBLIC METHODS
+
   @override
   RuntimeObject? generateRuntimeObject() {
     final container = RuntimeContainer();
@@ -35,14 +44,15 @@ class ParsedTunnelOnwards extends ParsedObject {
     container.addContentObj(RuntimeControlCommand.evalStart());
 
     if (divertAfter != null) {
-      // Generate runtime object's generated code and steal the arguments runtime code
+      // Generate runtime object's generated code and steal the arguments
+      // runtime code
       final returnRuntimeObj = divertAfter!.generateRuntimeObject();
       final returnRuntimeContainer = returnRuntimeObj as RuntimeContainer?;
       if (returnRuntimeContainer != null) {
         // Steal all code for generating arguments from the divert
         final args = divertAfter!.args;
         if (args.isNotEmpty) {
-          // Steal everything betwen eval start and eval end
+          // Steal everything between eval start and eval end
           var evalStart = -1;
           var evalEnd = -1;
           for (
@@ -64,12 +74,14 @@ class ParsedTunnelOnwards extends ParsedObject {
 
           for (var ii = evalStart + 1; ii < evalEnd; ii += 1) {
             final obj = returnRuntimeContainer.content[ii];
-            obj.parent = null; // prevent error of being moved between owners
+            // prevent error of being moved between owners
+            obj.parent = null;
             container.addContentObj(returnRuntimeContainer.content[ii]);
           }
         }
       }
-      // Supply the divert target for the tunnel onwards target, either variable or more commonly, the explicit name
+      // Supply the divert target for the tunnel onwards target, either
+      // variable or more commonly, the explicit name
       // var returnDivertObj = returnRuntimeObj as Runtime.Divert;
       final returnDivertObj = castOrNull<RuntimeDivert>(returnRuntimeObj);
       if (returnDivertObj != null && returnDivertObj.hasVariableTarget) {

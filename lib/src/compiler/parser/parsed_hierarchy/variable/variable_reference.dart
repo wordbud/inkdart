@@ -10,7 +10,22 @@ import '../story.dart';
 import '../weave.dart';
 
 class ParsedVariableReference extends ParsedExpression {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   RuntimeVariableReference? _runtimeVarRef;
+  final List<ParsedIdentifier> pathIdentifiers;
+  // Only known after GenerateIntoContainer has run
+  bool isConstantReference = false;
+  bool isListItemReference = false;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedVariableReference(this.pathIdentifiers) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   // - Normal variables have a single item in their "path"
   // - Knot/stitch names for read counts are actual dot-separated paths
@@ -31,27 +46,22 @@ class ParsedVariableReference extends ParsedExpression {
     return ParsedIdentifier(name);
   }
 
-  // Only known after GenerateIntoContainer has run
-  bool isConstantReference = false;
-  bool isListItemReference = false;
-
   RuntimeVariableReference? get runtimeVarRef => _runtimeVarRef;
-
-  final List<ParsedIdentifier> pathIdentifiers;
-
-  ParsedVariableReference(this.pathIdentifiers) : super();
 
   @override
   String get typeName => 'ref';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
     final constantValue = story.constants[name];
 
-    // If it's a constant reference, just generate the literal expression value
-    // It's okay to access the constants at code generation time, since the
-    // first thing the ExportRuntime function does it search for all the constants
-    // in the story hierarchy, so they're all available.
+    // If it's a constant reference, just generate the literal expression
+    // value. It's okay to access the constants at code generation time,
+    // since the first thing the ExportRuntime function does it search for
+    // all the constants in the story hierarchy, so they're all available.
     if (constantValue != null) {
       constantValue.generateConstantIntoContainer(container);
       isConstantReference = true;
@@ -106,8 +116,8 @@ class ParsedVariableReference extends ParsedExpression {
 
       // If this is an argument to a function that wants a variable to be
       // passed by reference, then the Parsed.Divert will have generated a
-      // Runtime.VariablePointerValue instead of allowing this object
-      // to generate its RuntimeVariableReference. This only happens under
+      // Runtime.VariablePointerValue instead of allowing this object to
+      // generate its RuntimeVariableReference. This only happens under
       // error condition since we shouldn't be passing a read count by
       // reference, but we don't want it to crash!
       if (_runtimeVarRef == null) {
@@ -127,7 +137,9 @@ class ParsedVariableReference extends ParsedExpression {
             parent is ParsedContentList ||
             parent is ParsedFlowBase) {
           warning(
-            '\'${targetFlow.identifier}\' being used as read count rather than being called as function. Perhaps you intended to write ${targetFlow.identifier}()',
+            '\'${targetFlow.identifier}\' being used as read count rather '
+            'than being called as function. Perhaps you intended to write '
+            '${targetFlow.identifier}()',
           );
         }
       }

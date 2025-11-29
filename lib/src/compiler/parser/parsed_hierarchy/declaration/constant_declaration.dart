@@ -1,4 +1,4 @@
-import '../../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../../runtime_engine/object.dart';
 import '../expression/expression.dart';
 import '../identifier.dart';
 import '../object.dart';
@@ -6,9 +6,26 @@ import '../story.dart';
 import '../symbol_type.dart';
 
 class ParsedConstantDeclaration extends ParsedObject {
-  ParsedIdentifier constantIdentifier;
+  //----------------------------
+  // INSTANCE VARIABLES
 
+  final ParsedIdentifier _constantIdentifier;
   ParsedExpression? _expression;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedConstantDeclaration(
+    ParsedIdentifier name,
+    ParsedExpression assignedExpression,
+  ) : _constantIdentifier = name,
+      super() {
+    // Defensive programming in case parsing of assignedExpression failed
+    _expression = addContent<ParsedExpression>(assignedExpression);
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   ParsedExpression get expression {
     if (_expression == null) {
@@ -18,25 +35,19 @@ class ParsedConstantDeclaration extends ParsedObject {
     return _expression!;
   }
 
-  String? get constantName => constantIdentifier.name;
-
-  ParsedConstantDeclaration(
-    ParsedIdentifier name,
-    ParsedExpression assignedExpression,
-  ) : constantIdentifier = name,
-      super() {
-    // Defensive programming in case parsing of assignedExpression failed
-    _expression = addContent<ParsedExpression>(assignedExpression);
-  }
+  String? get constantName => _constantIdentifier.name;
 
   @override
   String get typeName => 'CONST';
 
+  //----------------------------
+  // PUBLIC METHODS
+
   @override
   RuntimeObject? generateRuntimeObject() {
-    // Global declarations don't generate actual procedural
-    // runtime objects, but instead add a global variable to the story itself.
-    // The story then initialises them all in one go at the start of the game.
+    // Global declarations don't generate actual procedural runtime objects,
+    // but instead add a global variable to the story itself. The story then
+    // initialises them all in one go at the start of the game.
     return null;
   }
 
@@ -45,7 +56,7 @@ class ParsedConstantDeclaration extends ParsedObject {
     super.resolveReferences(context);
     context.checkForNamingCollisions(
       this,
-      constantIdentifier,
+      _constantIdentifier,
       ParsedSymbolType.var_,
     );
   }

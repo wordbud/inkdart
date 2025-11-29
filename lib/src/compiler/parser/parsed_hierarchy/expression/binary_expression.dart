@@ -6,9 +6,15 @@ import 'expression.dart';
 import 'unary_expression.dart';
 
 class ParsedBinaryExpression extends ParsedExpression {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   late final ParsedExpression leftExpression;
   late final ParsedExpression rightExpression;
   String opName;
+
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedBinaryExpression(
     ParsedExpression left,
@@ -19,14 +25,20 @@ class ParsedBinaryExpression extends ParsedExpression {
     rightExpression = addContent<ParsedExpression>(right) as ParsedExpression;
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   @override
   String get typeName => 'BinaryExpression';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
     leftExpression.generateIntoContainer(container);
     rightExpression.generateIntoContainer(container);
-    opName = nativeNameForOp(opName);
+    opName = _nativeNameForOp(opName);
     container.addContentObj(RuntimeNativeFunctionCall.callWithName(opName));
   }
 
@@ -45,17 +57,25 @@ class ParsedBinaryExpression extends ParsedExpression {
     // when you intend:
     //
     //    not (A ? B)
-    if (nativeNameForOp(opName) == '?') {
+    if (_nativeNameForOp(opName) == '?') {
       final leftUnary = castOrNull<ParsedUnaryExpression>(leftExpression);
       if (leftUnary != null && (leftUnary.op == 'not' || leftUnary.op == '!')) {
         error(
-          'Using \'not\' or \'!\' here negates \'${leftUnary.innerExpression}\' rather than the result of the \'?\' or \'has\' operator. You need to add parentheses around the (A ? B) expression.',
+          'Using \'not\' or \'!\' here negates \'${leftUnary.innerExpression}\' '
+          'rather than the result of the \'?\' or \'has\' operator. You need '
+          'to add parentheses around the (A ? B) expression.',
         );
       }
     }
   }
 
-  String nativeNameForOp(String opName) {
+  @override
+  String toString() => '($leftExpression $opName $rightExpression)';
+
+  //----------------------------
+  // PRIVATE METHODS
+
+  String _nativeNameForOp(String opName) {
     if (opName == 'and') {
       return '&&';
     } else if (opName == 'or') {
@@ -70,7 +90,4 @@ class ParsedBinaryExpression extends ParsedExpression {
 
     return opName;
   }
-
-  @override
-  String toString() => '($leftExpression $opName $rightExpression)';
 }

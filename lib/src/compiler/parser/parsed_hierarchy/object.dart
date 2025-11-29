@@ -1,21 +1,24 @@
 import '../../../runtime_engine/container.dart';
 import '../../../runtime_engine/debug_metadata.dart';
-import '../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../runtime_engine/object.dart';
 import '../../../misc_helpers.dart';
-import '../../../runtime_engine/path.dart' show RuntimePath;
+import '../../../runtime_engine/path.dart';
 import 'find_query_func.dart';
 import 'story.dart';
 
 abstract class ParsedObject {
-  RuntimeObject? generateRuntimeObject();
+  //----------------------------
+  // INSTANCE VARIABLES
 
   bool _alreadyHadError = false;
   bool _alreadyHadWarning = false;
   RuntimeDebugMetadata? _debugMetadata;
   RuntimeObject? _runtimeObject;
-
   List<ParsedObject> content = [];
   ParsedObject? parent;
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   RuntimeDebugMetadata? get debugMetadata {
     if (_debugMetadata == null && parent != null) {
@@ -30,10 +33,7 @@ abstract class ParsedObject {
   }
 
   bool get hasOwnDebugMetadata => debugMetadata != null;
-
   String get typeName => 'ParsedObject';
-
-  String getType() => typeName;
 
   ParsedStory get story {
     ParsedObject ancestor = this;
@@ -63,10 +63,10 @@ abstract class ParsedObject {
     return runtimeObject.path;
   }
 
-  // When counting visits and turns since, different object
-  // types may have different containers that needs to be counted.
-  // For most it'll just be the object's main runtime object,
-  // but for e.g. choices, it'll be the target container.
+  // When counting visits and turns since, different object types may
+  // have different containers that needs to be counted. For most it'll
+  // just be the object's main runtime object, but for e.g. choices,
+  // it'll be the target container.
   RuntimeContainer? get containerForCounting =>
       runtimeObject as RuntimeContainer?;
 
@@ -106,6 +106,11 @@ abstract class ParsedObject {
     return scopeSB;
   }
   */
+
+  //----------------------------
+  // PUBLIC METHODS
+
+  String getType() => typeName;
 
   // Return the object so that method can be chained easily
   T? addContent<T extends ParsedObject>(Object subContent) {
@@ -201,7 +206,8 @@ abstract class ParsedObject {
   void error(String message, [ParsedObject? source, bool isWarning = false]) {
     source ??= this;
 
-    // Only allow a single parsed object to have a single error *directly* associated with it
+    // Only allow a single parsed object to have a single error
+    // *directly* associated with it
     if ((source._alreadyHadError && !isWarning) ||
         (source._alreadyHadWarning && isWarning)) {
       return;
@@ -223,4 +229,9 @@ abstract class ParsedObject {
   void warning(String message, [ParsedObject? source]) {
     error(message, source, true);
   }
+
+  //----------------------------
+  // ABSTRACT METHODS
+
+  RuntimeObject? generateRuntimeObject();
 }

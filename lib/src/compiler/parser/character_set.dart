@@ -1,15 +1,27 @@
 class CompilerCharacterSet {
-  static CompilerCharacterSet fromRange(String start, String end) {
-    return CompilerCharacterSet()..addRange(start, end);
-  }
+  //----------------------------
+  // INSTANCE VARIABLES
 
   final Set<String> set = <String>{};
+
+  //----------------------------
+  // CONSTRUCTORS
 
   CompilerCharacterSet([Object? arg]) {
     if (arg != null) {
       addCharacters(arg);
     }
   }
+
+  //----------------------------
+  // STATIC METHODS
+
+  static CompilerCharacterSet fromRange(String start, String end) {
+    return CompilerCharacterSet()..addRange(start, end);
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
 
   void add(String arg) {
     set.add(arg);

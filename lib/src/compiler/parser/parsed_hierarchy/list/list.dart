@@ -5,19 +5,31 @@ import '../expression/expression.dart';
 import '../identifier.dart';
 
 class ParsedList extends ParsedExpression {
-  final List<ParsedIdentifier> itemIdentifierList;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  ParsedList(this.itemIdentifierList) : super();
+  final List<ParsedIdentifier> _itemIdentifierList;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedList(this._itemIdentifierList) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get typeName => 'List';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
     final runtimeRawList = RuntimeInkList();
 
-    if (itemIdentifierList.isNotEmpty) {
-      for (final itemIdentifier in itemIdentifierList) {
+    if (_itemIdentifierList.isNotEmpty) {
+      for (final itemIdentifier in _itemIdentifierList) {
         final nameParts = itemIdentifier.name.split('.');
 
         String? listName;

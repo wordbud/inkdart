@@ -5,13 +5,24 @@ import 'object.dart';
 import 'wrap.dart';
 
 class ParsedTag extends ParsedObject {
-  bool isStart;
-  bool inChoice;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  ParsedTag(this.isStart, [this.inChoice = false]) : super();
+  bool isStart;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedTag(this.isStart) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get typeName => 'Tag';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
@@ -33,7 +44,13 @@ class ParsedTag extends ParsedObject {
 }
 
 class ParsedLegacyTag extends ParsedWrap<RuntimeTag> {
+  //----------------------------
+  // CONSTRUCTORS
+
   ParsedLegacyTag(super.tag);
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get typeName => 'Tag';

@@ -1,23 +1,35 @@
 import '../../../../runtime_engine/i_named_content.dart';
-import '../../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../../runtime_engine/object.dart';
 import '../identifier.dart';
 import '../object.dart';
 
 class ParsedExternalDeclaration extends ParsedObject
     implements RuntimeINamedContent {
-  final ParsedIdentifier identifier;
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  final ParsedIdentifier _identifier;
   final List<String> argumentNames;
 
-  ParsedExternalDeclaration(this.identifier, this.argumentNames) : super();
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedExternalDeclaration(this._identifier, this.argumentNames) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
-  String get name => identifier.name;
+  String get name => _identifier.name;
 
   @override
   bool get hasValidName => name.isNotEmpty;
 
   @override
   String get typeName => 'EXTERNAL';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
@@ -28,5 +40,5 @@ class ParsedExternalDeclaration extends ParsedObject
   }
 
   @override
-  String toString() => 'EXTERNAL ${identifier.name}';
+  String toString() => 'EXTERNAL ${_identifier.name}';
 }

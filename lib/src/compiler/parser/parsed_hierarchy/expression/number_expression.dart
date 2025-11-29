@@ -4,13 +4,19 @@ import '../../../../misc_helpers.dart';
 import '../object.dart';
 import 'expression.dart';
 
-// This class is named Number in the C# codebase
-// but this conflict with the built-in Number class
+// This class is named Number in the C# codebase but this conflict with
+// the built-in Number class
 class ParsedNumberExpression extends ParsedExpression {
-  final Object value; // number | boolean
-  final String subtype; // "int" | "float" | "bool"
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  ParsedNumberExpression(this.value, this.subtype) : super() {
+  final Object value; // number | boolean
+  final String _subtype; // "int" | "float" | "bool"
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedNumberExpression(this.value, this._subtype) : super() {
     if ((value is num && !(value as num).isNaN) || value is bool) {
       // Valid
     } else {
@@ -18,14 +24,18 @@ class ParsedNumberExpression extends ParsedExpression {
     }
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   @override
   String get typeName => 'Number';
 
-  bool isInt() => subtype == 'int';
+  //----------------------------
+  // PUBLIC METHODS
 
-  bool isFloat() => subtype == 'float';
-
-  bool isBool() => subtype == 'bool';
+  bool isInt() => _subtype == 'int';
+  bool isFloat() => _subtype == 'float';
+  bool isBool() => _subtype == 'bool';
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
@@ -46,7 +56,7 @@ class ParsedNumberExpression extends ParsedExpression {
     final numberExpression = castOrNull<ParsedNumberExpression>(obj);
     if (numberExpression == null) return false;
 
-    return numberExpression.subtype == subtype &&
+    return numberExpression._subtype == _subtype &&
         numberExpression.value == value;
   }
 }

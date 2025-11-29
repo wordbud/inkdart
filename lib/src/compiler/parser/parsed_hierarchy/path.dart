@@ -6,8 +6,15 @@ import 'object.dart';
 import 'weave.dart';
 
 class ParsedPath {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   ParsedFlowLevel? _baseTargetLevel;
-  List<ParsedIdentifier>? components;
+  List<ParsedIdentifier>? _components;
+  String? _dotSeparatedComponents;
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   ParsedFlowLevel get baseTargetLevel {
     if (baseLevelIsAmbiguous) {
@@ -20,45 +27,49 @@ class ParsedPath {
   bool get baseLevelIsAmbiguous => _baseTargetLevel == null;
 
   String? get firstComponent {
-    if (components == null || components!.isEmpty) {
+    if (_components == null || _components!.isEmpty) {
       return null;
     }
 
-    return components![0].name;
+    return _components![0].name;
   }
 
-  int get numberOfComponents => components?.length ?? 0;
-
-  String? _dotSeparatedComponents;
+  int get numberOfComponents => _components?.length ?? 0;
 
   String get dotSeparatedComponents {
-    _dotSeparatedComponents ??= (components ?? [])
+    _dotSeparatedComponents ??= (_components ?? [])
         .map((c) => c.name)
         .where((name) => name.isNotEmpty)
         .join('.');
     return _dotSeparatedComponents!;
   }
 
+  String get typeName => 'Path';
+
+  //----------------------------
+  // CONSTRUCTORS
+
   ParsedPath(Object argOne, [List<ParsedIdentifier>? argTwo]) {
     if (argOne is ParsedFlowLevel) {
       _baseTargetLevel = argOne;
-      components = argTwo ?? [];
+      _components = argTwo ?? [];
     } else if (argOne is List<ParsedIdentifier>) {
       _baseTargetLevel = null;
-      components = argOne;
+      _components = argOne;
     } else if (argOne is ParsedIdentifier) {
       _baseTargetLevel = null;
-      components = [argOne];
+      _components = [argOne];
     } else {
       throw ArgumentError('Invalid argument type');
     }
   }
 
-  String get typeName => 'Path';
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   String toString() {
-    if (components == null || components!.isEmpty) {
+    if (_components == null || _components!.isEmpty) {
       if (_baseTargetLevel == ParsedFlowLevel.weavePoint) {
         return '-> <next gather point>';
       }
@@ -70,45 +81,49 @@ class ParsedPath {
   }
 
   ParsedObject? resolveFromContext(ParsedObject context) {
-    if (components == null || components!.isEmpty) {
+    if (_components == null || _components!.isEmpty) {
       return null;
     }
 
     // Find base target of path from current context. e.g.
     //   ==> BASE.sub.sub
-    final baseTargetObject = resolveBaseTarget(context);
+    final baseTargetObject = _resolveBaseTarget(context);
     if (baseTargetObject == null) {
       return null;
     }
 
-    // Given base of path, resolve final target by working deeper into hierarchy
-    //  e.g. ==> base.mid.FINAL
-    if (components!.length > 1) {
-      return resolveTailComponents(baseTargetObject);
+    // Given base of path, resolve final target by working deeper into
+    // hierarchy e.g. ==> base.mid.FINAL
+    if (_components!.length > 1) {
+      return _resolveTailComponents(baseTargetObject);
     }
 
     return baseTargetObject;
   }
 
+  //----------------------------
+  // PRIVATE METHODS
+
   // Find the root object from the base, i.e. root from:
   //    root.sub1.sub2
-  ParsedObject? resolveBaseTarget(ParsedObject originalContext) {
+  ParsedObject? _resolveBaseTarget(ParsedObject originalContext) {
     final firstComp = firstComponent;
 
     // Work up the ancestry to find the node that has the named object
     ParsedObject? ancestorContext = originalContext;
     while (ancestorContext != null) {
-      // Only allow deep search when searching deeper from original context.
-      // Don't allow search upward *then* downward, since that's searching *everywhere*!
-      // Allowed examples:
-      //  - From an inner gather of a stitch, you should search up to find a knot called 'x'
-      //    at the root of a story, but not a stitch called 'x' in that knot.
-      //  - However, from within a knot, you should be able to find a gather/choice
-      //    anywhere called 'x'
+      // Only allow deep search when searching deeper from original
+      // context. Don't allow search upward *then* downward, since that's
+      // searching *everywhere*! Allowed examples:
+      //  - From an inner gather of a stitch, you should search up to find
+      //    a knot called 'x' at the root of a story, but not a stitch
+      //    called 'x' in that knot.
+      //  - However, from within a knot, you should be able to find a
+      //    gather/choice anywhere called 'x'
       // (that latter example is quite loose, but we allow it)
       final deepSearch = identical(ancestorContext, originalContext);
 
-      final foundBase = getChildFromContext(
+      final foundBase = _getChildFromContext(
         ancestorContext,
         firstComp,
         null,
@@ -127,13 +142,13 @@ class ParsedPath {
 
   // Find the final child from path given root, i.e.:
   //   root.sub.finalChild
-  ParsedObject? resolveTailComponents(ParsedObject rootTarget) {
+  ParsedObject? _resolveTailComponents(ParsedObject rootTarget) {
     ParsedObject? foundComponent = rootTarget;
 
-    if (components == null) return null;
+    if (_components == null) return null;
 
-    for (var ii = 1; ii < components!.length; ++ii) {
-      final compName = components![ii].name;
+    for (var ii = 1; ii < _components!.length; ++ii) {
+      final compName = _components![ii].name;
 
       ParsedFlowLevel minimumExpectedLevel;
       final foundFlow = castOrNull<ParsedFlowBase>(foundComponent);
@@ -144,7 +159,7 @@ class ParsedPath {
         minimumExpectedLevel = ParsedFlowLevel.weavePoint;
       }
 
-      foundComponent = getChildFromContext(
+      foundComponent = _getChildFromContext(
         foundComponent!,
         compName,
         minimumExpectedLevel,
@@ -158,11 +173,13 @@ class ParsedPath {
     return foundComponent;
   }
 
-  // See whether "context" contains a child with a given name at a given flow level
-  // Can either be a named knot/stitch (a FlowBase) or a weave point within a Weave (Choice or Gather)
-  // This function also ignores any other object types that are neither FlowBase nor Weave.
-  // Called from both ResolveBase (force deep) and ResolveTail for the individual components.
-  ParsedObject? getChildFromContext(
+  // See whether "context" contains a child with a given name at a given
+  // flow level. Can either be a named knot/stitch (a FlowBase) or a weave
+  // point within a Weave (Choice or Gather). This function also ignores
+  // any other object types that are neither FlowBase nor Weave. Called
+  // from both ResolveBase (force deep) and ResolveTail for the individual
+  // components.
+  ParsedObject? _getChildFromContext(
     ParsedObject context,
     String? childName,
     ParsedFlowLevel? minimumLevel, [
@@ -182,8 +199,8 @@ class ParsedPath {
     // Search for content within Flow (either a sub-Flow or a WeavePoint)
     final flowContext = castOrNull<ParsedFlowBase>(context);
     if (childName != null && flowContext != null) {
-      // When searching within a Knot, allow a deep searches so that
-      // named weave points (choices and gathers) can be found within any stitch
+      // When searching within a Knot, allow a deep searches so that named
+      // weave points (choices and gathers) can be found within any stitch.
       // Otherwise, we just search within the immediate object.
       final shouldDeepSearch =
           forceDeepSearch || flowContext.flowLevel == ParsedFlowLevel.knot;

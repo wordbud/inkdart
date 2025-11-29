@@ -1,49 +1,59 @@
 import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/control_command.dart';
-import '../../../../runtime_engine/object.dart' show RuntimeObject;
+import '../../../../runtime_engine/object.dart';
 import '../expression/expression.dart';
 import '../object.dart';
 import '../story.dart';
 import 'conditional_single_branch.dart';
 
 class ParsedConditional extends ParsedObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   RuntimeControlCommand? _reJoinTarget;
+  final ParsedExpression _initialCondition;
+  final List<ParsedConditionalSingleBranch> _branches;
 
-  final ParsedExpression initialCondition;
-  final List<ParsedConditionalSingleBranch> branches;
+  //----------------------------
+  // CONSTRUCTORS
 
-  ParsedConditional(this.initialCondition, this.branches) : super() {
-    addContent(initialCondition);
+  ParsedConditional(this._initialCondition, this._branches) : super() {
+    addContent(_initialCondition);
 
-    if (branches.isNotEmpty) {
-      addContent(branches);
+    if (_branches.isNotEmpty) {
+      addContent(_branches);
     }
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
   @override
   String get typeName => 'Conditional';
+
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
     final container = RuntimeContainer();
 
     // Initial condition
-    container.addContentObj(initialCondition.runtimeObject);
+    container.addContentObj(_initialCondition.runtimeObject);
 
     // Individual branches
-    for (final branch in branches) {
+    for (final branch in _branches) {
       final branchContainer = branch.runtimeObject;
       container.addContentObj(branchContainer);
     }
 
-    // If it's a switch-like conditional, each branch
-    // will have a "duplicate" operation for the original
-    // switched value. If there's no final else clause
-    // and we fall all the way through, we need to clean up.
-    // (An else clause doesn't dup but it *does* pop)
-    if (branches.isNotEmpty &&
-        branches[0].ownExpression != null &&
-        !branches[branches.length - 1].isElse) {
+    // If it's a switch-like conditional, each branch will have a
+    // "duplicate" operation for the original switched value. If there's
+    // no final else clause and we fall all the way through, we need to
+    // clean up. (An else clause doesn't dup but it *does* pop)
+    if (_branches.isNotEmpty &&
+        _branches[0].ownExpression != null &&
+        !_branches[_branches.length - 1].isElse) {
       container.addContentObj(RuntimeControlCommand.popEvaluatedValue());
     }
 
@@ -58,7 +68,7 @@ class ParsedConditional extends ParsedObject {
   void resolveReferences(ParsedStory context) {
     final pathToReJoin = _reJoinTarget!.path;
 
-    for (final branch in branches) {
+    for (final branch in _branches) {
       if (branch.returnDivert == null) {
         throw Exception();
       }

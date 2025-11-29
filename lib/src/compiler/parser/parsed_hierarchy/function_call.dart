@@ -15,6 +15,46 @@ import 'story.dart';
 import 'variable/variable_reference.dart';
 
 class ParsedFunctionCall extends ParsedExpression {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  late final ParsedDivert _proxyDivert;
+  ParsedDivertTarget? _divertTargetToCount;
+  ParsedVariableReference? _variableReferenceToCount;
+  bool shouldPopReturnedValue = false;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedFunctionCall(ParsedIdentifier functionName, List<ParsedExpression> args)
+    : super() {
+    final proxyDivert = ParsedDivert(ParsedPath([functionName]), args);
+    proxyDivert.isFunctionCall = true;
+    _proxyDivert = addContent<ParsedDivert>(proxyDivert) as ParsedDivert;
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  ParsedDivert get proxyDivert => _proxyDivert;
+  String get name => (_proxyDivert.target as ParsedPath).firstComponent ?? '';
+  List<ParsedExpression> get args => _proxyDivert.args;
+  RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
+  bool get isChoiceCount => name == 'CHOICE_COUNT';
+  bool get isTurns => name == 'TURNS';
+  bool get isTurnsSince => name == 'TURNS_SINCE';
+  bool get isRandom => name == 'RANDOM';
+  bool get isSeedRandom => name == 'SEED_RANDOM';
+  bool get isListRange => name == 'LIST_RANGE';
+  bool get isListRandom => name == 'LIST_RANDOM';
+  bool get isReadCount => name == 'READ_COUNT';
+
+  @override
+  String get typeName => 'FunctionCall';
+
+  //----------------------------
+  // STATIC METHODS
+
   static bool isBuiltIn(String name) {
     if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
       return true;
@@ -30,44 +70,8 @@ class ParsedFunctionCall extends ParsedExpression {
         name == 'READ_COUNT';
   }
 
-  late final ParsedDivert _proxyDivert;
-  ParsedDivert get proxyDivert => _proxyDivert;
-  ParsedDivertTarget? _divertTargetToCount;
-  ParsedVariableReference? _variableReferenceToCount;
-
-  String get name => (_proxyDivert.target as ParsedPath).firstComponent ?? '';
-
-  List<ParsedExpression> get args => _proxyDivert.args;
-
-  RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
-
-  bool get isChoiceCount => name == 'CHOICE_COUNT';
-
-  bool get isTurns => name == 'TURNS';
-
-  bool get isTurnsSince => name == 'TURNS_SINCE';
-
-  bool get isRandom => name == 'RANDOM';
-
-  bool get isSeedRandom => name == 'SEED_RANDOM';
-
-  bool get isListRange => name == 'LIST_RANGE';
-
-  bool get isListRandom => name == 'LIST_RANDOM';
-
-  bool get isReadCount => name == 'READ_COUNT';
-
-  bool shouldPopReturnedValue = false;
-
-  ParsedFunctionCall(ParsedIdentifier functionName, List<ParsedExpression> args)
-    : super() {
-    final proxyDivert = ParsedDivert(ParsedPath([functionName]), args);
-    proxyDivert.isFunctionCall = true;
-    _proxyDivert = addContent<ParsedDivert>(proxyDivert) as ParsedDivert;
-  }
-
-  @override
-  String get typeName => 'FunctionCall';
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   void generateIntoContainer(RuntimeContainer container) {
@@ -94,7 +98,9 @@ class ParsedFunctionCall extends ParsedExpression {
       if (args.length != 1 ||
           (divertTarget == null && variableDivertTarget == null)) {
         error(
-          'The $name() function should take one argument: a divert target to the target knot, stitch, gather or choice you want to check. e.g. TURNS_SINCE(-> myKnot)',
+          'The $name() function should take one argument: a divert target '
+          'to the target knot, stitch, gather or choice you want to check. '
+          'e.g. TURNS_SINCE(-> myKnot)',
         );
         return;
       }
@@ -119,7 +125,8 @@ class ParsedFunctionCall extends ParsedExpression {
     } else if (isRandom) {
       if (args.length != 2) {
         error(
-          'RANDOM should take 2 parameters: a minimum and a maximum integer',
+          'RANDOM should take 2 parameters: a minimum and a maximum '
+          'integer',
         );
       }
 
@@ -186,7 +193,8 @@ class ParsedFunctionCall extends ParsedExpression {
     } else if (foundList != null) {
       if (args.length > 1) {
         error(
-          'Can currently only construct a list from one integer (or an empty list from a given list definition)',
+          'Can currently only construct a list from one integer (or an '
+          'empty list from a given list definition)',
         );
       }
 
@@ -207,15 +215,16 @@ class ParsedFunctionCall extends ParsedExpression {
       usingProxyDivert = true;
     }
 
-    // Don't attempt to resolve as a divert if we're not doing a normal function call
+    // Don't attempt to resolve as a divert if we're not doing a normal
+    // function call
     if (!usingProxyDivert) {
       content.remove(_proxyDivert);
     }
 
     // Function calls that are used alone on a tilda-based line:
     //  ~ func()
-    // Should tidy up any returned value from the evaluation stack,
-    // since it's unused.
+    // Should tidy up any returned value from the evaluation stack, since
+    // it's unused.
     if (shouldPopReturnedValue) {
       container.addContentObj(RuntimeControlCommand.popEvaluatedValue());
     }
@@ -225,10 +234,10 @@ class ParsedFunctionCall extends ParsedExpression {
   void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
-    // If we aren't using the proxy divert after all (e.g. if
-    // it's a native function call), but we still have arguments,
-    // we need to make sure they get resolved since the proxy divert
-    // is no longer in the content array.
+    // If we aren't using the proxy divert after all (e.g. if it's a native
+    // function call), but we still have arguments, we need to make sure
+    // they get resolved since the proxy divert is no longer in the content
+    // array.
     if (!content.contains(_proxyDivert) && args.isNotEmpty) {
       for (final arg in args) {
         arg.resolveReferences(context);
@@ -242,7 +251,9 @@ class ParsedFunctionCall extends ParsedExpression {
 
       if (attemptingTurnCountOfVariableTarget) {
         error(
-          'When getting the TURNS_SINCE() of a variable target, remove the \'->\' - i.e. it should just be TURNS_SINCE(${divert.runtimeDivert.variableDivertName})',
+          'When getting the TURNS_SINCE() of a variable target, remove the '
+          '\'->\' - i.e. it should just be '
+          'TURNS_SINCE(${divert.runtimeDivert.variableDivertName})',
         );
 
         return;
@@ -268,7 +279,8 @@ class ParsedFunctionCall extends ParsedExpression {
 
       if (runtimeVarRef.pathForCount != null) {
         error(
-          'Should be \'$name\'(-> \'${_variableReferenceToCount!.name}). Usage without the \'->\' only makes sense for variable targets.',
+          'Should be \'$name\'(-> \'${_variableReferenceToCount!.name}). '
+          'Usage without the \'->\' only makes sense for variable targets.',
         );
       }
     }

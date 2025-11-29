@@ -1,8 +1,25 @@
 import 'string_parser_element.dart';
 
 class CompilerStringParserState {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   final List<CompilerStringParserElement> _stack = [];
   int _numElements = 0;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  CompilerStringParserState() {
+    const kExpectedMaxStackDepth = 200;
+    for (int i = 0; i < kExpectedMaxStackDepth; i++) {
+      _stack.add(CompilerStringParserElement());
+    }
+    _numElements = 1;
+  }
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   CompilerStringParserElement get currentElement {
     return _stack[_numElements - 1];
@@ -36,13 +53,8 @@ class CompilerStringParserState {
 
   int get stackHeight => _numElements;
 
-  CompilerStringParserState() {
-    const kExpectedMaxStackDepth = 200;
-    for (int i = 0; i < kExpectedMaxStackDepth; i++) {
-      _stack.add(CompilerStringParserElement());
-    }
-    _numElements = 1;
-  }
+  //----------------------------
+  // PUBLIC METHODS
 
   int push() {
     if (_numElements >= _stack.length && _numElements > 0) {
@@ -61,13 +73,15 @@ class CompilerStringParserState {
   void pop(int expectedRuleId) {
     if (_numElements == 1) {
       throw Exception(
-        'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?',
+        'Attempting to remove final stack element is illegal! Mismatched '
+        'Begin/Succceed/Fail?',
       );
     }
 
     if (currentElement.uniqueId != expectedRuleId) {
       throw Exception(
-        'Mismatched rule IDs while Poping - do you have mismatched Begin/Succeed/Fail?',
+        'Mismatched rule IDs while Poping - do you have mismatched '
+        'Begin/Succeed/Fail?',
       );
     }
 
@@ -78,7 +92,8 @@ class CompilerStringParserState {
   CompilerStringParserElement peek(int expectedRuleId) {
     if (currentElement.uniqueId != expectedRuleId) {
       throw Exception(
-        'Mismatched rule IDs while Peeking - do you have mismatched Begin/Succeed/Fail?',
+        'Mismatched rule IDs while Peeking - do you have mismatched '
+        'Begin/Succeed/Fail?',
       );
     }
 
@@ -93,14 +108,15 @@ class CompilerStringParserState {
     return null;
   }
 
-  // Reduce stack height while maintaining currentElement
-  // Remove second last element: i.e. "squash last two elements together"
-  // Used when succeeding from a rule (and ONLY when succeeding, since
-  // the state of the top element is retained).
+  // Reduce stack height while maintaining currentElement. Remove second
+  // last element: i.e. "squash last two elements together". Used when
+  // succeeding from a rule (and ONLY when succeeding, since the state of
+  // the top element is retained).
   void squash() {
     if (_numElements < 2) {
       throw Exception(
-        'Attempting to remove final stack element is illegal! Mismatched Begin/Succceed/Fail?',
+        'Attempting to remove final stack element is illegal! Mismatched '
+        'Begin/Succceed/Fail?',
       );
     }
 

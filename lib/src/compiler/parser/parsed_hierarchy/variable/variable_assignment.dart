@@ -13,31 +13,18 @@ import '../symbol_type.dart';
 import 'variable_reference.dart';
 
 class ParsedVariableAssignment extends ParsedObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   RuntimeVariableAssignment? _runtimeAssignment;
-
-  String get variableName => variableIdentifier.name;
-
   final ParsedIdentifier variableIdentifier;
   ParsedExpression? expression;
   ParsedListDefinition? listDefinition;
   final bool isGlobalDeclaration;
-  final bool isNewTemporaryDeclaration;
+  final bool _isNewTemporaryDeclaration;
 
-  @override
-  String get typeName {
-    if (isNewTemporaryDeclaration) {
-      return 'temp';
-    } else if (isGlobalDeclaration) {
-      if (listDefinition != null) {
-        return 'LIST';
-      }
-      return 'VAR';
-    }
-
-    return 'variable assignment';
-  }
-
-  bool get isDeclaration => isGlobalDeclaration || isNewTemporaryDeclaration;
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedVariableAssignment({
     ParsedExpression? assignedExpression,
@@ -45,7 +32,7 @@ class ParsedVariableAssignment extends ParsedObject {
     bool isTemporaryNewDeclaration = false,
     ParsedListDefinition? listDef,
     required this.variableIdentifier,
-  }) : isNewTemporaryDeclaration = isTemporaryNewDeclaration,
+  }) : _isNewTemporaryDeclaration = isTemporaryNewDeclaration,
        super() {
     // Defensive programming in case parsing of assignedExpression failed
     if (listDef != null) {
@@ -59,12 +46,36 @@ class ParsedVariableAssignment extends ParsedObject {
     }
   }
 
+  //----------------------------
+  // GETTERS & SETTERS
+
+  String get variableName => variableIdentifier.name;
+
+  bool get isDeclaration => isGlobalDeclaration || _isNewTemporaryDeclaration;
+
+  @override
+  String get typeName {
+    if (_isNewTemporaryDeclaration) {
+      return 'temp';
+    } else if (isGlobalDeclaration) {
+      if (listDefinition != null) {
+        return 'LIST';
+      }
+      return 'VAR';
+    }
+
+    return 'variable assignment';
+  }
+
+  //----------------------------
+  // PUBLIC METHODS
+
   @override
   RuntimeObject? generateRuntimeObject() {
     ParsedFlowBase? newDeclScope;
     if (isGlobalDeclaration) {
       newDeclScope = story;
-    } else if (isNewTemporaryDeclaration) {
+    } else if (_isNewTemporaryDeclaration) {
       newDeclScope = closestFlowBase(this);
     }
 
@@ -72,9 +83,9 @@ class ParsedVariableAssignment extends ParsedObject {
       newDeclScope.addNewVariableDeclaration(this);
     }
 
-    // Global declarations don't generate actual procedural
-    // runtime objects, but instead add a global variable to the story itself.
-    // The story then initialises them all in one go at the start of the game.
+    // Global declarations don't generate actual procedural runtime objects,
+    // but instead add a global variable to the story itself. The story then
+    // initialises them all in one go at the start of the game.
     if (isGlobalDeclaration) {
       return null;
     }
@@ -90,7 +101,7 @@ class ParsedVariableAssignment extends ParsedObject {
 
     _runtimeAssignment = RuntimeVariableAssignment(
       variableName,
-      isNewTemporaryDeclaration,
+      _isNewTemporaryDeclaration,
     );
 
     container.addContentObj(_runtimeAssignment!);
@@ -118,12 +129,13 @@ class ParsedVariableAssignment extends ParsedObject {
           !variableReference.isConstantReference &&
           !variableReference.isListItemReference) {
         error(
-          'global variable assignments cannot refer to other variables, only literal values, constants and list items',
+          'global variable assignments cannot refer to other variables, only '
+          'literal values, constants and list items',
         );
       }
     }
 
-    if (!isNewTemporaryDeclaration) {
+    if (!_isNewTemporaryDeclaration) {
       final resolvedVarAssignment = context.resolveVariableWithName(
         variableName,
         this,
@@ -143,8 +155,9 @@ class ParsedVariableAssignment extends ParsedObject {
         }
       }
 
-      // A runtime assignment may not have been generated if it's the initial global declaration,
-      // since these are hoisted out and handled specially in Story.ExportRuntime.
+      // A runtime assignment may not have been generated if it's the initial
+      // global declaration, since these are hoisted out and handled specially
+      // in Story.ExportRuntime.
       if (_runtimeAssignment != null) {
         _runtimeAssignment!.isGlobal = resolvedVarAssignment.isGlobal;
       }
@@ -155,7 +168,7 @@ class ParsedVariableAssignment extends ParsedObject {
   String toString() {
     if (isGlobalDeclaration) {
       return 'VAR $variableName';
-    } else if (isNewTemporaryDeclaration) {
+    } else if (_isNewTemporaryDeclaration) {
       return '~ temp $variableName';
     }
     return variableName;

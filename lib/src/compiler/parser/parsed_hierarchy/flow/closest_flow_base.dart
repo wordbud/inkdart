@@ -1,6 +1,9 @@
 import '../object.dart';
 import 'flow_base.dart';
 
+//----------------------------
+// GLOBAL PUBLIC FUNCTIONS
+
 ParsedFlowBase? closestFlowBase(ParsedObject obj) {
   var ancestor = obj.parent;
   while (ancestor != null) {

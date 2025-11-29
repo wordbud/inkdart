@@ -6,7 +6,25 @@ import '../symbol_type.dart';
 import 'list_definition.dart';
 
 class ParsedListElementDefinition extends ParsedObject {
+  //----------------------------
+  // INSTANCE VARIABLES
+
   int seriesValue = 0;
+  final ParsedIdentifier _indentifier;
+  final bool inInitialList;
+  final int? explicitValue;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedListElementDefinition(
+    this._indentifier,
+    this.inInitialList, [
+    this.explicitValue,
+  ]) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   ParsedListDefinition? get parent => super.parent as ParsedListDefinition?;
@@ -23,17 +41,10 @@ class ParsedListElementDefinition extends ParsedObject {
   @override
   String get typeName => 'ListElement';
 
-  String? get name => indentifier.name;
+  String? get name => _indentifier.name;
 
-  final ParsedIdentifier indentifier;
-  final bool inInitialList;
-  final int? explicitValue;
-
-  ParsedListElementDefinition(
-    this.indentifier,
-    this.inInitialList, [
-    this.explicitValue,
-  ]) : super();
+  //----------------------------
+  // PUBLIC METHODS
 
   @override
   RuntimeObject? generateRuntimeObject() {
@@ -45,7 +56,7 @@ class ParsedListElementDefinition extends ParsedObject {
     super.resolveReferences(context);
     context.checkForNamingCollisions(
       this,
-      indentifier,
+      _indentifier,
       ParsedSymbolType.listItem,
     );
   }

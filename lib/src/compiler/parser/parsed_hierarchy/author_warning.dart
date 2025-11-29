@@ -2,16 +2,28 @@ import '../../../runtime_engine/object.dart';
 import 'object.dart';
 
 class ParsedAuthorWarning extends ParsedObject {
-  final String warningMessage;
+  //----------------------------
+  // INSTANCE VARIABLES
 
-  ParsedAuthorWarning(this.warningMessage) : super();
+  final String _warningMessage;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedAuthorWarning(this._warningMessage) : super();
+
+  //----------------------------
+  // GETTERS & SETTERS
 
   @override
   String get typeName => 'AuthorWarning';
 
+  //----------------------------
+  // PUBLIC METHODS
+
   @override
   RuntimeObject? generateRuntimeObject() {
-    warning(warningMessage);
+    warning(_warningMessage);
     return null;
   }
 }

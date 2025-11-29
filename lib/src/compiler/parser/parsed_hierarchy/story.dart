@@ -24,6 +24,48 @@ import 'object.dart';
 import 'text.dart';
 
 class ParsedStory extends ParsedFlowBase {
+  //----------------------------
+  // INSTANCE VARIABLES
+
+  InkErrorHandler? _errorHandler;
+  bool _hadError = false;
+  bool _hadWarning = false;
+  final Set<RuntimeContainer> _dontFlattenContainers = {};
+  final Map<String, ParsedListDefinition> _listDefs = {};
+  final Map<String, ParsedExpression> constants = {};
+  final Map<String, ParsedExternalDeclaration> externals = {};
+
+  // Build setting for exporting: When true, the visit count for *all*
+  // knots, stitches, choices, and gathers is counted. When false, only
+  // those that are directly referenced by the ink are recorded. Use this
+  // flag to allow game-side querying of arbitrary knots/stitches etc.
+  // Storing all counts is more robust and future proof (updates to the
+  // story file that reference previously uncounted visits are possible,
+  // but generates a much larger safe file, with a lot of potentially
+  // redundant counts.
+  bool countAllVisits = false;
+
+  //----------------------------
+  // CONSTRUCTORS
+
+  ParsedStory(List<ParsedObject> toplevelObjects, [bool isInclude = false])
+    : super(null, toplevelObjects, null, false, isInclude);
+
+  //----------------------------
+  // GETTERS & SETTERS
+
+  @override
+  ParsedFlowLevel get flowLevel => ParsedFlowLevel.story;
+
+  bool get hadError => _hadError;
+  bool get hadWarning => _hadWarning;
+
+  @override
+  String get typeName => 'Story';
+
+  //----------------------------
+  // STATIC METHODS
+
   static bool isReservedKeyword(String? name) {
     switch (name) {
       case 'true':
@@ -42,49 +84,20 @@ class ParsedStory extends ParsedFlowBase {
     return false;
   }
 
-  InkErrorHandler? _errorHandler;
-  bool _hadError = false;
-  bool _hadWarning = false;
-  final Set<RuntimeContainer> _dontFlattenContainers = {};
-  final Map<String, ParsedListDefinition> _listDefs = {};
+  //----------------------------
+  // PUBLIC METHODS
 
-  @override
-  ParsedFlowLevel get flowLevel => ParsedFlowLevel.story;
-
-  bool get hadError => _hadError;
-
-  bool get hadWarning => _hadWarning;
-
-  final Map<String, ParsedExpression> constants = {};
-  final Map<String, ParsedExternalDeclaration> externals = {};
-
-  // Build setting for exporting:
-  // When true, the visit count for *all* knots, stitches, choices,
-  // and gathers is counted. When false, only those that are direclty
-  // referenced by the ink are recorded. Use this flag to allow game-side
-  // querying of  arbitrary knots/stitches etc.
-  // Storing all counts is more robust and future proof (updates to the story file
-  // that reference previously uncounted visits are possible, but generates a much
-  // larger safe file, with a lot of potentially redundant counts.
-  bool countAllVisits = false;
-
-  ParsedStory(List<ParsedObject> toplevelObjects, [bool isInclude = false])
-    : super(null, toplevelObjects, null, false, isInclude);
-
-  @override
-  String get typeName => 'Story';
-
-  // Before this function is called, we have IncludedFile objects interspersed
-  // in our content wherever an include statement was.
-  // So that the include statement can be added in a sensible place (e.g. the
-  // top of the file) without side-effects of jumping into a knot that was
+  // Before this function is called, we have IncludedFile objects
+  // interspersed in our content wherever an include statement was. So that
+  // the include statement can be added in a sensible place (e.g. the top
+  // of the file) without side-effects of jumping into a knot that was
   // defined in that include, we separate knots and stitches from anything
   // else defined at the top scope of the included file.
   //
   // Algorithm: For each IncludedFile we find, split its contents into
-  // knots/stiches and any other content. Insert the normal content wherever
-  // the include statement was, and append the knots/stitches to the very
-  // end of the main story.
+  // knots/stitches and any other content. Insert the normal content
+  // wherever the include statement was, and append the knots/stitches to
+  // the very end of the main story.
   @override
   void preProcessTopLevelObjects(List<ParsedObject> topLevelContent) {
     super.preProcessTopLevelObjects(topLevelContent);
@@ -101,8 +114,8 @@ class ParsedStory extends ParsedFlowBase {
         final posOfObj = i;
         topLevelContent.removeAt(posOfObj);
 
-        // When an included story fails to load, the include
-        // line itself is still valid, so we have to handle it here
+        // When an included story fails to load, the include line itself
+        // is still valid, so we have to handle it here
         if (file.includedStory != null) {
           final nonFlowContent = <ParsedObject>[];
           final subStory = file.includedStory!;
@@ -122,9 +135,9 @@ class ParsedStory extends ParsedFlowBase {
             // Add contents of the file in its place
             topLevelContent.insertAll(posOfObj, nonFlowContent);
 
-            // Skip past the content of this sub story
-            // (since it will already have recursively included
-            //  any lines from other files)
+            // Skip past the content of this sub story (since it will
+            // already have recursively included any lines from other
+            // files)
           }
         }
 
@@ -143,8 +156,9 @@ class ParsedStory extends ParsedFlowBase {
   RuntimeStory? exportRuntime([InkErrorHandler? errorHandler]) {
     _errorHandler = errorHandler;
 
-    // Find all constants before main export begins, so that VariableReferences know
-    // whether to generate a runtime variable reference or the literal value
+    // Find all constants before main export begins, so that
+    // VariableReferences know whether to generate a runtime variable
+    // reference or the literal value
     constants.clear();
     for (final constDecl in findAll<ParsedConstantDeclaration>(
       ParsedConstantDeclaration,
@@ -155,7 +169,10 @@ class ParsedStory extends ParsedFlowBase {
       if (existingDefinition != null) {
         if (!existingDefinition.equals(constDecl.expression)) {
           final errorMsg =
-              'CONST \'${constDecl.constantName}\' has been redefined with a different value. Multiple definitions of the same CONST are valid so long as they contain the same value. Initial definition was on ${existingDefinition.debugMetadata}.';
+              'CONST \'${constDecl.constantName}\' has been redefined with '
+              'a different value. Multiple definitions of the same CONST are '
+              'valid so long as they contain the same value. Initial '
+              'definition was on ${existingDefinition.debugMetadata}.';
           error(errorMsg, constDecl, false);
         }
       }
@@ -176,17 +193,20 @@ class ParsedStory extends ParsedFlowBase {
 
     externals.clear();
 
-    // Resolution of weave point names has to come first, before any runtime code generation
-    // since names have to be ready before diverts start getting created.
-    // (It used to be done in the constructor for a weave, but didn't allow us to generate
-    // errors when name resolution failed.)
+    // Resolution of weave point names has to come first, before any
+    // runtime code generation since names have to be ready before diverts
+    // start getting created. (It used to be done in the constructor for
+    // a weave, but didn't allow us to generate errors when name resolution
+    // failed.)
     resolveWeavePointNaming();
 
-    // Get default implementation of runtimeObject, which calls ContainerBase's generation method
+    // Get default implementation of runtimeObject, which calls
+    // ContainerBase's generation method
     final rootContainer = runtimeObject as RuntimeContainer;
 
     // Export initialisation of global variables
-    // INK-TODO: We *could* add this as a declarative block to the story itself...
+    // INK-TODO: We *could* add this as a declarative block to the story
+    // itself...
     final variableInitialisation = RuntimeContainer();
     variableInitialisation.addContentObj(RuntimeControlCommand.evalStart());
 

@@ -4,8 +4,8 @@ import 'identifier.dart';
 import 'object.dart';
 
 class ParsedStitch extends ParsedFlowBase {
-  @override
-  ParsedFlowLevel get flowLevel => ParsedFlowLevel.stitch;
+  //----------------------------
+  // CONSTRUCTORS
 
   ParsedStitch(
     ParsedIdentifier super.name,
@@ -14,11 +14,20 @@ class ParsedStitch extends ParsedFlowBase {
     super.isFunction,
   );
 
+  //----------------------------
+  // GETTERS & SETTERS
+
+  @override
+  ParsedFlowLevel get flowLevel => ParsedFlowLevel.stitch;
+
   @override
   String get typeName => 'Stitch';
 
-  // Fixes TS issue with not being able to access the prototype via `super` in functions
-  // attached to the class as properties.
+  //----------------------------
+  // PUBLIC METHODS
+
+  // Fixes TS issue with not being able to access the prototype via
+  // `super` in functions attached to the class as properties.
   String baseToString() => super.toString();
 
   @override

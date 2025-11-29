@@ -26,6 +26,8 @@ class CompilerStats {
   });
 }
 
+// ===== GLOBAL FUNCTION =====
+
 CompilerStats generateStoryStats(ParsedStory story) {
   final allText = story.findAll<ParsedText>(ParsedText);
   var words = 0;
