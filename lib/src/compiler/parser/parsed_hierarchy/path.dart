@@ -5,13 +5,13 @@ import 'identifier.dart';
 import 'object.dart';
 import 'weave.dart';
 
-class Path {
-  FlowLevel? _baseTargetLevel;
-  List<Identifier>? components;
+class ParsedPath {
+  ParsedFlowLevel? _baseTargetLevel;
+  List<ParsedIdentifier>? components;
 
-  FlowLevel get baseTargetLevel {
+  ParsedFlowLevel get baseTargetLevel {
     if (baseLevelIsAmbiguous) {
-      return FlowLevel.story;
+      return ParsedFlowLevel.story;
     }
 
     return _baseTargetLevel!;
@@ -39,14 +39,14 @@ class Path {
     return _dotSeparatedComponents!;
   }
 
-  Path(Object argOne, [List<Identifier>? argTwo]) {
-    if (argOne is FlowLevel) {
+  ParsedPath(Object argOne, [List<ParsedIdentifier>? argTwo]) {
+    if (argOne is ParsedFlowLevel) {
       _baseTargetLevel = argOne;
       components = argTwo ?? [];
-    } else if (argOne is List<Identifier>) {
+    } else if (argOne is List<ParsedIdentifier>) {
       _baseTargetLevel = null;
       components = argOne;
-    } else if (argOne is Identifier) {
+    } else if (argOne is ParsedIdentifier) {
       _baseTargetLevel = null;
       components = [argOne];
     } else {
@@ -59,7 +59,7 @@ class Path {
   @override
   String toString() {
     if (components == null || components!.isEmpty) {
-      if (_baseTargetLevel == FlowLevel.weavePoint) {
+      if (_baseTargetLevel == ParsedFlowLevel.weavePoint) {
         return '-> <next gather point>';
       }
 
@@ -135,12 +135,13 @@ class Path {
     for (var ii = 1; ii < components!.length; ++ii) {
       final compName = components![ii].name;
 
-      FlowLevel minimumExpectedLevel;
-      final foundFlow = castOrNull<FlowBase>(foundComponent);
+      ParsedFlowLevel minimumExpectedLevel;
+      final foundFlow = castOrNull<ParsedFlowBase>(foundComponent);
       if (foundFlow != null) {
-        minimumExpectedLevel = FlowLevel.values[foundFlow.flowLevel.index + 1];
+        minimumExpectedLevel =
+            ParsedFlowLevel.values[foundFlow.flowLevel.index + 1];
       } else {
-        minimumExpectedLevel = FlowLevel.weavePoint;
+        minimumExpectedLevel = ParsedFlowLevel.weavePoint;
       }
 
       foundComponent = getChildFromContext(
@@ -164,28 +165,28 @@ class Path {
   ParsedObject? getChildFromContext(
     ParsedObject context,
     String? childName,
-    FlowLevel? minimumLevel, [
+    ParsedFlowLevel? minimumLevel, [
     bool forceDeepSearch = false,
   ]) {
     // null childLevel means that we don't know where to find it
     final ambiguousChildLevel = minimumLevel == null;
 
     // Search for WeavePoint within Weave
-    final weaveContext = castOrNull<Weave>(context);
+    final weaveContext = castOrNull<ParsedWeave>(context);
     if (childName != null &&
         weaveContext != null &&
-        (ambiguousChildLevel || minimumLevel == FlowLevel.weavePoint)) {
+        (ambiguousChildLevel || minimumLevel == ParsedFlowLevel.weavePoint)) {
       return weaveContext.weavePointNamed(childName) as ParsedObject?;
     }
 
     // Search for content within Flow (either a sub-Flow or a WeavePoint)
-    final flowContext = castOrNull<FlowBase>(context);
+    final flowContext = castOrNull<ParsedFlowBase>(context);
     if (childName != null && flowContext != null) {
       // When searching within a Knot, allow a deep searches so that
       // named weave points (choices and gathers) can be found within any stitch
       // Otherwise, we just search within the immediate object.
       final shouldDeepSearch =
-          forceDeepSearch || flowContext.flowLevel == FlowLevel.knot;
+          forceDeepSearch || flowContext.flowLevel == ParsedFlowLevel.knot;
 
       return flowContext.contentWithNameAtLevel(
         childName,

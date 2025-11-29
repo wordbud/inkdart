@@ -5,21 +5,21 @@ import '../object.dart';
 import '../text.dart';
 import 'expression.dart';
 
-class StringExpression extends Expression {
+class ParsedStringExpression extends ParsedExpression {
   bool get isSingleString {
     if (content.length != 1) {
       return false;
     }
 
     final c = content[0];
-    if (c is! Text) {
+    if (c is! ParsedText) {
       return false;
     }
 
     return true;
   }
 
-  StringExpression(List<ParsedObject> content) : super() {
+  ParsedStringExpression(List<ParsedObject> content) : super() {
     addContent(content);
   }
 
@@ -50,7 +50,7 @@ class StringExpression extends Expression {
   // Equals override necessary in order to check for CONST multiple definition equality
   @override
   bool equals(ParsedObject obj) {
-    final otherStr = castOrNull<StringExpression>(obj);
+    final otherStr = castOrNull<ParsedStringExpression>(obj);
     if (otherStr == null) {
       return false;
     }

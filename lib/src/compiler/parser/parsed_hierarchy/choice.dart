@@ -1,5 +1,3 @@
-// ignore_for_file: unnecessary_null_comparison
-
 import '../../../runtime_engine/choice_point.dart';
 import '../../../runtime_engine/container.dart';
 import '../../../runtime_engine/control_command.dart';
@@ -17,8 +15,9 @@ import 'object.dart';
 import 'story.dart';
 import 'symbol_type.dart';
 
-class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
-  Expression? _condition;
+class ParsedChoice extends ParsedObject
+    implements ParsedIWeavePoint, RuntimeINamedContent {
+  ParsedExpression? _condition;
   RuntimeContainer? _innerContentContainer;
   RuntimeContainer? _outerContainer;
   RuntimeChoicePoint? _runtimeChoice;
@@ -38,11 +37,11 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   RuntimeDivert? _divertToStartContentInner;
   RuntimeContainer? _startContentRuntimeContainer;
 
-  final ContentList startContent;
-  final ContentList choiceOnlyContent;
-  final ContentList innerContent;
+  final ParsedContentList startContent;
+  final ParsedContentList choiceOnlyContent;
+  final ParsedContentList innerContent;
   @override
-  Identifier? identifier;
+  ParsedIdentifier? identifier;
   @override
   String get name => identifier?.name ?? '';
 
@@ -55,9 +54,9 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   final int indentationDepth;
   bool hasWeaveStyleInlineBrackets = false;
 
-  Expression? get condition => _condition;
+  ParsedExpression? get condition => _condition;
 
-  set condition(Expression? value) {
+  set condition(ParsedExpression? value) {
     _condition = value;
     if (value != null) {
       addContent(value);
@@ -87,7 +86,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     return _innerContentContainer!.path;
   }
 
-  Choice(
+  ParsedChoice(
     this.startContent,
     this.choiceOnlyContent,
     this.innerContent, [
@@ -151,9 +150,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
     _runtimeChoice = RuntimeChoicePoint(onceOnly: onceOnly);
     _runtimeChoice!.isInvisibleDefault = isInvisibleDefault;
 
-    if (startContent != null ||
-        choiceOnlyContent != null ||
-        condition != null) {
+    if (condition != null) {
       _outerContainer!.addContentObj(RuntimeControlCommand.evalStart());
     }
 
@@ -215,9 +212,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
       _runtimeChoice!.hasCondition = true;
     }
 
-    if (startContent != null ||
-        choiceOnlyContent != null ||
-        condition != null) {
+    if (condition != null) {
       _outerContainer!.addContentObj(RuntimeControlCommand.evalEnd());
     }
 
@@ -262,7 +257,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     // Weave style choice - target own content container
     if (_innerContentContainer != null) {
       runtimeChoice.pathOnChoice = _innerContentContainer!.path;
@@ -312,7 +307,7 @@ class Choice extends ParsedObject implements IWeavePoint, RuntimeINamedContent {
       context.checkForNamingCollisions(
         this,
         identifier!,
-        SymbolType.subFlowAndWeave,
+        ParsedSymbolType.subFlowAndWeave,
       );
     }
   }

@@ -6,7 +6,7 @@ class CompilerOptions {
   final List<String> pluginNames;
   final bool countAllVisits;
   final InkErrorHandler? errorHandler;
-  final IFileHandler? fileHandler;
+  final CompilerIFileHandler? fileHandler;
 
   CompilerOptions({
     this.sourceFilename,

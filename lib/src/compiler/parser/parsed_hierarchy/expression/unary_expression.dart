@@ -4,7 +4,7 @@ import '../../../../misc_helpers.dart';
 import 'expression.dart';
 import 'number_expression.dart';
 
-class UnaryExpression extends Expression {
+class ParsedUnaryExpression extends ParsedExpression {
   String get nativeNameForOp {
     // Replace "-" with "_" to make it unique (compared to subtraction)
     if (op == '-') {
@@ -16,28 +16,37 @@ class UnaryExpression extends Expression {
     return op;
   }
 
-  late final Expression innerExpression;
+  late final ParsedExpression innerExpression;
   final String op;
 
   // Attempt to flatten inner expression immediately
   // e.g. convert (-(5)) into (-5)
-  static Expression withInner(Expression inner, String op) {
-    final innerNumber = castOrNull<NumberExpression>(inner);
+  static ParsedExpression withInner(ParsedExpression inner, String op) {
+    final innerNumber = castOrNull<ParsedNumberExpression>(inner);
 
     if (innerNumber != null) {
       if (op == '-') {
         if (innerNumber.isInt()) {
-          return NumberExpression(-(innerNumber.value as int), 'int');
+          return ParsedNumberExpression(-(innerNumber.value as int), 'int');
         } else if (innerNumber.isFloat()) {
-          return NumberExpression(-(innerNumber.value as double), 'float');
+          return ParsedNumberExpression(
+            -(innerNumber.value as double),
+            'float',
+          );
         }
       } else if (op == '!' || op == 'not') {
         if (innerNumber.isInt()) {
-          return NumberExpression((innerNumber.value as int) == 0, 'bool');
+          return ParsedNumberExpression(
+            (innerNumber.value as int) == 0,
+            'bool',
+          );
         } else if (innerNumber.isFloat()) {
-          return NumberExpression((innerNumber.value as double) == 0.0, 'bool');
+          return ParsedNumberExpression(
+            (innerNumber.value as double) == 0.0,
+            'bool',
+          );
         } else if (innerNumber.isBool()) {
-          return NumberExpression(!(innerNumber.value as bool), 'bool');
+          return ParsedNumberExpression(!(innerNumber.value as bool), 'bool');
         }
       }
 
@@ -45,13 +54,13 @@ class UnaryExpression extends Expression {
     }
 
     // Normal fallback
-    final unary = UnaryExpression(inner, op);
+    final unary = ParsedUnaryExpression(inner, op);
 
     return unary;
   }
 
-  UnaryExpression(Expression inner, this.op) : super() {
-    innerExpression = addContent<Expression>(inner) as Expression;
+  ParsedUnaryExpression(ParsedExpression inner, this.op) : super() {
+    innerExpression = addContent<ParsedExpression>(inner) as ParsedExpression;
   }
 
   @override

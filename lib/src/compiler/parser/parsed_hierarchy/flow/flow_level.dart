@@ -1,4 +1,4 @@
-enum FlowLevel {
+enum ParsedFlowLevel {
   story, // 0
   knot, // 1
   stitch, // 2

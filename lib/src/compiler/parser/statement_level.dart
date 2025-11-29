@@ -1,1 +1,1 @@
-enum StatementLevel { innerBlock, stitch, knot, top }
+enum CompilerStatementLevel { innerBlock, stitch, knot, top }

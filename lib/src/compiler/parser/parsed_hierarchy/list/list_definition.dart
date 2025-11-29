@@ -9,14 +9,14 @@ import '../symbol_type.dart';
 import '../variable/variable_assignment.dart';
 import 'list_element_definition.dart';
 
-class ListDefinition extends ParsedObject {
-  Identifier? identifier;
-  VariableAssignment? variableAssignment;
+class ParsedListDefinition extends ParsedObject {
+  ParsedIdentifier? identifier;
+  ParsedVariableAssignment? variableAssignment;
 
   @override
   String get typeName => 'ListDefinition';
 
-  Map<String, ListElementDefinition>? _elementsByName;
+  Map<String, ParsedListElementDefinition>? _elementsByName;
 
   RuntimeListDefinition get runtimeListDefinition {
     final allItems = <String, int>{};
@@ -33,7 +33,7 @@ class ListDefinition extends ParsedObject {
     return RuntimeListDefinition(identifier?.name ?? '', allItems);
   }
 
-  ListElementDefinition? itemNamed(String itemName) {
+  ParsedListElementDefinition? itemNamed(String itemName) {
     if (_elementsByName == null) {
       _elementsByName = {};
 
@@ -47,9 +47,9 @@ class ListDefinition extends ParsedObject {
     return _elementsByName![itemName];
   }
 
-  final List<ListElementDefinition> itemDefinitions;
+  final List<ParsedListElementDefinition> itemDefinitions;
 
-  ListDefinition(this.itemDefinitions) : super() {
+  ParsedListDefinition(this.itemDefinitions) : super() {
     var currentValue = 1;
     for (final e in itemDefinitions) {
       if (e.explicitValue != null) {
@@ -81,10 +81,14 @@ class ListDefinition extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
     if (identifier != null) {
-      context.checkForNamingCollisions(this, identifier!, SymbolType.list);
+      context.checkForNamingCollisions(
+        this,
+        identifier!,
+        ParsedSymbolType.list,
+      );
     }
   }
 }

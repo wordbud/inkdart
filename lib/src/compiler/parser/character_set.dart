@@ -1,11 +1,11 @@
-class CharacterSet {
-  static CharacterSet fromRange(String start, String end) {
-    return CharacterSet()..addRange(start, end);
+class CompilerCharacterSet {
+  static CompilerCharacterSet fromRange(String start, String end) {
+    return CompilerCharacterSet()..addRange(start, end);
   }
 
   final Set<String> set = <String>{};
 
-  CharacterSet([Object? arg]) {
+  CompilerCharacterSet([Object? arg]) {
     if (arg != null) {
       addCharacters(arg);
     }
@@ -15,7 +15,7 @@ class CharacterSet {
     set.add(arg);
   }
 
-  CharacterSet addRange(String start, String end) {
+  CompilerCharacterSet addRange(String start, String end) {
     for (int c = start.codeUnitAt(0); c <= end.codeUnitAt(0); ++c) {
       add(String.fromCharCode(c));
     }
@@ -23,7 +23,7 @@ class CharacterSet {
     return this;
   }
 
-  CharacterSet addCharacters(Object chars) {
+  CompilerCharacterSet addCharacters(Object chars) {
     if (chars is String) {
       for (final c in chars.split('')) {
         add(c);
@@ -32,7 +32,7 @@ class CharacterSet {
       for (final c in chars) {
         add(c);
       }
-    } else if (chars is CharacterSet) {
+    } else if (chars is CompilerCharacterSet) {
       for (final c in chars.set) {
         add(c);
       }

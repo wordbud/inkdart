@@ -1,10 +1,10 @@
 import '../../../runtime_engine/object.dart';
 import 'object.dart';
 
-class AuthorWarning extends ParsedObject {
+class ParsedAuthorWarning extends ParsedObject {
   final String warningMessage;
 
-  AuthorWarning(this.warningMessage) : super();
+  ParsedAuthorWarning(this.warningMessage) : super();
 
   @override
   String get typeName => 'AuthorWarning';

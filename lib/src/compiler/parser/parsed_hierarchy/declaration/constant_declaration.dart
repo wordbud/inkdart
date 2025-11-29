@@ -5,12 +5,12 @@ import '../object.dart';
 import '../story.dart';
 import '../symbol_type.dart';
 
-class ConstantDeclaration extends ParsedObject {
-  Identifier constantIdentifier;
+class ParsedConstantDeclaration extends ParsedObject {
+  ParsedIdentifier constantIdentifier;
 
-  Expression? _expression;
+  ParsedExpression? _expression;
 
-  Expression get expression {
+  ParsedExpression get expression {
     if (_expression == null) {
       throw Exception();
     }
@@ -20,11 +20,13 @@ class ConstantDeclaration extends ParsedObject {
 
   String? get constantName => constantIdentifier.name;
 
-  ConstantDeclaration(Identifier name, Expression assignedExpression)
-    : constantIdentifier = name,
+  ParsedConstantDeclaration(
+    ParsedIdentifier name,
+    ParsedExpression assignedExpression,
+  ) : constantIdentifier = name,
       super() {
     // Defensive programming in case parsing of assignedExpression failed
-    _expression = addContent<Expression>(assignedExpression);
+    _expression = addContent<ParsedExpression>(assignedExpression);
   }
 
   @override
@@ -39,8 +41,12 @@ class ConstantDeclaration extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
-    context.checkForNamingCollisions(this, constantIdentifier, SymbolType.var_);
+    context.checkForNamingCollisions(
+      this,
+      constantIdentifier,
+      ParsedSymbolType.var_,
+    );
   }
 }

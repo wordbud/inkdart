@@ -4,12 +4,12 @@ import 'identifier.dart';
 import 'object.dart';
 import 'story.dart';
 
-class Knot extends FlowBase {
+class ParsedKnot extends ParsedFlowBase {
   @override
-  FlowLevel get flowLevel => FlowLevel.knot;
+  ParsedFlowLevel get flowLevel => ParsedFlowLevel.knot;
 
-  Knot(
-    Identifier super.name,
+  ParsedKnot(
+    ParsedIdentifier super.name,
     List<ParsedObject> super.topLevelObjects,
     super.args,
     super.isFunction,
@@ -19,7 +19,7 @@ class Knot extends FlowBase {
   String get typeName => isFunction ? 'Function' : 'Knot';
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     final parentStory = story;
@@ -30,7 +30,7 @@ class Knot extends FlowBase {
       final stitchName = entry.key;
       final knotWithStitchName = parentStory.contentWithNameAtLevel(
         stitchName,
-        FlowLevel.knot,
+        ParsedFlowLevel.knot,
         false,
       );
 

@@ -23,7 +23,7 @@ typedef BadTerminationHandler = void Function(ParsedObject terminatingObj);
 
 // Used by the FlowBase when constructing the weave flow from
 // a flat list of content objects.
-class Weave extends ParsedObject {
+class ParsedWeave extends ParsedObject {
   // Containers can be chained as multiple gather points
   // get created as the same indentation level.
   // rootContainer is always the first in the chain, while
@@ -41,7 +41,7 @@ class Weave extends ParsedObject {
   //  - to remove it from the list of loose ends when
   //     - it has indented content since it's no longer a loose end
   //     - it's a gather and it has a choice added to it
-  IWeavePoint? previousWeavePoint;
+  ParsedIWeavePoint? previousWeavePoint;
   bool addContentToPreviousWeavePoint = false;
 
   // Used for determining whether the next Gather should auto-enter
@@ -52,15 +52,15 @@ class Weave extends ParsedObject {
 
   int _choiceCount = 0;
   RuntimeContainer? _rootContainer;
-  final Map<String, IWeavePoint> _namedWeavePoints = {};
-  Map<String, IWeavePoint> get namedWeavePoints => _namedWeavePoints;
+  final Map<String, ParsedIWeavePoint> _namedWeavePoints = {};
+  Map<String, ParsedIWeavePoint> get namedWeavePoints => _namedWeavePoints;
 
   // Loose ends are:
   //  - Choices or Gathers that need to be joined up
   //  - Explicit Divert to gather points (i.e. "->" without a target)
-  List<IWeavePoint> looseEnds = [];
+  List<ParsedIWeavePoint> looseEnds = [];
 
-  List<GatherPointToResolve> gatherPointsToResolve = [];
+  List<ParsedGatherPointToResolve> gatherPointsToResolve = [];
 
   ParsedObject? get lastParsedSignificantObject {
     if (content.isEmpty) {
@@ -73,7 +73,7 @@ class Weave extends ParsedObject {
     for (var ii = content.length - 1; ii >= 0; --ii) {
       lastObject = content[ii];
 
-      final lastText = castOrNull<Text>(lastObject);
+      final lastText = castOrNull<ParsedText>(lastObject);
       if (lastText != null && lastText.text == '\n') {
         continue;
       }
@@ -85,7 +85,7 @@ class Weave extends ParsedObject {
       break;
     }
 
-    final lastWeave = castOrNull<Weave>(lastObject);
+    final lastWeave = castOrNull<ParsedWeave>(lastObject);
     if (lastWeave != null) {
       lastObject = lastWeave.lastParsedSignificantObject;
     }
@@ -93,7 +93,7 @@ class Weave extends ParsedObject {
     return lastObject;
   }
 
-  Weave(List<ParsedObject> cont, [int indentIndex = -1])
+  ParsedWeave(List<ParsedObject> cont, [int indentIndex = -1])
     : baseIndentIndex = indentIndex == -1
           ? _determineBaseIndentationFromContentStatic(cont)
           : indentIndex,
@@ -107,9 +107,9 @@ class Weave extends ParsedObject {
   String get typeName => 'Weave';
 
   void resolveWeavePointNaming() {
-    final namedWeavePoints = <IWeavePoint>[
-      ...findAll<Gather>(Gather, (w) => w.name.isNotEmpty),
-      ...findAll<Choice>(Choice, (w) => w.name.isNotEmpty),
+    final namedWeavePoints = <ParsedIWeavePoint>[
+      ...findAll<ParsedGather>(ParsedGather, (w) => w.name.isNotEmpty),
+      ...findAll<ParsedChoice>(ParsedChoice, (w) => w.name.isNotEmpty),
     ];
     _namedWeavePoints.clear();
 
@@ -119,7 +119,9 @@ class Weave extends ParsedObject {
           _namedWeavePoints[weavePoint.identifier?.name ?? ''];
 
       if (existingWeavePoint != null) {
-        final typeName = existingWeavePoint is Gather ? 'gather' : 'choice';
+        final typeName = existingWeavePoint is ParsedGather
+            ? 'gather'
+            : 'choice';
         final existingObj = existingWeavePoint as ParsedObject;
 
         error(
@@ -142,8 +144,8 @@ class Weave extends ParsedObject {
       final obj = content[contentIdx];
 
       // Choice or Gather
-      if (obj is Choice || obj is Gather) {
-        final weavePoint = obj as IWeavePoint;
+      if (obj is ParsedChoice || obj is ParsedGather) {
+        final weavePoint = obj as ParsedIWeavePoint;
         final weaveIndentIdx = weavePoint.indentationDepth - 1;
 
         // Inner level indentation - recurse
@@ -152,8 +154,8 @@ class Weave extends ParsedObject {
           final innerWeaveStartIdx = contentIdx;
           while (contentIdx < content.length) {
             final innerWeaveObj =
-                castOrNull<Choice>(content[contentIdx]) ??
-                castOrNull<Gather>(content[contentIdx]);
+                castOrNull<ParsedChoice>(content[contentIdx]) ??
+                castOrNull<ParsedGather>(content[contentIdx]);
             if (innerWeaveObj != null) {
               final innerIndentIdx = innerWeaveObj.indentationDepth - 1;
               if (innerIndentIdx <= baseIndentIndex) {
@@ -175,7 +177,7 @@ class Weave extends ParsedObject {
             innerWeaveStartIdx + weaveContentCount,
           );
 
-          final weave = Weave(weaveContent, weaveIndentIdx);
+          final weave = ParsedWeave(weaveContent, weaveIndentIdx);
           insertContent(innerWeaveStartIdx, weave);
 
           // Continue iteration from this point
@@ -194,8 +196,8 @@ class Weave extends ParsedObject {
     List<ParsedObject> contentList,
   ) {
     for (final obj in contentList) {
-      if (obj is Choice || obj is Gather) {
-        return (obj as IWeavePoint).indentationDepth - 1;
+      if (obj is ParsedChoice || obj is ParsedGather) {
+        return (obj as ParsedIWeavePoint).indentationDepth - 1;
       }
     }
 
@@ -220,11 +222,11 @@ class Weave extends ParsedObject {
     //  - Keep track of loose ends so that they can be diverted to Gathers
     for (final obj in content) {
       // Choice or Gather
-      if (obj is Choice || obj is Gather) {
-        addRuntimeForWeavePoint(obj as IWeavePoint);
+      if (obj is ParsedChoice || obj is ParsedGather) {
+        addRuntimeForWeavePoint(obj as ParsedIWeavePoint);
       } else {
         // Non-weave point
-        if (obj is Weave) {
+        if (obj is ParsedWeave) {
           // Nested weave
           final weave = obj;
           addRuntimeForNestedWeave(weave);
@@ -246,7 +248,7 @@ class Weave extends ParsedObject {
   // Found gather point:
   //  - gather any loose ends
   //  - set the gather as the main container to dump new content in
-  void addRuntimeForGather(Gather gather) {
+  void addRuntimeForGather(ParsedGather gather) {
     // Determine whether this Gather should be auto-entered:
     //  - It is auto-entered if there were no choices in the last section
     //  - A section is "since the previous gather" - so reset now
@@ -277,7 +279,7 @@ class Weave extends ParsedObject {
       // Skip gather loose ends that are at the same level
       // since they'll be handled by the auto-enter code below
       // that only jumps into the gather if (current runtime choices == 0)
-      if (looseEnd is Gather) {
+      if (looseEnd is ParsedGather) {
         final prevGather = looseEnd;
         if (prevGather.indentationDepth == gather.indentationDepth) {
           continue;
@@ -285,11 +287,11 @@ class Weave extends ParsedObject {
       }
 
       RuntimeDivert? divert;
-      if (looseEnd is Divert) {
+      if (looseEnd is ParsedDivert) {
         divert = looseEnd.runtimeObject as RuntimeDivert;
       } else {
         divert = RuntimeDivert();
-        final looseWeavePoint = looseEnd as IWeavePoint;
+        final looseWeavePoint = looseEnd as ParsedIWeavePoint;
         if (looseWeavePoint.runtimeContainer == null) {
           throw Exception();
         }
@@ -300,7 +302,9 @@ class Weave extends ParsedObject {
       // Pass back knowledge of this loose end being diverted
       // to the FlowBase so that it can maintain a list of them,
       // and resolve the divert references later
-      gatherPointsToResolve.add(GatherPointToResolve(divert, gatherContainer));
+      gatherPointsToResolve.add(
+        ParsedGatherPointToResolve(divert, gatherContainer),
+      );
     }
 
     looseEnds = [];
@@ -309,20 +313,20 @@ class Weave extends ParsedObject {
     currentContainer = gatherContainer;
   }
 
-  void addRuntimeForWeavePoint(IWeavePoint weavePoint) {
+  void addRuntimeForWeavePoint(ParsedIWeavePoint weavePoint) {
     // Current level Gather
-    if (weavePoint is Gather) {
+    if (weavePoint is ParsedGather) {
       addRuntimeForGather(weavePoint);
     }
     // Current level choice
-    else if (weavePoint is Choice) {
+    else if (weavePoint is ParsedChoice) {
       if (currentContainer == null) {
         throw Exception();
       }
 
       // Gathers that contain choices are no longer loose ends
       // (same as when weave points get nested content)
-      if (previousWeavePoint is Gather) {
+      if (previousWeavePoint is ParsedGather) {
         looseEnds.remove(previousWeavePoint);
       }
 
@@ -347,7 +351,7 @@ class Weave extends ParsedObject {
     if (weavePointHasLooseEnd(weavePoint)) {
       looseEnds.add(weavePoint);
 
-      final looseChoice = castOrNull<Choice>(weavePoint);
+      final looseChoice = castOrNull<ParsedChoice>(weavePoint);
       if (looseChoice != null) {
         addContentToPreviousWeavePoint = true;
       }
@@ -357,7 +361,7 @@ class Weave extends ParsedObject {
   }
 
   // Add nested block at a greater indentation level
-  void addRuntimeForNestedWeave(Weave nestedResult) {
+  void addRuntimeForNestedWeave(ParsedWeave nestedResult) {
     // Add this inner block to current container
     // (i.e. within the main container, or within the last defined Choice/Gather)
     addGeneralRuntimeContent(nestedResult.rootContainer);
@@ -424,14 +428,14 @@ class Weave extends ParsedObject {
     //   }
     //   - more of outer weave
     //
-    Weave? closestInnerWeaveAncestor;
-    Weave? closestOuterWeaveAncestor;
+    ParsedWeave? closestInnerWeaveAncestor;
+    ParsedWeave? closestOuterWeaveAncestor;
 
     // Find inner and outer ancestor weaves as defined above.
     var nested = false;
     for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
       // Found ancestor?
-      final weaveAncestor = castOrNull<Weave>(ancestor);
+      final weaveAncestor = castOrNull<ParsedWeave>(ancestor);
       if (weaveAncestor != null) {
         if (!nested && closestInnerWeaveAncestor == null) {
           closestInnerWeaveAncestor = weaveAncestor;
@@ -444,7 +448,7 @@ class Weave extends ParsedObject {
 
       // Weaves nested within Sequences or Conditionals are
       // "sealed" - any loose ends require explicit diverts.
-      if (ancestor is Sequence || ancestor is Conditional) {
+      if (ancestor is ParsedSequence || ancestor is ParsedConditional) {
         nested = true;
       }
     }
@@ -465,10 +469,10 @@ class Weave extends ParsedObject {
         //  - choices can only be passed up to direct ancestor ("inner") weaves
         //  - gathers can be passed up to either, but favour the closer (inner) weave
         //    if there is one
-        if (looseEnd is Choice && closestInnerWeaveAncestor != null) {
+        if (looseEnd is ParsedChoice && closestInnerWeaveAncestor != null) {
           closestInnerWeaveAncestor.receiveLooseEnd(looseEnd);
           received = true;
-        } else if (looseEnd is! Choice) {
+        } else if (looseEnd is! ParsedChoice) {
           final receivingWeave =
               closestInnerWeaveAncestor ?? closestOuterWeaveAncestor;
           if (receivingWeave != null) {
@@ -490,12 +494,12 @@ class Weave extends ParsedObject {
     }
   }
 
-  void receiveLooseEnd(IWeavePoint childWeaveLooseEnd) {
+  void receiveLooseEnd(ParsedIWeavePoint childWeaveLooseEnd) {
     looseEnds.add(childWeaveLooseEnd);
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     // Check that choices nested within conditionals and sequences are terminated
@@ -506,7 +510,7 @@ class Weave extends ParsedObject {
         ancestor != null;
         ancestor = ancestor.parent
       ) {
-        if (ancestor is Sequence || ancestor is Conditional) {
+        if (ancestor is ParsedSequence || ancestor is ParsedConditional) {
           isNestedWeave = true;
           break;
         }
@@ -524,7 +528,7 @@ class Weave extends ParsedObject {
     checkForWeavePointNamingCollisions();
   }
 
-  IWeavePoint? weavePointNamed(String name) {
+  ParsedIWeavePoint? weavePointNamed(String name) {
     if (_namedWeavePoints.isEmpty) {
       return null;
     }
@@ -540,12 +544,12 @@ class Weave extends ParsedObject {
   // Global VARs and CONSTs are treated as "outside of the flow"
   // when iterating over content that follows loose ends
   bool isGlobalDeclaration(ParsedObject obj) {
-    final varAss = castOrNull<VariableAssignment>(obj);
+    final varAss = castOrNull<ParsedVariableAssignment>(obj);
     if (varAss != null && varAss.isGlobalDeclaration && varAss.isDeclaration) {
       return true;
     }
 
-    final constDecl = castOrNull<ConstantDeclaration>(obj);
+    final constDecl = castOrNull<ParsedConstantDeclaration>(obj);
     if (constDecl != null) {
       return true;
     }
@@ -555,7 +559,9 @@ class Weave extends ParsedObject {
 
   // While analysing final loose ends, we look to see whether there
   // are any diverts etc which choices etc divert from
-  List<ParsedObject> contentThatFollowsWeavePoint(IWeavePoint weavePoint) {
+  List<ParsedObject> contentThatFollowsWeavePoint(
+    ParsedIWeavePoint weavePoint,
+  ) {
     final returned = <ParsedObject>[];
     final obj = weavePoint as ParsedObject;
 
@@ -571,7 +577,7 @@ class Weave extends ParsedObject {
       }
     }
 
-    final parentWeave = castOrNull<Weave>(obj.parent);
+    final parentWeave = castOrNull<ParsedWeave>(obj.parent);
     if (parentWeave == null) {
       throw Exception('Expected weave point parent to be weave?');
     }
@@ -587,12 +593,12 @@ class Weave extends ParsedObject {
 
       // End of the current flow
       // if (laterObj instanceof IWeavePoint) // cannot test on interface in ts
-      if (laterObj is Choice || laterObj is Gather) {
+      if (laterObj is ParsedChoice || laterObj is ParsedGather) {
         break;
       }
 
       // Other weaves will be have their own loose ends
-      if (laterObj is Weave) {
+      if (laterObj is ParsedWeave) {
         break;
       }
 
@@ -605,7 +611,7 @@ class Weave extends ParsedObject {
   void validateTermination(BadTerminationHandler badTerminationHandler) {
     // Don't worry if the last object in the flow is a "TODO",
     // even if there are other loose ends in other places
-    if (lastParsedSignificantObject is AuthorWarning) {
+    if (lastParsedSignificantObject is ParsedAuthorWarning) {
       return;
     }
 
@@ -636,7 +642,7 @@ class Weave extends ParsedObject {
       // If there's any actual weaving, assume that content is
       // terminated correctly since we would've had a loose end otherwise
       for (final obj in content) {
-        if (obj is Choice || obj is Divert) {
+        if (obj is ParsedChoice || obj is ParsedDivert) {
           return;
         }
       }
@@ -647,14 +653,14 @@ class Weave extends ParsedObject {
   }
 
   void badNestedTerminationHandler(ParsedObject terminatingObj) {
-    Conditional? conditional;
+    ParsedConditional? conditional;
     for (
       var ancestor = terminatingObj.parent;
       ancestor != null;
       ancestor = ancestor.parent
     ) {
-      if (ancestor is Sequence || ancestor is Conditional) {
-        conditional = castOrNull<Conditional>(ancestor);
+      if (ancestor is ParsedSequence || ancestor is ParsedConditional) {
+        conditional = castOrNull<ParsedConditional>(ancestor);
         break;
       }
     }
@@ -667,7 +673,7 @@ class Weave extends ParsedObject {
     //      * choice
     // }
     if (conditional != null) {
-      final numChoices = conditional.findAll<Choice>(Choice).length;
+      final numChoices = conditional.findAll<ParsedChoice>(ParsedChoice).length;
       if (numChoices == 1) {
         errorMsg =
             'Choices with conditions should be written: \'* {condition} choice\'. Otherwise, ${errorMsg.toLowerCase()}';
@@ -685,20 +691,20 @@ class Weave extends ParsedObject {
     var terminated = false;
     var terminatingObj = defaultObj;
     for (final flowObj in objFlow) {
-      final divert = flowObj.find<Divert>(
-        Divert,
+      final divert = flowObj.find<ParsedDivert>(
+        ParsedDivert,
         (d) =>
             !d.isThread &&
             !d.isTunnel &&
             !d.isFunctionCall &&
-            d.parent is! DivertTarget,
+            d.parent is! ParsedDivertTarget,
       );
 
       if (divert != null) {
         terminated = true;
       }
 
-      if (flowObj.find<TunnelOnwards>(TunnelOnwards) != null) {
+      if (flowObj.find<ParsedTunnelOnwards>(ParsedTunnelOnwards) != null) {
         terminated = true;
         break;
       }
@@ -709,7 +715,7 @@ class Weave extends ParsedObject {
     if (!terminated) {
       // Author has left a note to self here - clearly we don't need
       // to leave them with another warning since they know what they're doing.
-      if (terminatingObj is AuthorWarning) {
+      if (terminatingObj is ParsedAuthorWarning) {
         return;
       }
 
@@ -717,7 +723,7 @@ class Weave extends ParsedObject {
     }
   }
 
-  bool weavePointHasLooseEnd(IWeavePoint weavePoint) {
+  bool weavePointHasLooseEnd(ParsedIWeavePoint weavePoint) {
     // No content, must be a loose end.
     if (weavePoint.content.isEmpty) {
       return true;
@@ -729,7 +735,7 @@ class Weave extends ParsedObject {
     // although it doesn't actually make a difference!
     // (content after a divert will simply be inaccessible)
     for (var ii = weavePoint.content.length - 1; ii >= 0; --ii) {
-      final innerDivert = castOrNull<Divert>(weavePoint.content[ii]);
+      final innerDivert = castOrNull<ParsedDivert>(weavePoint.content[ii]);
       if (innerDivert != null) {
         final willReturn =
             innerDivert.isThread ||
@@ -751,9 +757,9 @@ class Weave extends ParsedObject {
       return;
     }
 
-    final ancestorFlows = <FlowBase>[];
+    final ancestorFlows = <ParsedFlowBase>[];
     for (final obj in ancestry) {
-      final flow = castOrNull<FlowBase>(obj);
+      final flow = castOrNull<ParsedFlowBase>(obj);
       if (flow != null) {
         ancestorFlows.add(flow);
       } else {

@@ -16,7 +16,7 @@ import '../story.dart';
 import '../variable/variable_reference.dart';
 import 'divert.dart';
 
-class DivertTarget extends Expression {
+class ParsedDivertTarget extends ParsedExpression {
   RuntimeDivert? _runtimeDivert;
   RuntimeDivert get runtimeDivert {
     if (_runtimeDivert == null) {
@@ -35,10 +35,10 @@ class DivertTarget extends Expression {
     return _runtimeDivertTargetValue!;
   }
 
-  late final Divert divert;
+  late final ParsedDivert divert;
 
-  DivertTarget(Divert divertParam) : super() {
-    divert = addContent<Divert>(divertParam) as Divert;
+  ParsedDivertTarget(ParsedDivert divertParam) : super() {
+    divert = addContent<ParsedDivert>(divertParam) as ParsedDivert;
   }
 
   @override
@@ -57,7 +57,7 @@ class DivertTarget extends Expression {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     if (divert.isDone || divert.isEnd) {
@@ -67,12 +67,12 @@ class DivertTarget extends Expression {
     }
 
     ParsedObject? usageContext = this;
-    while (usageContext != null && usageContext is Expression) {
+    while (usageContext != null && usageContext is ParsedExpression) {
       var badUsage = false;
       var foundUsage = false;
 
       final usageParent = (usageContext).parent;
-      if (usageParent is BinaryExpression) {
+      if (usageParent is ParsedBinaryExpression) {
         // Only allowed to compare for equality
 
         final binaryExprParent = usageParent;
@@ -80,35 +80,35 @@ class DivertTarget extends Expression {
             binaryExprParent.opName != '!=') {
           badUsage = true;
         } else {
-          if (!(binaryExprParent.leftExpression is DivertTarget ||
-              binaryExprParent.leftExpression is VariableReference)) {
+          if (!(binaryExprParent.leftExpression is ParsedDivertTarget ||
+              binaryExprParent.leftExpression is ParsedVariableReference)) {
             badUsage = true;
-          } else if (!(binaryExprParent.rightExpression is DivertTarget ||
-              binaryExprParent.rightExpression is VariableReference)) {
+          } else if (!(binaryExprParent.rightExpression is ParsedDivertTarget ||
+              binaryExprParent.rightExpression is ParsedVariableReference)) {
             badUsage = true;
           }
         }
 
         foundUsage = true;
-      } else if (usageParent is FunctionCall) {
+      } else if (usageParent is ParsedFunctionCall) {
         final funcCall = usageParent;
         if (!funcCall.isTurnsSince && !funcCall.isReadCount) {
           badUsage = true;
         }
 
         foundUsage = true;
-      } else if (usageParent is Expression) {
+      } else if (usageParent is ParsedExpression) {
         badUsage = true;
         foundUsage = true;
-      } else if (usageParent is MultipleConditionExpression) {
+      } else if (usageParent is ParsedMultipleConditionExpression) {
         badUsage = true;
         foundUsage = true;
-      } else if (usageParent is Choice &&
+      } else if (usageParent is ParsedChoice &&
           (usageParent).condition == usageContext) {
         badUsage = true;
         foundUsage = true;
-      } else if (usageParent is Conditional ||
-          usageParent is ConditionalSingleBranch) {
+      } else if (usageParent is ParsedConditional ||
+          usageParent is ParsedConditionalSingleBranch) {
         badUsage = true;
         foundUsage = true;
       }
@@ -158,7 +158,7 @@ class DivertTarget extends Expression {
       final target = targetContent.containerForCounting;
       if (target != null) {
         // Purpose is known: used directly in TURNS_SINCE(-> divTarg)
-        final parentFunc = castOrNull<FunctionCall>(parent);
+        final parentFunc = castOrNull<ParsedFunctionCall>(parent);
         if (parentFunc != null && parentFunc.isTurnsSince) {
           target.turnIndexShouldBeCounted = true;
         } else {
@@ -180,7 +180,7 @@ class DivertTarget extends Expression {
       // to be called, it needs to know ahead of time when
       // compiling whether to pass a variable reference or value.
       //
-      final targetFlow = castOrNull<FlowBase>(targetContent);
+      final targetFlow = castOrNull<ParsedFlowBase>(targetContent);
       if (targetFlow != null && targetFlow.args != null) {
         for (final arg in targetFlow.args!) {
           if (arg.isByReference == true) {
@@ -196,7 +196,7 @@ class DivertTarget extends Expression {
   // Equals override necessary in order to check for CONST multiple definition equality
   @override
   bool equals(ParsedObject obj) {
-    final otherDivTarget = castOrNull<DivertTarget>(obj);
+    final otherDivTarget = castOrNull<ParsedDivertTarget>(obj);
     if (otherDivTarget == null ||
         divert.target == null ||
         otherDivTarget.divert.target == null) {

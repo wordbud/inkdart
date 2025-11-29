@@ -12,16 +12,19 @@ import '../story.dart';
 import '../weave.dart';
 import 'expression.dart';
 
-class IncDecExpression extends Expression {
+class ParsedIncDecExpression extends ParsedExpression {
   RuntimeVariableAssignment? _runtimeAssignment;
 
-  final Identifier? varIdentifier;
+  final ParsedIdentifier? varIdentifier;
   late final bool isInc;
-  Expression? expression;
+  ParsedExpression? expression;
 
-  IncDecExpression(this.varIdentifier, Object isIncOrExpression, [bool? isInc])
-    : super() {
-    if (isIncOrExpression is Expression) {
+  ParsedIncDecExpression(
+    this.varIdentifier,
+    Object isIncOrExpression, [
+    bool? isInc,
+  ]) : super() {
+    if (isIncOrExpression is ParsedExpression) {
       expression = isIncOrExpression;
       addContent(expression!);
       this.isInc = isInc ?? false;
@@ -63,7 +66,7 @@ class IncDecExpression extends Expression {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     final varResolveResult = context.resolveVariableWithName(
@@ -83,7 +86,9 @@ class IncDecExpression extends Expression {
 
     _runtimeAssignment!.isGlobal = varResolveResult.isGlobal;
 
-    if (parent is! Weave && parent is! FlowBase && parent is! ContentList) {
+    if (parent is! ParsedWeave &&
+        parent is! ParsedFlowBase &&
+        parent is! ParsedContentList) {
       error('Can\'t use $incrementDecrementWord as sub-expression');
     }
   }

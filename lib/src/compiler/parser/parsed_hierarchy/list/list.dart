@@ -4,8 +4,8 @@ import '../../../../runtime_engine/value.dart';
 import '../expression/expression.dart';
 import '../identifier.dart';
 
-class ParsedList extends Expression {
-  final List<Identifier> itemIdentifierList;
+class ParsedList extends ParsedExpression {
+  final List<ParsedIdentifier> itemIdentifierList;
 
   ParsedList(this.itemIdentifierList) : super();
 

@@ -6,7 +6,7 @@ import 'parser/parsed_hierarchy/stitch.dart';
 import 'parser/parsed_hierarchy/story.dart';
 import 'parser/parsed_hierarchy/text.dart';
 
-class Stats {
+class CompilerStats {
   final int words;
   final int knots;
   final int stitches;
@@ -15,7 +15,7 @@ class Stats {
   final int gathers;
   final int diverts;
 
-  Stats({
+  CompilerStats({
     required this.words,
     required this.knots,
     required this.stitches,
@@ -26,8 +26,8 @@ class Stats {
   });
 }
 
-Stats generateStoryStats(Story story) {
-  final allText = story.findAll<Text>(Text);
+CompilerStats generateStoryStats(ParsedStory story) {
+  final allText = story.findAll<ParsedText>(ParsedText);
   var words = 0;
   for (final text in allText) {
     var wordsInThisStr = 0;
@@ -44,13 +44,16 @@ Stats generateStoryStats(Story story) {
     words += wordsInThisStr;
   }
 
-  final knots = story.findAll<Knot>(Knot);
-  final stitches = story.findAll<Stitch>(Stitch);
-  final choices = story.findAll<Choice>(Choice);
-  final gathers = story.findAll<Gather>(Gather, (g) => g.debugMetadata != null);
-  final diverts = story.findAll<Divert>(Divert);
+  final knots = story.findAll<ParsedKnot>(ParsedKnot);
+  final stitches = story.findAll<ParsedStitch>(ParsedStitch);
+  final choices = story.findAll<ParsedChoice>(ParsedChoice);
+  final gathers = story.findAll<ParsedGather>(
+    ParsedGather,
+    (g) => g.debugMetadata != null,
+  );
+  final diverts = story.findAll<ParsedDivert>(ParsedDivert);
 
-  return Stats(
+  return CompilerStats(
     words: words,
     knots: knots.length,
     functions: knots.where((k) => k.isFunction).length,

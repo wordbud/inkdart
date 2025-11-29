@@ -2,10 +2,10 @@ import '../../../runtime_engine/object.dart';
 import 'object.dart';
 import 'story.dart';
 
-class IncludedFile extends ParsedObject {
-  final Story? includedStory;
+class ParsedIncludedFile extends ParsedObject {
+  final ParsedStory? includedStory;
 
-  IncludedFile(this.includedStory) : super();
+  ParsedIncludedFile(this.includedStory) : super();
 
   @override
   RuntimeObject? generateRuntimeObject() {

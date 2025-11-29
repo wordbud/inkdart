@@ -23,7 +23,7 @@ import 'list/list_element_definition.dart';
 import 'object.dart';
 import 'text.dart';
 
-class Story extends FlowBase {
+class ParsedStory extends ParsedFlowBase {
   static bool isReservedKeyword(String? name) {
     switch (name) {
       case 'true':
@@ -46,17 +46,17 @@ class Story extends FlowBase {
   bool _hadError = false;
   bool _hadWarning = false;
   final Set<RuntimeContainer> _dontFlattenContainers = {};
-  final Map<String, ListDefinition> _listDefs = {};
+  final Map<String, ParsedListDefinition> _listDefs = {};
 
   @override
-  FlowLevel get flowLevel => FlowLevel.story;
+  ParsedFlowLevel get flowLevel => ParsedFlowLevel.story;
 
   bool get hadError => _hadError;
 
   bool get hadWarning => _hadWarning;
 
-  final Map<String, Expression> constants = {};
-  final Map<String, ExternalDeclaration> externals = {};
+  final Map<String, ParsedExpression> constants = {};
+  final Map<String, ParsedExternalDeclaration> externals = {};
 
   // Build setting for exporting:
   // When true, the visit count for *all* knots, stitches, choices,
@@ -68,7 +68,7 @@ class Story extends FlowBase {
   // larger safe file, with a lot of potentially redundant counts.
   bool countAllVisits = false;
 
-  Story(List<ParsedObject> toplevelObjects, [bool isInclude = false])
+  ParsedStory(List<ParsedObject> toplevelObjects, [bool isInclude = false])
     : super(null, toplevelObjects, null, false, isInclude);
 
   @override
@@ -94,7 +94,7 @@ class Story extends FlowBase {
     // Inject included files
     for (var i = 0; i < topLevelContent.length; i++) {
       final obj = topLevelContent[i];
-      if (obj is IncludedFile) {
+      if (obj is ParsedIncludedFile) {
         final file = obj;
 
         // Remove the IncludedFile itself
@@ -109,7 +109,7 @@ class Story extends FlowBase {
           // Allow empty file
           if (subStory.content.isNotEmpty) {
             for (final subStoryObj in subStory.content) {
-              if (subStoryObj is FlowBase) {
+              if (subStoryObj is ParsedFlowBase) {
                 flowsFromOtherFiles.add(subStoryObj);
               } else {
                 nonFlowContent.add(subStoryObj);
@@ -117,7 +117,7 @@ class Story extends FlowBase {
             }
 
             // Add newline on the end of the include
-            nonFlowContent.add(Text('\n'));
+            nonFlowContent.add(ParsedText('\n'));
 
             // Add contents of the file in its place
             topLevelContent.insertAll(posOfObj, nonFlowContent);
@@ -146,7 +146,9 @@ class Story extends FlowBase {
     // Find all constants before main export begins, so that VariableReferences know
     // whether to generate a runtime variable reference or the literal value
     constants.clear();
-    for (final constDecl in findAll<ConstantDeclaration>(ConstantDeclaration)) {
+    for (final constDecl in findAll<ParsedConstantDeclaration>(
+      ParsedConstantDeclaration,
+    )) {
       // Check for duplicate definitions
       final existingDefinition = constants[constDecl.constantName];
 
@@ -166,7 +168,7 @@ class Story extends FlowBase {
     // List definitions are treated like constants too - they should be usable
     // from other variable declarations.
     _listDefs.clear();
-    for (final listDef in findAll<ListDefinition>(ListDefinition)) {
+    for (final listDef in findAll<ParsedListDefinition>(ParsedListDefinition)) {
       if (listDef.identifier?.name != null) {
         _listDefs[listDef.identifier!.name] = listDef;
       }
@@ -256,7 +258,7 @@ class Story extends FlowBase {
     return runtimeStory;
   }
 
-  ListDefinition? resolveList(String listName) {
+  ParsedListDefinition? resolveList(String listName) {
     final list = _listDefs[listName];
     if (list == null) {
       return null;
@@ -265,12 +267,12 @@ class Story extends FlowBase {
     return list;
   }
 
-  ListElementDefinition? resolveListItem(
+  ParsedListElementDefinition? resolveListItem(
     String? listName,
     String itemName, [
     ParsedObject? source,
   ]) {
-    ListDefinition? listDef;
+    ParsedListDefinition? listDef;
 
     // Search a specific list if we know its name (i.e. the form listName.itemName)
     if (listName != null && listName.isNotEmpty) {
@@ -283,8 +285,8 @@ class Story extends FlowBase {
     } else {
       // Otherwise, try to search all lists
 
-      ListElementDefinition? foundItem;
-      ListDefinition? originalFoundList;
+      ParsedListElementDefinition? foundItem;
+      ParsedListDefinition? originalFoundList;
 
       for (final entry in _listDefs.entries) {
         final itemInThisList = entry.value.itemNamed(itemName);
@@ -368,12 +370,14 @@ class Story extends FlowBase {
 
   @override
   void error(String message, [ParsedObject? source, bool? isWarning]) {
-    var errorType = isWarning == true ? ErrorType.warning : ErrorType.error;
+    var errorType = isWarning == true
+        ? CompilerErrorType.warning
+        : CompilerErrorType.error;
 
     var sb = '';
-    if (source is AuthorWarning) {
+    if (source is ParsedAuthorWarning) {
       sb += 'TODO: ';
-      errorType = ErrorType.author;
+      errorType = CompilerErrorType.author;
     } else if (isWarning == true) {
       sb += 'WARNING: ';
     } else {
@@ -398,13 +402,13 @@ class Story extends FlowBase {
       // Convert compiler ErrorType to runtime InkErrorType
       InkErrorType runtimeErrorType;
       switch (errorType) {
-        case ErrorType.author:
+        case CompilerErrorType.author:
           runtimeErrorType = InkErrorType.author;
           break;
-        case ErrorType.warning:
+        case CompilerErrorType.warning:
           runtimeErrorType = InkErrorType.warning;
           break;
-        case ErrorType.error:
+        case CompilerErrorType.error:
           runtimeErrorType = InkErrorType.error;
           break;
       }
@@ -413,8 +417,8 @@ class Story extends FlowBase {
       throw Exception(message);
     }
 
-    _hadError = errorType == ErrorType.error;
-    _hadWarning = errorType == ErrorType.warning;
+    _hadError = errorType == CompilerErrorType.error;
+    _hadWarning = errorType == CompilerErrorType.warning;
   }
 
   void resetError() {
@@ -425,7 +429,7 @@ class Story extends FlowBase {
   bool isExternal(String namedFuncTarget) =>
       externals.containsKey(namedFuncTarget);
 
-  void addExternal(ExternalDeclaration decl) {
+  void addExternal(ParsedExternalDeclaration decl) {
     if (externals.containsKey(decl.name)) {
       error('Duplicate EXTERNAL definition of \'${decl.name}\'', decl, false);
     } else {
@@ -452,8 +456,8 @@ class Story extends FlowBase {
   // When the given symbol type level is reached, we early-out / return.
   void checkForNamingCollisions(
     ParsedObject obj,
-    Identifier identifier,
-    SymbolType symbolType, [
+    ParsedIdentifier identifier,
+    ParsedSymbolType symbolType, [
     String typeNameOverride = '',
   ]) {
     final typeNameToPrint = typeNameOverride.isNotEmpty
@@ -464,7 +468,7 @@ class Story extends FlowBase {
         '\'$identifier\' cannot be used for the name of a ${typeNameToPrint.toLowerCase()} because it\'s a reserved keyword',
       );
       return;
-    } else if (FunctionCall.isBuiltIn(identifier.name)) {
+    } else if (ParsedFunctionCall.isBuiltIn(identifier.name)) {
       obj.error(
         '\'$identifier\' cannot be used for the name of a ${typeNameToPrint.toLowerCase()} because it\'s a built in function',
       );
@@ -475,18 +479,18 @@ class Story extends FlowBase {
     // Top level knots
     final maybeKnotOrFunction = contentWithNameAtLevel(
       identifier.name,
-      FlowLevel.knot,
+      ParsedFlowLevel.knot,
     );
 
-    final knotOrFunction = castOrNull<FlowBase>(maybeKnotOrFunction);
+    final knotOrFunction = castOrNull<ParsedFlowBase>(maybeKnotOrFunction);
 
     if (knotOrFunction != null &&
-        (knotOrFunction != obj || symbolType == SymbolType.arg)) {
+        (knotOrFunction != obj || symbolType == ParsedSymbolType.arg)) {
       nameConflictError(obj, identifier.name, knotOrFunction, typeNameToPrint);
       return;
     }
 
-    if (symbolType.index < SymbolType.list.index) {
+    if (symbolType.index < ParsedSymbolType.list.index) {
       return;
     }
 
@@ -500,7 +504,7 @@ class Story extends FlowBase {
 
       // We don't check for conflicts between individual elements in
       // different lists because they are namespaced.
-      if (obj is! ListElementDefinition) {
+      if (obj is! ParsedListElementDefinition) {
         for (final item in entry.value.itemDefinitions) {
           if (identifier.name == item.name) {
             nameConflictError(obj, identifier.name, item, typeNameToPrint);
@@ -511,7 +515,7 @@ class Story extends FlowBase {
 
     // Don't check for VAR->VAR conflicts because that's handled separately
     // (necessary since checking looks up in a dictionary)
-    if (symbolType.index <= SymbolType.var_.index) {
+    if (symbolType.index <= ParsedSymbolType.var_.index) {
       return;
     }
 
@@ -526,25 +530,25 @@ class Story extends FlowBase {
       nameConflictError(obj, identifier.name, varDecl, typeNameToPrint);
     }
 
-    if (symbolType.index < SymbolType.subFlowAndWeave.index) {
+    if (symbolType.index < ParsedSymbolType.subFlowAndWeave.index) {
       return;
     }
 
     // Stitches, Choices and Gathers
-    final path = Path(identifier);
+    final path = ParsedPath(identifier);
     final targetContent = path.resolveFromContext(obj);
     if (targetContent != null && targetContent != obj) {
       nameConflictError(obj, identifier.name, targetContent, typeNameToPrint);
       return;
     }
 
-    if (symbolType.index < SymbolType.arg.index) {
+    if (symbolType.index < ParsedSymbolType.arg.index) {
       return;
     }
 
     // Arguments to the current flow
-    if (symbolType != SymbolType.arg) {
-      FlowBase? flow = castOrNull<FlowBase>(obj);
+    if (symbolType != ParsedSymbolType.arg) {
+      ParsedFlowBase? flow = castOrNull<ParsedFlowBase>(obj);
       flow ??= closestFlowBase(obj);
 
       if (flow != null && flow.hasParameters && flow.args != null) {

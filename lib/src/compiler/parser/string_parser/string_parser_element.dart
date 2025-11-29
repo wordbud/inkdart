@@ -1,4 +1,4 @@
-class StringParserElement {
+class CompilerStringParserElement {
   static int _uniqueIdCounter = 1000;
 
   int characterIndex = 0;
@@ -8,7 +8,7 @@ class StringParserElement {
   int uniqueId = 0;
   int customFlags = 0;
 
-  void copyFrom(StringParserElement fromElement) {
+  void copyFrom(CompilerStringParserElement fromElement) {
     _uniqueIdCounter++;
     uniqueId = _uniqueIdCounter;
     characterIndex = fromElement.characterIndex;
@@ -24,7 +24,7 @@ class StringParserElement {
   // however uniqueId is specific to the individual rule,
   // and likewise, custom flags are designed for the temporary
   // state of the individual rule too.
-  void squashFrom(StringParserElement fromElement) {
+  void squashFrom(CompilerStringParserElement fromElement) {
     characterIndex = fromElement.characterIndex;
     characterInLineIndex = fromElement.characterInLineIndex;
     lineIndex = fromElement.lineIndex;

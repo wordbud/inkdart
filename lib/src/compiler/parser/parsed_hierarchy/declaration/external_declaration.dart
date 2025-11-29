@@ -3,11 +3,12 @@ import '../../../../runtime_engine/object.dart' show RuntimeObject;
 import '../identifier.dart';
 import '../object.dart';
 
-class ExternalDeclaration extends ParsedObject implements RuntimeINamedContent {
-  final Identifier identifier;
+class ParsedExternalDeclaration extends ParsedObject
+    implements RuntimeINamedContent {
+  final ParsedIdentifier identifier;
   final List<String> argumentNames;
 
-  ExternalDeclaration(this.identifier, this.argumentNames) : super();
+  ParsedExternalDeclaration(this.identifier, this.argumentNames) : super();
 
   @override
   String get name => identifier.name;

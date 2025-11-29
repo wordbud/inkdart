@@ -6,13 +6,13 @@ import '../object.dart';
 import '../story.dart';
 import 'conditional_single_branch.dart';
 
-class Conditional extends ParsedObject {
+class ParsedConditional extends ParsedObject {
   RuntimeControlCommand? _reJoinTarget;
 
-  final Expression initialCondition;
-  final List<ConditionalSingleBranch> branches;
+  final ParsedExpression initialCondition;
+  final List<ParsedConditionalSingleBranch> branches;
 
-  Conditional(this.initialCondition, this.branches) : super() {
+  ParsedConditional(this.initialCondition, this.branches) : super() {
     addContent(initialCondition);
 
     if (branches.isNotEmpty) {
@@ -55,7 +55,7 @@ class Conditional extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     final pathToReJoin = _reJoinTarget!.path;
 
     for (final branch in branches) {

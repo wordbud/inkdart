@@ -3,12 +3,12 @@ import 'flow/flow_level.dart';
 import 'identifier.dart';
 import 'object.dart';
 
-class Stitch extends FlowBase {
+class ParsedStitch extends ParsedFlowBase {
   @override
-  FlowLevel get flowLevel => FlowLevel.stitch;
+  ParsedFlowLevel get flowLevel => ParsedFlowLevel.stitch;
 
-  Stitch(
-    Identifier super.name,
+  ParsedStitch(
+    ParsedIdentifier super.name,
     List<ParsedObject> super.topLevelObjects,
     super.args,
     super.isFunction,

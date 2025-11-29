@@ -11,13 +11,14 @@ import '../weave.dart';
 import 'sequence_divert_to_resolve.dart';
 import 'sequence_type.dart';
 
-class Sequence extends ParsedObject {
-  final List<SequenceDivertToResolve> _sequenceDivertsToResolve = [];
+class ParsedSequence extends ParsedObject {
+  final List<ParsedSequenceDivertToResolve> _sequenceDivertsToResolve = [];
 
   late final List<ParsedObject> sequenceElements;
-  final SequenceType sequenceType;
+  final ParsedSequenceType sequenceType;
 
-  Sequence(List<ContentList> elementContentLists, this.sequenceType) : super() {
+  ParsedSequence(List<ParsedContentList> elementContentLists, this.sequenceType)
+    : super() {
     sequenceElements = [];
 
     for (final elementContentList in elementContentLists) {
@@ -29,7 +30,7 @@ class Sequence extends ParsedObject {
       if (contentObjs.isEmpty) {
         seqElObject = elementContentList;
       } else {
-        seqElObject = Weave(contentObjs);
+        seqElObject = ParsedWeave(contentObjs);
       }
 
       sequenceElements.add(seqElObject);
@@ -70,10 +71,11 @@ class Sequence extends ParsedObject {
     container.addContentObj(RuntimeControlCommand.evalStart());
     container.addContentObj(RuntimeControlCommand.visitIndex());
 
-    final once = (sequenceType.value & SequenceType.once.value) > 0;
-    final cycle = (sequenceType.value & SequenceType.cycle.value) > 0;
-    final stopping = (sequenceType.value & SequenceType.stopping.value) > 0;
-    final shuffle = (sequenceType.value & SequenceType.shuffle.value) > 0;
+    final once = (sequenceType.value & ParsedSequenceType.once.value) > 0;
+    final cycle = (sequenceType.value & ParsedSequenceType.cycle.value) > 0;
+    final stopping =
+        (sequenceType.value & ParsedSequenceType.stopping.value) > 0;
+    final shuffle = (sequenceType.value & ParsedSequenceType.shuffle.value) > 0;
 
     var seqBranchCount = sequenceElements.length;
     if (once) {
@@ -187,12 +189,12 @@ class Sequence extends ParsedObject {
 
   void addDivertToResolve(RuntimeDivert divert, RuntimeObject targetContent) {
     _sequenceDivertsToResolve.add(
-      SequenceDivertToResolve(divert, targetContent),
+      ParsedSequenceDivertToResolve(divert, targetContent),
     );
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     for (final toResolve in _sequenceDivertsToResolve) {

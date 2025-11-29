@@ -1,10 +1,14 @@
 import 'parsed_hierarchy/argument.dart';
 import 'parsed_hierarchy/identifier.dart';
 
-class FlowDecl {
-  final Identifier name;
-  final List<Argument> args;
+class CompilerFlowDecl {
+  final ParsedIdentifier name;
+  final List<ParsedArgument> args;
   final bool isFunction;
 
-  FlowDecl({required this.name, required this.args, required this.isFunction});
+  CompilerFlowDecl({
+    required this.name,
+    required this.args,
+    required this.isFunction,
+  });
 }

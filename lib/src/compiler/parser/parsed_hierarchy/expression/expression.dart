@@ -3,7 +3,7 @@ import '../../../../runtime_engine/control_command.dart';
 import '../../../../runtime_engine/object.dart' show RuntimeObject;
 import '../object.dart';
 
-abstract class Expression extends ParsedObject {
+abstract class ParsedExpression extends ParsedObject {
   void generateIntoContainer(RuntimeContainer container);
 
   RuntimeContainer? _prototypeRuntimeConstantExpression;

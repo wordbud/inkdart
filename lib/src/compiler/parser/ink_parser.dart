@@ -52,33 +52,33 @@ import 'parsed_hierarchy/variable/variable_reference.dart';
 import 'string_parser/string_parser.dart';
 import 'string_parser/string_parser_element.dart';
 
-class InkParser extends StringParser {
+class CompilerInkParser extends CompilerStringParser {
   // Begin base InkParser section.
 
-  IFileHandler get fileHandler {
+  CompilerIFileHandler get fileHandler {
     if (_fileHandler == null) {
       throw StateError("No FileHandler defined");
     }
     return _fileHandler!;
   }
 
-  set fileHandler(IFileHandler value) {
+  set fileHandler(CompilerIFileHandler value) {
     _fileHandler = value;
   }
 
   // Private fields
   final String? _filename;
   final InkErrorHandler? _externalErrorHandler;
-  IFileHandler? _fileHandler;
-  late InkParser _rootParser;
+  CompilerIFileHandler? _fileHandler;
+  late CompilerInkParser _rootParser;
   List<String> _openFilenames = [];
 
-  InkParser(
+  CompilerInkParser(
     super.str, [
     String? filename,
     InkErrorHandler? externalErrorHandler,
-    InkParser? rootParser,
-    IFileHandler? fileHandler,
+    CompilerInkParser? rootParser,
+    CompilerIFileHandler? fileHandler,
   ]) : _filename = filename,
        _externalErrorHandler = externalErrorHandler {
     registerExpressionOperators();
@@ -109,27 +109,27 @@ class InkParser extends StringParser {
 
   // Main entry point
   // NOTE: This method is named Parse() in upstream.
-  Story parseStory() {
-    final topLevelContent = statementsAtLevel(StatementLevel.top);
+  ParsedStory parseStory() {
+    final topLevelContent = statementsAtLevel(CompilerStatementLevel.top);
 
     // Note we used to return null if there were any errors, but this would mean
     // that include files would return completely empty rather than attempting to
     // continue with errors. Returning an empty include files meant that anything
     // that *did* compile successfully would otherwise be ignored, generating way
     // more errors than necessary.
-    return Story(topLevelContent, _rootParser != this);
+    return ParsedStory(topLevelContent, _rootParser != this);
   }
 
-  List<ParseRuleReturn>? separatedList(
-    ParseRule mainRule,
-    ParseRule separatorRule,
+  List<CompilerParseRuleReturn>? separatedList(
+    CompilerParseRule mainRule,
+    CompilerParseRule separatorRule,
   ) {
     final firstElement = parse(mainRule);
     if (firstElement == null) {
       return null;
     }
 
-    final allElements = <ParseRuleReturn>[];
+    final allElements = <CompilerParseRuleReturn>[];
     allElements.add(firstElement);
 
     do {
@@ -155,13 +155,13 @@ class InkParser extends StringParser {
 
   @override
   String preProcessInputString(String str) {
-    final commentEliminator = CommentEliminator(str);
+    final commentEliminator = CompilerCommentEliminator(str);
     return commentEliminator.process();
   }
 
   RuntimeDebugMetadata createDebugMetadata(
-    StringParserElement? stateAtStart,
-    StringParserElement stateAtEnd,
+    CompilerStringParserElement? stateAtStart,
+    CompilerStringParserElement stateAtEnd,
   ) {
     final md = RuntimeDebugMetadata();
     md.startLineNumber = (stateAtStart?.lineIndex ?? 0) + 1;
@@ -174,9 +174,9 @@ class InkParser extends StringParser {
   }
 
   void _ruleDidSucceed(
-    ParseRuleReturn? result,
-    StringParserElement? stateAtStart,
-    StringParserElement stateAtEnd,
+    CompilerParseRuleReturn? result,
+    CompilerStringParserElement? stateAtStart,
+    CompilerStringParserElement stateAtEnd,
   ) {
     // Apply DebugMetadata based on the state at the start of the rule
     // (i.e. use line number as it was at the start of the rule)
@@ -203,22 +203,23 @@ class InkParser extends StringParser {
       }
     }
 
-    final id = castOrNull<Identifier>(result);
+    final id = castOrNull<ParsedIdentifier>(result);
     if (id != null) {
       id.debugMetadata = createDebugMetadata(stateAtStart, stateAtEnd);
     }
   }
 
-  bool get parsingStringExpression => getFlag(CustomFlags.parsingString.value);
+  bool get parsingStringExpression =>
+      getFlag(CompilerCustomFlags.parsingString.value);
 
   set parsingStringExpression(bool value) {
-    setFlag(CustomFlags.parsingString.value, value);
+    setFlag(CompilerCustomFlags.parsingString.value, value);
   }
 
-  bool get tagActive => getFlag(CustomFlags.tagActive.value);
+  bool get tagActive => getFlag(CompilerCustomFlags.tagActive.value);
 
   set tagActive(bool value) {
-    setFlag(CustomFlags.tagActive.value, value);
+    setFlag(CompilerCustomFlags.tagActive.value, value);
   }
 
   void onStringParserError(
@@ -248,10 +249,10 @@ class InkParser extends StringParser {
     }
   }
 
-  AuthorWarning? authorWarning() {
+  ParsedAuthorWarning? authorWarning() {
     whitespace();
 
-    final identifier = parse(identifierWithMetadata) as Identifier?;
+    final identifier = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (identifier == null || identifier.name != "TODO") {
       return null;
     }
@@ -263,7 +264,7 @@ class InkParser extends StringParser {
     final message = parseUntilCharactersFromString("\n\r");
 
     if (message != null) {
-      return AuthorWarning(message);
+      return ParsedAuthorWarning(message);
     }
 
     return null;
@@ -273,78 +274,78 @@ class InkParser extends StringParser {
 
   // Begin CharacterRanges section.
 
-  static final CharacterRange latinBasic = CharacterRange.define(
-    "\u0041",
-    "\u007A",
-    CharacterSet()..addRange("\u005B", "\u0060"),
-  );
+  static final CompilerCharacterRange latinBasic =
+      CompilerCharacterRange.define(
+        "\u0041",
+        "\u007A",
+        CompilerCharacterSet()..addRange("\u005B", "\u0060"),
+      );
 
-  static final CharacterRange latinExtendedA = CharacterRange.define(
-    "\u0100",
-    "\u017F",
-    // no excludes here
-  );
+  static final CompilerCharacterRange latinExtendedA =
+      CompilerCharacterRange.define(
+        "\u0100",
+        "\u017F",
+        // no excludes here
+      );
 
-  static final CharacterRange latinExtendedB = CharacterRange.define(
-    "\u0180",
-    "\u024F",
-    // no excludes here
-  );
+  static final CompilerCharacterRange latinExtendedB =
+      CompilerCharacterRange.define(
+        "\u0180",
+        "\u024F",
+        // no excludes here
+      );
 
-  static final CharacterRange greek = CharacterRange.define(
+  static final CompilerCharacterRange greek = CompilerCharacterRange.define(
     "\u0370",
     "\u03FF",
-    CharacterSet()
+    CompilerCharacterSet()
       ..addRange("\u0378", "\u0385")
       ..addCharacters("\u0374\u0375\u0378\u0387\u038B\u038D\u03A2"),
   );
 
-  static final CharacterRange cyrillic = CharacterRange.define(
+  static final CompilerCharacterRange cyrillic = CompilerCharacterRange.define(
     "\u0400",
     "\u04FF",
-    CharacterSet()..addRange("\u0482", "\u0489"),
+    CompilerCharacterSet()..addRange("\u0482", "\u0489"),
   );
 
-  static final CharacterRange armenian = CharacterRange.define(
+  static final CompilerCharacterRange armenian = CompilerCharacterRange.define(
     "\u0530",
     "\u058F",
-    CharacterSet()
+    CompilerCharacterSet()
       ..addCharacters("\u0530")
       ..addRange("\u0557", "\u0560")
       ..addRange("\u0588", "\u058E"),
   );
 
-  static final CharacterRange hebrew = CharacterRange.define(
+  static final CompilerCharacterRange hebrew = CompilerCharacterRange.define(
     "\u0590",
     "\u05FF",
-    CharacterSet(),
+    CompilerCharacterSet(),
   );
 
-  static final CharacterRange arabic = CharacterRange.define(
+  static final CompilerCharacterRange arabic = CompilerCharacterRange.define(
     "\u0600",
     "\u06FF",
-    CharacterSet(),
+    CompilerCharacterSet(),
   );
 
-  static final CharacterRange korean = CharacterRange.define(
+  static final CompilerCharacterRange korean = CompilerCharacterRange.define(
     "\uAC00",
     "\uD7AF",
-    CharacterSet(),
+    CompilerCharacterSet(),
   );
 
-  static final CharacterRange latin1Supplement = CharacterRange.define(
-    "\u0080",
-    "\u00FF",
-    CharacterSet(),
-  );
+  static final CompilerCharacterRange latin1Supplement =
+      CompilerCharacterRange.define("\u0080", "\u00FF", CompilerCharacterSet());
 
-  static final CharacterRange chinese = CharacterRange.define(
+  static final CompilerCharacterRange chinese = CompilerCharacterRange.define(
     "\u4E00",
     "\u9FFF",
-    CharacterSet(),
+    CompilerCharacterSet(),
   );
 
-  void extendIdentifierCharacterRanges(CharacterSet identifierCharSet) {
+  void extendIdentifierCharacterRanges(CompilerCharacterSet identifierCharSet) {
     final characterRanges = listAllCharacterRanges();
     for (final charRange in characterRanges) {
       identifierCharSet.addCharacters(charRange.toCharacterSet());
@@ -355,7 +356,7 @@ class InkParser extends StringParser {
   /// non-ASCII character ranges that can be used in identifier names.
   /// Returns an array of CharacterRange representing all of the currently supported
   /// non-ASCII character ranges that can be used in identifier names.
-  static List<CharacterRange> listAllCharacterRanges() => [
+  static List<CompilerCharacterRange> listAllCharacterRanges() => [
     latinBasic,
     latinExtendedA,
     latinExtendedB,
@@ -375,12 +376,12 @@ class InkParser extends StringParser {
 
   bool _parsingChoice = false;
 
-  Choice? choice() {
+  ParsedChoice? choice() {
     var onceOnlyChoice = true;
     var bullets = interleave<String>(optionalExclude(whitespace), string("*"));
 
     // Optional name for the choice
-    final optionalName = parse(bracketedName) as Identifier?;
+    final optionalName = parse(bracketedName) as ParsedIdentifier?;
 
     whitespace();
 
@@ -388,7 +389,7 @@ class InkParser extends StringParser {
     if (optionalName != null) newline();
 
     // Optional condition for whether the choice should be shown to the player
-    final conditionExpr = parse(choiceCondition) as Expression?;
+    final conditionExpr = parse(choiceCondition) as ParsedExpression?;
 
     whitespace();
 
@@ -403,14 +404,14 @@ class InkParser extends StringParser {
 
     _parsingChoice = true;
 
-    ContentList? startContent;
+    ParsedContentList? startContent;
     final startTextAndLogic = parse(mixedTextAndLogic) as List<ParsedObject>?;
     if (startTextAndLogic != null) {
-      startContent = ContentList(startTextAndLogic);
+      startContent = ParsedContentList(startTextAndLogic);
     }
 
-    ContentList? optionOnlyContent;
-    ContentList? innerContent;
+    ParsedContentList? optionOnlyContent;
+    ParsedContentList? innerContent;
 
     // Check for a the weave style format:
     //   * "Hello[."]," he said.
@@ -422,7 +423,7 @@ class InkParser extends StringParser {
           parse(mixedTextAndLogic) as List<ParsedObject>?;
 
       if (optionOnlyTextAndLogic != null) {
-        optionOnlyContent = ContentList(optionOnlyTextAndLogic);
+        optionOnlyContent = ParsedContentList(optionOnlyTextAndLogic);
       }
 
       expect(string("]"), "closing ']' for weave-style option");
@@ -431,7 +432,7 @@ class InkParser extends StringParser {
 
       final innerTextAndLogic = parse(mixedTextAndLogic) as List<ParsedObject>?;
       if (innerTextAndLogic != null) {
-        innerContent = ContentList(innerTextAndLogic);
+        innerContent = ParsedContentList(innerTextAndLogic);
       }
     }
 
@@ -468,7 +469,7 @@ class InkParser extends StringParser {
       );
     }
 
-    innerContent ??= ContentList();
+    innerContent ??= ParsedContentList();
 
     endTagIfNecessary(innerContent);
 
@@ -476,7 +477,7 @@ class InkParser extends StringParser {
     if (diverts != null) {
       for (final divObj in diverts) {
         // may be TunnelOnwards
-        final div = castOrNull<Divert>(divObj);
+        final div = castOrNull<ParsedDivert>(divObj);
 
         // Empty divert serves no purpose other than to say
         // "this choice is intentionally left blank"
@@ -492,14 +493,14 @@ class InkParser extends StringParser {
     // Terminate main content with a newline since this is the end of the line
     // Note that this will be redundant if the diverts above definitely take
     // the flow away permanently.
-    innerContent.addContent(Text("\n"));
+    innerContent.addContent(ParsedText("\n"));
 
     // Ensure non-null ContentLists
-    final finalStartContent = startContent ?? ContentList();
-    final finalOptionOnlyContent = optionOnlyContent ?? ContentList();
+    final finalStartContent = startContent ?? ParsedContentList();
+    final finalOptionOnlyContent = optionOnlyContent ?? ParsedContentList();
     final finalInnerContent = innerContent;
 
-    final choice = Choice(
+    final choice = ParsedChoice(
       finalStartContent,
       finalOptionOnlyContent,
       finalInnerContent,
@@ -513,8 +514,8 @@ class InkParser extends StringParser {
     return choice;
   }
 
-  Expression? choiceCondition() {
-    final conditions = interleave<Expression>(
+  ParsedExpression? choiceCondition() {
+    final conditions = interleave<ParsedExpression>(
       choiceSingleCondition,
       choiceConditionsSpace,
     );
@@ -523,25 +524,25 @@ class InkParser extends StringParser {
       return conditions[0];
     }
 
-    return MultipleConditionExpression(conditions);
+    return ParsedMultipleConditionExpression(conditions);
   }
 
-  ParseRuleReturn choiceConditionsSpace() {
+  CompilerParseRuleReturn choiceConditionsSpace() {
     // Both optional
     // Newline includes initial end of line whitespace
     newline();
     whitespace();
 
-    return StringParser.parseSuccess;
+    return CompilerStringParser.parseSuccess;
   }
 
-  Expression? choiceSingleCondition() {
+  ParsedExpression? choiceSingleCondition() {
     if (parseString("{") == null) {
       return null;
     }
 
     final condExpr =
-        expect(expression, "choice condition inside { }") as Expression;
+        expect(expression, "choice condition inside { }") as ParsedExpression;
 
     disallowIncrement(condExpr);
     expect(string("}"), "closing '}' for choice condition");
@@ -549,7 +550,7 @@ class InkParser extends StringParser {
     return condExpr;
   }
 
-  Gather? gather() {
+  ParsedGather? gather() {
     final gatherDashCountObj = parse(gatherDashes) as int?;
     if (gatherDashCountObj == null) {
       return null;
@@ -558,9 +559,9 @@ class InkParser extends StringParser {
     final gatherDashCount = gatherDashCountObj;
 
     // Optional name for the gather
-    final optionalName = parse(bracketedName) as Identifier?;
+    final optionalName = parse(bracketedName) as ParsedIdentifier?;
 
-    final gather = Gather(optionalName, gatherDashCount);
+    final gather = ParsedGather(optionalName, gatherDashCount);
 
     // Optional newline before gather's content begins
     newline();
@@ -584,7 +585,7 @@ class InkParser extends StringParser {
     return gatherDashCount;
   }
 
-  ParseRuleReturn? parseDashNotArrow() {
+  CompilerParseRuleReturn? parseDashNotArrow() {
     final ruleId = beginRule();
 
     if (parseString("->") == null && parseSingleCharacter() == "-") {
@@ -594,14 +595,14 @@ class InkParser extends StringParser {
     return failRule(ruleId);
   }
 
-  Identifier? bracketedName() {
+  ParsedIdentifier? bracketedName() {
     if (parseString("(") == null) {
       return null;
     }
 
     whitespace();
 
-    final name = parse(identifierWithMetadata) as Identifier?;
+    final name = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (name == null) {
       return null;
     }
@@ -617,12 +618,14 @@ class InkParser extends StringParser {
 
   // Begin Conditional section.
 
-  Conditional? innerConditionalContent([Expression? initialQueryExpression]) {
+  ParsedConditional? innerConditionalContent([
+    ParsedExpression? initialQueryExpression,
+  ]) {
     if (initialQueryExpression == null) {
-      final initialQueryExpr = parse(conditionExpression) as Expression?;
+      final initialQueryExpr = parse(conditionExpression) as ParsedExpression?;
       final conditional =
           parse(() => innerConditionalContent(initialQueryExpr))
-              as Conditional?;
+              as ParsedConditional?;
 
       if (conditional == null) {
         return null;
@@ -631,7 +634,7 @@ class InkParser extends StringParser {
       return conditional;
     }
 
-    List<ConditionalSingleBranch>? alternatives;
+    List<ParsedConditionalSingleBranch>? alternatives;
     final isInline = parse(newline) == null;
 
     if (isInline) {
@@ -647,14 +650,15 @@ class InkParser extends StringParser {
         //    Some content that isn't preceded by '-'
         // }
         final soleContent =
-            statementsAtLevel(StatementLevel.innerBlock) as List<ParsedObject>?;
+            statementsAtLevel(CompilerStatementLevel.innerBlock)
+                as List<ParsedObject>?;
         if (soleContent != null) {
-          final soleBranch = ConditionalSingleBranch(soleContent);
+          final soleBranch = ParsedConditionalSingleBranch(soleContent);
           alternatives = [soleBranch];
 
           // Also allow a final "- else:" clause
           final elseBranch =
-              parse(singleMultilineCondition) as ConditionalSingleBranch?;
+              parse(singleMultilineCondition) as ParsedConditionalSingleBranch?;
           if (elseBranch != null) {
             if (!elseBranch.isElse) {
               errorWithParsedObject(
@@ -676,7 +680,7 @@ class InkParser extends StringParser {
       } else if (alternatives.length == 1 && alternatives[0].isElse) {
         // Empty true branch - didn't get parsed, but should insert one for semantic correctness,
         // and to make sure that any evaluation stack values get tidied up correctly.
-        final emptyTrueBranch = ConditionalSingleBranch(null);
+        final emptyTrueBranch = ParsedConditionalSingleBranch(null);
         emptyTrueBranch.isTrueBranch = true;
         alternatives.insert(0, emptyTrueBranch);
       }
@@ -736,12 +740,12 @@ class InkParser extends StringParser {
       branch.isInline = isInline;
     }
 
-    final cond = Conditional(initialQueryExpression, alternatives);
+    final cond = ParsedConditional(initialQueryExpression, alternatives);
 
     return cond;
   }
 
-  List<ConditionalSingleBranch>? inlineConditionalBranches() {
+  List<ParsedConditionalSingleBranch>? inlineConditionalBranches() {
     final listOfLists = interleave<List<ParsedObject>>(
       mixedTextAndLogic,
       exclude(string("|")),
@@ -753,19 +757,19 @@ class InkParser extends StringParser {
       return null;
     }
 
-    final result = <ConditionalSingleBranch>[];
+    final result = <ParsedConditionalSingleBranch>[];
 
     if (listOfLists.length > 2) {
       error(
         "Expected one or two alternatives separated by '|' in inline conditional",
       );
     } else {
-      final trueBranch = ConditionalSingleBranch(listOfLists[0]);
+      final trueBranch = ParsedConditionalSingleBranch(listOfLists[0]);
       trueBranch.isTrueBranch = true;
       result.add(trueBranch);
 
       if (listOfLists.length > 1) {
-        final elseBranch = ConditionalSingleBranch(listOfLists[1]);
+        final elseBranch = ParsedConditionalSingleBranch(listOfLists[1]);
         elseBranch.isElse = true;
         result.add(elseBranch);
       }
@@ -774,11 +778,12 @@ class InkParser extends StringParser {
     return result;
   }
 
-  List<ConditionalSingleBranch>? multilineConditionalBranches() {
+  List<ParsedConditionalSingleBranch>? multilineConditionalBranches() {
     multilineWhitespace();
 
     final multipleConditions =
-        oneOrMore(singleMultilineCondition) as List<ConditionalSingleBranch>?;
+        oneOrMore(singleMultilineCondition)
+            as List<ParsedConditionalSingleBranch>?;
     if (multipleConditions == null) {
       return null;
     }
@@ -788,7 +793,7 @@ class InkParser extends StringParser {
     return multipleConditions;
   }
 
-  ConditionalSingleBranch? singleMultilineCondition() {
+  ParsedConditionalSingleBranch? singleMultilineCondition() {
     whitespace();
 
     if (parseString("->") != null || parseString("-") == null) {
@@ -797,20 +802,21 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    Expression? expr;
+    ParsedExpression? expr;
     final isElse = parse(elseExpression) != null;
 
     if (!isElse) {
-      expr = parse(conditionExpression) as Expression?;
+      expr = parse(conditionExpression) as ParsedExpression?;
     }
 
     var content =
-        statementsAtLevel(StatementLevel.innerBlock) as List<ParsedObject>?;
+        statementsAtLevel(CompilerStatementLevel.innerBlock)
+            as List<ParsedObject>?;
     if (expr == null && content == null) {
       error("expected content for the conditional branch following '-'");
 
       // Recover
-      content = [Text("")];
+      content = [ParsedText("")];
     }
 
     // Allow additional multiline whitespace, if the statements were empty (valid)
@@ -822,7 +828,7 @@ class InkParser extends StringParser {
     // }
     multilineWhitespace();
 
-    final branch = ConditionalSingleBranch(content);
+    final branch = ParsedConditionalSingleBranch(content);
     branch.ownExpression = expr;
     branch.isElse = isElse;
 
@@ -846,7 +852,7 @@ class InkParser extends StringParser {
     return expr;
   }
 
-  ParseRuleReturn? elseExpression() {
+  CompilerParseRuleReturn? elseExpression() {
     if (parseString("else") == null) {
       return null;
     }
@@ -857,17 +863,17 @@ class InkParser extends StringParser {
       return null;
     }
 
-    return StringParser.parseSuccess;
+    return CompilerStringParser.parseSuccess;
   }
 
   // End Conditional section.
 
   // Begin Content section.
 
-  CharacterSet? _nonTextPauseCharacters;
-  CharacterSet? _nonTextEndCharacters;
-  CharacterSet? _notTextEndCharactersChoice;
-  CharacterSet? _notTextEndCharactersString;
+  CompilerCharacterSet? _nonTextPauseCharacters;
+  CompilerCharacterSet? _nonTextEndCharacters;
+  CompilerCharacterSet? _notTextEndCharactersChoice;
+  CompilerCharacterSet? _notTextEndCharactersString;
 
   void trimEndWhitespace(
     List<ParsedObject> mixedTextAndLogicResults,
@@ -877,7 +883,7 @@ class InkParser extends StringParser {
     if (mixedTextAndLogicResults.isNotEmpty) {
       final lastObjIdx = mixedTextAndLogicResults.length - 1;
       final lastObj = mixedTextAndLogicResults[lastObjIdx];
-      if (lastObj is Text) {
+      if (lastObj is ParsedText) {
         final textObj = lastObj;
         textObj.text = textObj.text.replaceAll(RegExp(r'[ \t]+$'), "");
 
@@ -906,7 +912,7 @@ class InkParser extends StringParser {
     }
 
     // Warn about accidentally writing "return" without "~"
-    final firstText = result[0] as Text?;
+    final firstText = result[0] as ParsedText?;
     if (firstText != null &&
         firstText.text.isNotEmpty &&
         firstText.text.startsWith("return")) {
@@ -920,7 +926,7 @@ class InkParser extends StringParser {
     }
 
     final lastObj = result[result.length - 1];
-    if (lastObj is! Divert) {
+    if (lastObj is! ParsedDivert) {
       trimEndWhitespace(result, false);
     }
 
@@ -931,10 +937,12 @@ class InkParser extends StringParser {
     // a newline, since we want the tag (or tags) to be associated
     // with the line below rather than being completely independent.
     final lineIsPureTag =
-        result.isNotEmpty && result[0] is Tag && (result[0] as Tag).isStart;
+        result.isNotEmpty &&
+        result[0] is ParsedTag &&
+        (result[0] as ParsedTag).isStart;
 
     if (!lineIsPureTag) {
-      result.add(Text("\n"));
+      result.add(ParsedText("\n"));
     }
 
     expect(endOfLine, "end of line", skipToNextLine);
@@ -983,9 +991,9 @@ class InkParser extends StringParser {
     return results;
   }
 
-  Text? contentText() => contentTextAllowingEscapeChar();
+  ParsedText? contentText() => contentTextAllowingEscapeChar();
 
-  Text? contentTextAllowingEscapeChar() {
+  ParsedText? contentTextAllowingEscapeChar() {
     String? sb;
 
     do {
@@ -1009,7 +1017,7 @@ class InkParser extends StringParser {
     } while (true);
 
     if (sb != null) {
-      return Text(sb);
+      return ParsedText(sb);
     }
 
     return null;
@@ -1023,24 +1031,24 @@ class InkParser extends StringParser {
     // attempt to parse the nonTextRule.
     // "-": possible start of divert or start of gather
     // "<": possible start of glue
-    _nonTextPauseCharacters ??= CharacterSet("-<");
+    _nonTextPauseCharacters ??= CompilerCharacterSet("-<");
 
     // If we hit any of these characters, we stop *immediately* without bothering to even check the nonTextRule
     // "{" for start of logic
     // "|" for mid logic branch
     if (_nonTextEndCharacters == null) {
-      _nonTextEndCharacters = CharacterSet("{}|\n\r\\#");
-      _notTextEndCharactersChoice = CharacterSet(_nonTextEndCharacters);
+      _nonTextEndCharacters = CompilerCharacterSet("{}|\n\r\\#");
+      _notTextEndCharactersChoice = CompilerCharacterSet(_nonTextEndCharacters);
       _notTextEndCharactersChoice!.addCharacters("[]");
-      _notTextEndCharactersString = CharacterSet(_nonTextEndCharacters);
+      _notTextEndCharactersString = CompilerCharacterSet(_nonTextEndCharacters);
       _notTextEndCharactersString!.addCharacters('"');
     }
 
     // When the ParseUntil pauses, check these rules in case they evaluate successfully
-    ParseRule nonTextRule() =>
+    CompilerParseRule nonTextRule() =>
         oneOf([parseDivertArrow, parseThreadArrow, endOfLine, glue])!;
 
-    CharacterSet? endChars;
+    CompilerCharacterSet? endChars;
     if (parsingStringExpression) {
       endChars = _notTextEndCharactersString;
     } else if (_parsingChoice) {
@@ -1116,9 +1124,9 @@ class InkParser extends StringParser {
             );
           }
 
-          final tunnelOnwards = TunnelOnwards();
+          final tunnelOnwards = ParsedTunnelOnwards();
           if (ii < arrowsAndDiverts.length - 1) {
-            final tunnelOnwardDivert = castOrNull<Divert>(
+            final tunnelOnwardDivert = castOrNull<ParsedDivert>(
               arrowsAndDiverts[ii + 1],
             );
             tunnelOnwards.divertAfter = tunnelOnwardDivert;
@@ -1133,7 +1141,7 @@ class InkParser extends StringParser {
         }
       } else {
         // Divert
-        final divert = arrowsAndDiverts[ii] as Divert;
+        final divert = arrowsAndDiverts[ii] as ParsedDivert;
         // More to come? (further arrows) Must be tunnelling.
         if (ii < arrowsAndDiverts.length - 1) {
           divert.isTunnel = true;
@@ -1145,7 +1153,7 @@ class InkParser extends StringParser {
 
     // Single -> (used for default choices)
     if (diverts.isEmpty && arrowsAndDiverts.length == 1) {
-      final gatherDivert = Divert(null);
+      final gatherDivert = ParsedDivert(null);
       gatherDivert.isEmpty = true;
       diverts.add(gatherDivert);
 
@@ -1157,7 +1165,7 @@ class InkParser extends StringParser {
     return diverts;
   }
 
-  Divert? startThread() {
+  ParsedDivert? startThread() {
     whitespace();
 
     if (parseThreadArrow() == null) {
@@ -1170,20 +1178,20 @@ class InkParser extends StringParser {
         expect(
               divertIdentifierWithArguments,
               "target for new thread",
-              () => Divert(null),
+              () => ParsedDivert(null),
             )
-            as Divert;
+            as ParsedDivert;
 
     divert.isThread = true;
 
     return divert;
   }
 
-  Divert? divertIdentifierWithArguments() {
+  ParsedDivert? divertIdentifierWithArguments() {
     whitespace();
 
     final targetComponents =
-        parse(dotSeparatedDivertPathComponents) as List<Identifier>?;
+        parse(dotSeparatedDivertPathComponents) as List<ParsedIdentifier>?;
 
     if (targetComponents == null) {
       return null;
@@ -1192,16 +1200,16 @@ class InkParser extends StringParser {
     whitespace();
 
     final optionalArguments =
-        parse(expressionFunctionCallArguments) as List<Expression>?;
+        parse(expressionFunctionCallArguments) as List<ParsedExpression>?;
 
     whitespace();
 
-    final targetPath = Path(targetComponents);
+    final targetPath = ParsedPath(targetComponents);
 
-    return Divert(targetPath, optionalArguments);
+    return ParsedDivert(targetPath, optionalArguments);
   }
 
-  Divert? singleDivert() {
+  ParsedDivert? singleDivert() {
     final diverts = parse(multiDivert) as List<ParsedObject>?;
     if (diverts == null) {
       return null;
@@ -1224,11 +1232,11 @@ class InkParser extends StringParser {
     }
 
     final singleDivert = diverts[0];
-    if (singleDivert is TunnelOnwards) {
+    if (singleDivert is ParsedTunnelOnwards) {
       return null;
     }
 
-    final divert = diverts[0] as Divert;
+    final divert = diverts[0] as ParsedDivert;
     if (divert.isTunnel) {
       return null;
     }
@@ -1236,8 +1244,8 @@ class InkParser extends StringParser {
     return divert;
   }
 
-  List<Identifier>? dotSeparatedDivertPathComponents() =>
-      interleave<Identifier>(
+  List<ParsedIdentifier>? dotSeparatedDivertPathComponents() =>
+      interleave<ParsedIdentifier>(
         spaced(identifierWithMetadata),
         exclude(string(".")),
       );
@@ -1271,7 +1279,7 @@ class InkParser extends StringParser {
 
   // Begin Expressions section.
 
-  final List<InfixOperator> _binaryOperators = [];
+  final List<CompilerInfixOperator> _binaryOperators = [];
   int _maxBinaryOpLength = 0;
 
   ParsedObject? tempDeclarationOrAssignment() {
@@ -1281,12 +1289,12 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    Identifier? varIdentifier;
+    ParsedIdentifier? varIdentifier;
     if (isNewDeclaration) {
       varIdentifier =
-          expect(identifierWithMetadata, "variable name") as Identifier;
+          expect(identifierWithMetadata, "variable name") as ParsedIdentifier;
     } else {
-      varIdentifier = parse(identifierWithMetadata) as Identifier?;
+      varIdentifier = parse(identifierWithMetadata) as ParsedIdentifier?;
     }
 
     if (varIdentifier == null) {
@@ -1313,10 +1321,11 @@ class InkParser extends StringParser {
     }
 
     final assignedExpression =
-        expect(expression, "value expression to be assigned") as Expression;
+        expect(expression, "value expression to be assigned")
+            as ParsedExpression;
 
     if (isIncrement || isDecrement) {
-      final result = IncDecExpression(
+      final result = ParsedIncDecExpression(
         varIdentifier,
         assignedExpression,
         isIncrement,
@@ -1324,7 +1333,7 @@ class InkParser extends StringParser {
       return result;
     }
 
-    final result = VariableAssignment(
+    final result = ParsedVariableAssignment(
       variableIdentifier: varIdentifier,
       assignedExpression: assignedExpression,
       isTemporaryNewDeclaration: isNewDeclaration,
@@ -1334,7 +1343,7 @@ class InkParser extends StringParser {
   }
 
   void disallowIncrement(ParsedObject expr) {
-    if (expr is IncDecExpression) {
+    if (expr is ParsedIncDecExpression) {
       error(
         "Can't use increment/decrement here. It can only be used on a ~ line",
       );
@@ -1353,7 +1362,7 @@ class InkParser extends StringParser {
     return false;
   }
 
-  ReturnType? returnStatement() {
+  ParsedReturnType? returnStatement() {
     whitespace();
 
     final returnOrDone = parse(identifier) as String?;
@@ -1363,9 +1372,9 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    final expr = parse(expression) as Expression?;
+    final expr = parse(expression) as ParsedExpression?;
 
-    final returnObj = ReturnType(expr);
+    final returnObj = ParsedReturnType(expr);
 
     return returnObj;
   }
@@ -1381,7 +1390,7 @@ class InkParser extends StringParser {
   // so long as continuing operators have lower (or equal) precedence (e.g. imagine some series of "*"s then "+" above.
   // ...and #2 is handled by recursion of the right hand term in the binary expression parser.
   // (see link for advice on how to extend for postfix and mixfix operators)
-  Expression? expression([int minimumPrecedence = 0]) {
+  ParsedExpression? expression([int minimumPrecedence = 0]) {
     whitespace();
 
     // First parse a unary expression e.g. "-a" or parethensised "(1 + 2)"
@@ -1406,7 +1415,7 @@ class InkParser extends StringParser {
                   () => expressionInfixRight(expr, infixOp),
                   expectationMessage,
                 )
-                as Expression?;
+                as ParsedExpression?;
 
         if (multiaryExpr == null) {
           // Fail for operator and right-hand side of multiary expression
@@ -1415,7 +1424,7 @@ class InkParser extends StringParser {
           return null;
         }
 
-        expr = succeedRule(ruleId, multiaryExpr) as Expression;
+        expr = succeedRule(ruleId, multiaryExpr) as ParsedExpression;
 
         continue;
       }
@@ -1429,11 +1438,11 @@ class InkParser extends StringParser {
     return expr;
   }
 
-  Expression? expressionUnary() {
+  ParsedExpression? expressionUnary() {
     // Divert target is a special case - it can't have any other operators
     // applied to it, and we also want to check for it first so that we don't
     // confuse "->" for subtraction.
-    final divertTarget = parse(expressionDivertTarget) as Expression?;
+    final divertTarget = parse(expressionDivertTarget) as ParsedExpression?;
     if (divertTarget != null) {
       return divertTarget;
     }
@@ -1458,7 +1467,7 @@ class InkParser extends StringParser {
               expressionVariableName,
               expressionLiteral,
             ])
-            as Expression?;
+            as ParsedExpression?;
 
     // Only recurse immediately if we have one of the (usually optional) unary ops
     if (expr == null && prefixOp != null) {
@@ -1468,7 +1477,7 @@ class InkParser extends StringParser {
     if (expr == null) {
       return null;
     } else if (prefixOp != null) {
-      expr = UnaryExpression.withInner(expr, prefixOp);
+      expr = ParsedUnaryExpression.withInner(expr, prefixOp);
     }
 
     whitespace();
@@ -1478,13 +1487,13 @@ class InkParser extends StringParser {
     if (postfixOp != null) {
       final isInc = postfixOp == "++";
 
-      if (expr is! VariableReference) {
+      if (expr is! ParsedVariableReference) {
         error("can only increment and decrement variables, but saw '$expr'.");
 
         // Drop down and succeed without the increment after reporting error
       } else {
         final varRef = expr;
-        expr = IncDecExpression(varRef.identifier, isInc);
+        expr = ParsedIncDecExpression(varRef.identifier, isInc);
       }
     }
 
@@ -1500,42 +1509,42 @@ class InkParser extends StringParser {
     return null;
   }
 
-  Expression expressionLiteral() =>
+  ParsedExpression expressionLiteral() =>
       oneOf([expressionFloat, expressionInt, expressionBool, expressionString])
-          as Expression;
+          as ParsedExpression;
 
-  Expression? expressionDivertTarget() {
+  ParsedExpression? expressionDivertTarget() {
     whitespace();
 
-    final divert = parse(singleDivert) as Divert?;
+    final divert = parse(singleDivert) as ParsedDivert?;
     if (divert == null || (divert.isThread)) {
       return null;
     }
 
     whitespace();
 
-    return DivertTarget(divert);
+    return ParsedDivertTarget(divert);
   }
 
-  NumberExpression? expressionInt() {
+  ParsedNumberExpression? expressionInt() {
     final intOrNull = parseInt();
     if (intOrNull == null) {
       return null;
     }
 
-    return NumberExpression(intOrNull, "int");
+    return ParsedNumberExpression(intOrNull, "int");
   }
 
-  NumberExpression? expressionFloat() {
+  ParsedNumberExpression? expressionFloat() {
     final floatOrNull = parseFloat();
     if (floatOrNull == null) {
       return null;
     }
 
-    return NumberExpression(floatOrNull, "float");
+    return ParsedNumberExpression(floatOrNull, "float");
   }
 
-  StringExpression? expressionString() {
+  ParsedStringExpression? expressionString() {
     final openQuote = parseString('"');
     if (openQuote == null) {
       return null;
@@ -1552,49 +1561,52 @@ class InkParser extends StringParser {
     parsingStringExpression = false;
 
     if (textAndLogic == null) {
-      textAndLogic = [Text("")];
-    } else if (textAndLogic.any((c) => c is Divert)) {
+      textAndLogic = [ParsedText("")];
+    } else if (textAndLogic.any((c) => c is ParsedDivert)) {
       error("String expressions cannot contain diverts (->)");
     }
 
-    return StringExpression(textAndLogic);
+    return ParsedStringExpression(textAndLogic);
   }
 
-  NumberExpression? expressionBool() {
+  ParsedNumberExpression? expressionBool() {
     final id = parse(identifier) as String?;
     if (id == "true") {
-      return NumberExpression(true, "bool");
+      return ParsedNumberExpression(true, "bool");
     } else if (id == "false") {
-      return NumberExpression(false, "bool");
+      return ParsedNumberExpression(false, "bool");
     }
 
     return null;
   }
 
-  Expression? expressionFunctionCall() {
-    final iden = parse(identifierWithMetadata) as Identifier?;
+  ParsedExpression? expressionFunctionCall() {
+    final iden = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (iden == null) {
       return null;
     }
 
     whitespace();
 
-    final args = parse(expressionFunctionCallArguments) as List<Expression>?;
+    final args =
+        parse(expressionFunctionCallArguments) as List<ParsedExpression>?;
     if (args == null) {
       return null;
     }
 
-    return FunctionCall(iden, args);
+    return ParsedFunctionCall(iden, args);
   }
 
-  List<Expression>? expressionFunctionCallArguments() {
+  List<ParsedExpression>? expressionFunctionCallArguments() {
     if (parseString("(") == null) {
       return null;
     }
 
     // "Exclude" requires the rule to succeed, but causes actual comma string to be excluded from the list of results
     final commas = exclude(string(","));
-    var args = interleave<Expression>(expression, commas) as List<Expression>?;
+    var args =
+        interleave<ParsedExpression>(expression, commas)
+            as List<ParsedExpression>?;
     args ??= [];
 
     whitespace();
@@ -1604,25 +1616,25 @@ class InkParser extends StringParser {
     return args;
   }
 
-  Expression? expressionVariableName() {
-    final path = interleave<Identifier>(
+  ParsedExpression? expressionVariableName() {
+    final path = interleave<ParsedIdentifier>(
       identifierWithMetadata,
       exclude(spaced(string("."))),
     );
 
-    if (Story.isReservedKeyword(path[0].name)) {
+    if (ParsedStory.isReservedKeyword(path[0].name)) {
       return null;
     }
 
-    return VariableReference(path);
+    return ParsedVariableReference(path);
   }
 
-  Expression? expressionParen() {
+  ParsedExpression? expressionParen() {
     if (parseString("(") == null) {
       return null;
     }
 
-    final innerExpr = parse(expression) as Expression?;
+    final innerExpr = parse(expression) as ParsedExpression?;
     if (innerExpr == null) {
       return null;
     }
@@ -1634,25 +1646,28 @@ class InkParser extends StringParser {
     return innerExpr;
   }
 
-  Expression? expressionInfixRight(Expression? left, InfixOperator op) {
+  ParsedExpression? expressionInfixRight(
+    ParsedExpression? left,
+    CompilerInfixOperator op,
+  ) {
     if (left == null) {
       return null;
     }
 
     whitespace();
 
-    final right = parse(() => expression(op.precedence)) as Expression?;
+    final right = parse(() => expression(op.precedence)) as ParsedExpression?;
     if (right != null) {
       // We assume that the character we use for the operator's type is the same
       // as that used internally by e.g. Runtime.Expression.Add, Runtime.Expression.Multiply etc
-      final expr = BinaryExpression(left, right, op.type);
+      final expr = ParsedBinaryExpression(left, right, op.type);
       return expr;
     }
 
     return null;
   }
 
-  InfixOperator? parseInfixOperator() {
+  CompilerInfixOperator? parseInfixOperator() {
     for (final op in _binaryOperators) {
       final ruleId = beginRule();
 
@@ -1665,7 +1680,7 @@ class InkParser extends StringParser {
           }
         }
 
-        return succeedRule(ruleId, op) as InfixOperator;
+        return succeedRule(ruleId, op) as CompilerInfixOperator;
       }
 
       failRule(ruleId);
@@ -1691,8 +1706,8 @@ class InkParser extends StringParser {
     //  - 2 or more elements - normal!
     final memberNamesRaw = separatedList(listMember, spaced(string(",")));
     final memberNames = memberNamesRaw != null
-        ? memberNamesRaw.cast<Identifier>()
-        : <Identifier>[];
+        ? memberNamesRaw.cast<ParsedIdentifier>()
+        : <ParsedIdentifier>[];
 
     whitespace();
 
@@ -1704,10 +1719,10 @@ class InkParser extends StringParser {
     return ParsedList(memberNames);
   }
 
-  Identifier? listMember() {
+  ParsedIdentifier? listMember() {
     whitespace();
 
-    var identifier = parse(identifierWithMetadata) as Identifier?;
+    var identifier = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (identifier == null) {
       return null;
     }
@@ -1719,7 +1734,7 @@ class InkParser extends StringParser {
                 identifierWithMetadata,
                 "element name within the set $identifier",
               )
-              as Identifier;
+              as ParsedIdentifier;
 
       identifier.name += ".${identifier2.name}";
     }
@@ -1765,7 +1780,7 @@ class InkParser extends StringParser {
     int precedence, [
     bool requireWhitespace = false,
   ]) {
-    final infix = InfixOperator(
+    final infix = CompilerInfixOperator(
       type: op,
       precedence: precedence,
       requireWhitespace: requireWhitespace,
@@ -1780,7 +1795,7 @@ class InkParser extends StringParser {
 
   // Begin Include section.
 
-  IncludedFile? includeStatement() {
+  ParsedIncludedFile? includeStatement() {
     whitespace();
 
     if (parseString("INCLUDE") == null) {
@@ -1804,12 +1819,12 @@ class InkParser extends StringParser {
     if (filenameIsAlreadyOpen(fullFilename)) {
       error("Recursive INCLUDE detected: '$fullFilename' is already open.");
       parseUntilCharactersFromString("\r\n");
-      return IncludedFile(null);
+      return ParsedIncludedFile(null);
     } else {
       addOpenFilename(fullFilename);
     }
 
-    Story? includedStory;
+    ParsedStory? includedStory;
     var includedString = "";
     try {
       includedString = _rootParser.fileHandler.loadInkFileContents(
@@ -1821,7 +1836,7 @@ class InkParser extends StringParser {
     }
 
     if (includedString.isNotEmpty) {
-      final parser = InkParser(
+      final parser = CompilerInkParser(
         includedString,
         filename,
         _externalErrorHandler,
@@ -1838,7 +1853,7 @@ class InkParser extends StringParser {
     // We don't want to attempt to re-parse the include line as something else,
     // and we want to include the bits that *are* valid, so we don't generate
     // more errors than necessary.
-    return IncludedFile(includedStory);
+    return ParsedIncludedFile(includedStory);
   }
 
   bool filenameIsAlreadyOpen(String fullFilename) =>
@@ -1856,8 +1871,8 @@ class InkParser extends StringParser {
 
   // Begin Knot section.
 
-  Knot? knotDefinition() {
-    final knotDecl = parse(knotDeclaration) as FlowDecl?;
+  ParsedKnot? knotDefinition() {
+    final knotDecl = parse(knotDeclaration) as CompilerFlowDecl?;
     if (knotDecl == null) {
       return null;
     }
@@ -1865,7 +1880,7 @@ class InkParser extends StringParser {
     expect(endOfLine, "end of line after knot name definition", skipToNextLine);
 
     List<ParsedObject> innerKnotStatements() =>
-        statementsAtLevel(StatementLevel.knot);
+        statementsAtLevel(CompilerStatementLevel.knot);
 
     final content =
         expect(
@@ -1875,10 +1890,15 @@ class InkParser extends StringParser {
             )
             as List<ParsedObject>;
 
-    return Knot(knotDecl.name, content, knotDecl.args, knotDecl.isFunction);
+    return ParsedKnot(
+      knotDecl.name,
+      content,
+      knotDecl.args,
+      knotDecl.isFunction,
+    );
   }
 
-  FlowDecl? knotDeclaration() {
+  CompilerFlowDecl? knotDeclaration() {
     whitespace();
 
     if (knotTitleEquals() == null) {
@@ -1887,33 +1907,34 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    final identifier = parse(identifierWithMetadata) as Identifier?;
-    Identifier? knotName;
+    final identifier = parse(identifierWithMetadata) as ParsedIdentifier?;
+    ParsedIdentifier? knotName;
 
     final isFunc = identifier?.name == "function";
     if (isFunc) {
       expect(whitespace, "whitespace after the 'function' keyword");
 
-      knotName = parse(identifierWithMetadata) as Identifier?;
+      knotName = parse(identifierWithMetadata) as ParsedIdentifier?;
     } else {
       knotName = identifier;
     }
 
     if (knotName == null) {
       error("Expected the name of the ${isFunc ? "function" : "knot"}");
-      knotName = Identifier(""); // prevent later null ref
+      knotName = ParsedIdentifier(""); // prevent later null ref
     }
 
     whitespace();
 
-    final parameterNames = parse(bracketedKnotDeclArguments) as List<Argument>?;
+    final parameterNames =
+        parse(bracketedKnotDeclArguments) as List<ParsedArgument>?;
 
     whitespace();
 
     // Optional equals after name
     parse(knotTitleEquals);
 
-    return FlowDecl(
+    return CompilerFlowDecl(
       name: knotName,
       args: parameterNames ?? [],
       isFunction: isFunc,
@@ -1930,8 +1951,8 @@ class InkParser extends StringParser {
     return multiEquals;
   }
 
-  ParseRuleReturn stitchDefinition() {
-    final decl = parse(stitchDeclaration) as FlowDecl?;
+  CompilerParseRuleReturn stitchDefinition() {
+    final decl = parse(stitchDeclaration) as CompilerFlowDecl?;
     if (decl == null) {
       return null;
     }
@@ -1939,7 +1960,7 @@ class InkParser extends StringParser {
     expect(endOfLine, "end of line after stitch name", skipToNextLine);
 
     List<ParsedObject> innerStitchStatements() =>
-        statementsAtLevel(StatementLevel.stitch);
+        statementsAtLevel(CompilerStatementLevel.stitch);
 
     final content =
         expect(
@@ -1949,10 +1970,10 @@ class InkParser extends StringParser {
             )
             as List<ParsedObject>;
 
-    return Stitch(decl.name, content, decl.args, decl.isFunction);
+    return ParsedStitch(decl.name, content, decl.args, decl.isFunction);
   }
 
-  FlowDecl? stitchDeclaration() {
+  CompilerFlowDecl? stitchDeclaration() {
     whitespace();
 
     // Single "=" to define a stitch
@@ -1973,35 +1994,39 @@ class InkParser extends StringParser {
       whitespace();
     }
 
-    final stitchName = parse(identifierWithMetadata) as Identifier?;
+    final stitchName = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (stitchName == null) {
       return null;
     }
 
     whitespace();
 
-    final flowArgs = parse(bracketedKnotDeclArguments) as List<Argument>?;
+    final flowArgs = parse(bracketedKnotDeclArguments) as List<ParsedArgument>?;
 
     whitespace();
 
-    return FlowDecl(name: stitchName, args: flowArgs ?? [], isFunction: isFunc);
+    return CompilerFlowDecl(
+      name: stitchName,
+      args: flowArgs ?? [],
+      isFunction: isFunc,
+    );
   }
 
-  ParseRuleReturn knotStitchNoContentRecoveryRule() {
+  CompilerParseRuleReturn knotStitchNoContentRecoveryRule() {
     // Jump ahead to the next knot or the end of the file
-    parseUntil(knotDeclaration, CharacterSet("="), null);
+    parseUntil(knotDeclaration, CompilerCharacterSet("="), null);
 
-    final recoveredFlowContent = [Text("<ERROR IN FLOW>")];
+    final recoveredFlowContent = [ParsedText("<ERROR IN FLOW>")];
 
     return recoveredFlowContent;
   }
 
-  List<Argument>? bracketedKnotDeclArguments() {
+  List<ParsedArgument>? bracketedKnotDeclArguments() {
     if (parseString("(") == null) {
       return null;
     }
 
-    var flowArguments = interleave<Argument>(
+    var flowArguments = interleave<ParsedArgument>(
       spaced(flowDeclArgument),
       exclude(string(",")),
     );
@@ -2011,26 +2036,26 @@ class InkParser extends StringParser {
     return flowArguments;
   }
 
-  Argument? flowDeclArgument() {
+  ParsedArgument? flowDeclArgument() {
     // Possible forms:
     //  name
     //  -> name      (variable divert target argument
     //  ref name
     //  ref -> name  (variable divert target by reference)
-    final firstIden = parse(identifierWithMetadata) as Identifier?;
+    final firstIden = parse(identifierWithMetadata) as ParsedIdentifier?;
     whitespace();
 
     final divertArrow = parseDivertArrow();
 
     whitespace();
 
-    final secondIden = parse(identifierWithMetadata) as Identifier?;
+    final secondIden = parse(identifierWithMetadata) as ParsedIdentifier?;
 
     if (firstIden == null && secondIden == null) {
       return null;
     }
 
-    final flowArg = Argument();
+    final flowArg = ParsedArgument();
     if (divertArrow != null) {
       flowArg.isDivertTarget = true;
     }
@@ -2061,10 +2086,10 @@ class InkParser extends StringParser {
     return flowArg;
   }
 
-  ExternalDeclaration? externalDeclaration() {
+  ParsedExternalDeclaration? externalDeclaration() {
     whitespace();
 
-    final external = parse(identifierWithMetadata) as Identifier?;
+    final external = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (external == null || external.name != "EXTERNAL") {
       return null;
     }
@@ -2073,8 +2098,8 @@ class InkParser extends StringParser {
 
     final funcIdentifier =
         (expect(identifierWithMetadata, "name of external function")
-            as Identifier?) ??
-        Identifier("");
+            as ParsedIdentifier?) ??
+        ParsedIdentifier("");
 
     whitespace();
 
@@ -2083,7 +2108,7 @@ class InkParser extends StringParser {
               bracketedKnotDeclArguments,
               "declaration of arguments for EXTERNAL, even if empty, i.e. 'EXTERNAL ${funcIdentifier.name}()'",
             )
-            as List<Argument>?;
+            as List<ParsedArgument>?;
 
     parameterNames ??= [];
 
@@ -2093,18 +2118,18 @@ class InkParser extends StringParser {
         .cast<String>()
         .toList();
 
-    return ExternalDeclaration(funcIdentifier, argNames);
+    return ParsedExternalDeclaration(funcIdentifier, argNames);
   }
 
   // End Knot section.
 
   // Start Logic section.
 
-  CharacterSet? _identifierCharSet;
+  CompilerCharacterSet? _identifierCharSet;
 
-  CharacterSet get identifierCharSet {
+  CompilerCharacterSet get identifierCharSet {
     if (_identifierCharSet == null) {
-      _identifierCharSet = CharacterSet()
+      _identifierCharSet = CompilerCharacterSet()
         ..addRange("A", "Z")
         ..addRange("a", "z")
         ..addRange("0", "9")
@@ -2134,7 +2159,7 @@ class InkParser extends StringParser {
     // ~ f()         -- expr
     // We don't treat variable decl/assign as an expression since we don't want an assignment
     // to have a return value, or to be used in compound expressions.
-    ParseRuleReturn afterTilde() =>
+    CompilerParseRuleReturn afterTilde() =>
         oneOf([returnStatement, tempDeclarationOrAssignment, expression])!;
 
     var result =
@@ -2143,7 +2168,7 @@ class InkParser extends StringParser {
 
     // Prevent further errors, already reported expected expression and have skipped to next line.
     if (result == null) {
-      return ContentList();
+      return ParsedContentList();
     }
 
     // Parse all expressions, but tell the writer off if they did something useless like:
@@ -2152,8 +2177,8 @@ class InkParser extends StringParser {
     //  ~ false && myFunction()
     // ...since it's bad practice, and won't do what they expect if
     // they're expecting C's lazy evaluation.
-    if (result is Expression &&
-        !(result is FunctionCall || result is IncDecExpression)) {
+    if (result is ParsedExpression &&
+        !(result is ParsedFunctionCall || result is ParsedIncDecExpression)) {
       error(
         "Logic following a '~' can't be that type of expression. It can only be something like:\n\t~ return\n\t~ var x = blah\n\t~ x++\n\t~ myFunction()",
       );
@@ -2163,7 +2188,7 @@ class InkParser extends StringParser {
     //  ~ f()
     // Add extra pop to make sure we tidy up after ourselves.
     // We no longer need anything on the evaluation stack.
-    final funCall = castOrNull<FunctionCall>(result);
+    final funCall = castOrNull<ParsedFunctionCall>(result);
     if (funCall != null) {
       funCall.shouldPopReturnedValue = true;
     }
@@ -2175,8 +2200,8 @@ class InkParser extends StringParser {
     // If no text gets printed, then the extra newline will have to be culled later.
     // Multiple newlines on the output will be removed, so there will be no "leak" for
     // long running calculations. It's disappointingly messy though :-/
-    if (result.find<FunctionCall>(FunctionCall) != null) {
-      result = ContentList([result], [Text("\n")]);
+    if (result.find<ParsedFunctionCall>(ParsedFunctionCall) != null) {
+      result = ParsedContentList([result], [ParsedText("\n")]);
     }
 
     expect(endOfLine, "end of line", skipToNextLine);
@@ -2194,7 +2219,7 @@ class InkParser extends StringParser {
     whitespace();
 
     final varName =
-        expect(identifierWithMetadata, "variable name") as Identifier;
+        expect(identifierWithMetadata, "variable name") as ParsedIdentifier;
 
     whitespace();
 
@@ -2205,15 +2230,16 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    final definition = expect(expression, "initial value for ") as Expression;
+    final definition =
+        expect(expression, "initial value for ") as ParsedExpression;
 
     final expr = definition;
 
     final check =
-        expr is NumberExpression ||
-        expr is StringExpression ||
-        expr is DivertTarget ||
-        expr is VariableReference ||
+        expr is ParsedNumberExpression ||
+        expr is ParsedStringExpression ||
+        expr is ParsedDivertTarget ||
+        expr is ParsedVariableReference ||
         expr is ParsedList;
 
     if (!check) {
@@ -2226,7 +2252,7 @@ class InkParser extends StringParser {
       error(
         "Unexpected ','. If you're trying to declare a new list, use the LIST keyword, not VAR",
       );
-    } else if (expr is StringExpression) {
+    } else if (expr is ParsedStringExpression) {
       // Ensure string expressions are simple
       final strExpr = expr;
       if (!strExpr.isSingleString) {
@@ -2234,7 +2260,7 @@ class InkParser extends StringParser {
       }
     }
 
-    final result = VariableAssignment(
+    final result = ParsedVariableAssignment(
       assignedExpression: expr,
       isGlobalDeclaration: true,
       variableIdentifier: varName,
@@ -2243,7 +2269,7 @@ class InkParser extends StringParser {
     return result;
   }
 
-  VariableAssignment? listDeclaration() {
+  ParsedVariableAssignment? listDeclaration() {
     whitespace();
 
     final id = parse(identifier) as String?;
@@ -2253,7 +2279,8 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    final varName = expect(identifierWithMetadata, "list name") as Identifier;
+    final varName =
+        expect(identifierWithMetadata, "list name") as ParsedIdentifier;
 
     whitespace();
 
@@ -2262,24 +2289,27 @@ class InkParser extends StringParser {
     whitespace();
 
     final definition =
-        expect(listDefinition, "list item names") as ListDefinition;
+        expect(listDefinition, "list item names") as ParsedListDefinition;
 
-    definition.identifier = Identifier(varName.name);
-    return VariableAssignment(variableIdentifier: varName, listDef: definition);
+    definition.identifier = ParsedIdentifier(varName.name);
+    return ParsedVariableAssignment(
+      variableIdentifier: varName,
+      listDef: definition,
+    );
   }
 
-  ListDefinition? listDefinition() {
+  ParsedListDefinition? listDefinition() {
     anyWhitespace();
 
     final allElements =
         separatedList(listElementDefinition, listElementDefinitionSeparator)
-            as List<ListElementDefinition>?;
+            as List<ParsedListElementDefinition>?;
 
     if (allElements == null) {
       return null;
     }
 
-    return ListDefinition(allElements);
+    return ParsedListDefinition(allElements);
   }
 
   String? listElementDefinitionSeparator() {
@@ -2294,13 +2324,13 @@ class InkParser extends StringParser {
     return ",";
   }
 
-  ListElementDefinition? listElementDefinition() {
+  ParsedListElementDefinition? listElementDefinition() {
     final inInitialList = parseString("(") != null;
     var needsToCloseParen = inInitialList;
 
     whitespace();
 
-    final name = parse(identifierWithMetadata) as Identifier?;
+    final name = parse(identifierWithMetadata) as ParsedIdentifier?;
     if (name == null) {
       return null;
     }
@@ -2320,7 +2350,7 @@ class InkParser extends StringParser {
 
       final elementValueNum =
           expect(expressionInt, "value to be assigned to list item")
-              as NumberExpression;
+              as ParsedNumberExpression;
 
       elementValue = elementValueNum.value as int;
 
@@ -2337,7 +2367,7 @@ class InkParser extends StringParser {
       error("Expected closing ')'");
     }
 
-    return ListElementDefinition(name, inInitialList, elementValue);
+    return ParsedListElementDefinition(name, inInitialList, elementValue);
   }
 
   ParsedObject? constDeclaration() {
@@ -2351,7 +2381,7 @@ class InkParser extends StringParser {
     whitespace();
 
     final varName =
-        expect(identifierWithMetadata, "constant name") as Identifier;
+        expect(identifierWithMetadata, "constant name") as ParsedIdentifier;
 
     whitespace();
 
@@ -2362,16 +2392,16 @@ class InkParser extends StringParser {
 
     whitespace();
 
-    final expr = expect(expression, "initial value for ") as Expression;
+    final expr = expect(expression, "initial value for ") as ParsedExpression;
 
     final check =
-        expr is NumberExpression ||
-        expr is DivertTarget ||
-        expr is StringExpression;
+        expr is ParsedNumberExpression ||
+        expr is ParsedDivertTarget ||
+        expr is ParsedStringExpression;
 
     if (!check) {
       error("initial value for a constant must be a number or divert target");
-    } else if (expr is StringExpression) {
+    } else if (expr is ParsedStringExpression) {
       // Ensure string expressions are simple
       final strExpr = expr;
       if (!strExpr.isSingleString) {
@@ -2379,7 +2409,7 @@ class InkParser extends StringParser {
       }
     }
 
-    final result = ConstantDeclaration(varName, expr);
+    final result = ParsedConstantDeclaration(varName, expr);
 
     return result;
   }
@@ -2387,12 +2417,12 @@ class InkParser extends StringParser {
   ParsedObject inlineLogicOrGlueOrStartTag() =>
       oneOf([inlineLogic, glue, startTag]) as ParsedObject;
 
-  Glue? glue() {
+  ParsedGlue? glue() {
     // Don't want to parse whitespace, since it might be important
     // surrounding the glue.
     final glueStr = parseString("<>");
     if (glueStr != null) {
-      return Glue(RuntimeGlue());
+      return ParsedGlue(RuntimeGlue());
     }
 
     return null;
@@ -2422,8 +2452,8 @@ class InkParser extends StringParser {
 
     disallowIncrement(logic);
 
-    var contentList = castOrNull<ContentList>(logic);
-    contentList ??= ContentList([logic]);
+    var contentList = castOrNull<ParsedContentList>(logic);
+    contentList ??= ParsedContentList([logic]);
 
     whitespace();
 
@@ -2453,7 +2483,7 @@ class InkParser extends StringParser {
 
     // Explicit sequence annotation?
     final explicitSeqType =
-        parseObject(sequenceTypeAnnotation) as SequenceType?;
+        parseObject(sequenceTypeAnnotation) as ParsedSequenceType?;
 
     if (explicitSeqType != null) {
       final contentLists =
@@ -2461,30 +2491,31 @@ class InkParser extends StringParser {
                 innerSequenceObjects,
                 "sequence elements (for cycle/stoping etc)",
               )
-              as List<ContentList>?;
+              as List<ParsedContentList>?;
 
       if (contentLists == null) {
         return null;
       }
 
-      return Sequence(contentLists, explicitSeqType);
+      return ParsedSequence(contentLists, explicitSeqType);
     }
 
     // Conditional with expression?
-    final initialQueryExpression = parse(conditionExpression) as Expression?;
+    final initialQueryExpression =
+        parse(conditionExpression) as ParsedExpression?;
     if (initialQueryExpression != null) {
       final conditional =
           expect(
                 () => innerConditionalContent(initialQueryExpression),
                 "conditional content following query",
               )
-              as Conditional?;
+              as ParsedConditional?;
 
       return conditional;
     }
 
     // Now try to evaluate each of the "full" rules in turn
-    final rules = <ParseRule>[
+    final rules = <CompilerParseRule>[
       // Conditional still necessary, since you can have a multi-line conditional
       // without an initial query expression:
       // {
@@ -2525,7 +2556,7 @@ class InkParser extends StringParser {
   }
 
   ParsedObject innerExpression() {
-    final expr = parse(expression) as Expression?;
+    final expr = parse(expression) as ParsedExpression?;
     if (expr != null) {
       expr.outputWhenComplete = true;
     }
@@ -2533,12 +2564,12 @@ class InkParser extends StringParser {
     return expr!;
   }
 
-  Identifier? identifierWithMetadata() {
+  ParsedIdentifier? identifierWithMetadata() {
     final id = identifier();
     if (id == null) {
       return null;
     }
-    return Identifier(id);
+    return ParsedIdentifier(id);
   }
 
   // Note: we allow identifiers that start with a number,
@@ -2570,33 +2601,36 @@ class InkParser extends StringParser {
 
   // Begin Sequences section.
 
-  final CharacterSet _sequenceTypeSymbols = CharacterSet("!&~\$");
+  final CompilerCharacterSet _sequenceTypeSymbols = CompilerCharacterSet(
+    "!&~\$",
+  );
 
-  Sequence? innerSequence() {
+  ParsedSequence? innerSequence() {
     whitespace();
 
     // Default sequence type
-    var seqType = SequenceType.stopping;
+    var seqType = ParsedSequenceType.stopping;
 
     // Optional explicit sequence type
-    final parsedSeqType = parse(sequenceTypeAnnotation) as SequenceType?;
+    final parsedSeqType = parse(sequenceTypeAnnotation) as ParsedSequenceType?;
 
     if (parsedSeqType != null) {
       seqType = parsedSeqType;
     }
 
-    final contentLists = parse(innerSequenceObjects) as List<ContentList>?;
+    final contentLists =
+        parse(innerSequenceObjects) as List<ParsedContentList>?;
     if (contentLists == null || contentLists.length <= 1) {
       return null;
     }
 
-    return Sequence(contentLists, seqType);
+    return ParsedSequence(contentLists, seqType);
   }
 
-  ParseRuleReturn? sequenceTypeAnnotation() {
-    var annotation = parse(sequenceTypeSymbolAnnotation) as SequenceType?;
+  CompilerParseRuleReturn? sequenceTypeAnnotation() {
+    var annotation = parse(sequenceTypeSymbolAnnotation) as ParsedSequenceType?;
 
-    annotation ??= parse(sequenceTypeWordAnnotation) as SequenceType?;
+    annotation ??= parse(sequenceTypeWordAnnotation) as ParsedSequenceType?;
 
     if (annotation == null) {
       return null;
@@ -2605,7 +2639,7 @@ class InkParser extends StringParser {
     return annotation;
   }
 
-  ParseRuleReturn? sequenceTypeSymbolAnnotation() {
+  CompilerParseRuleReturn? sequenceTypeSymbolAnnotation() {
     var sequenceType = 0;
     final sequenceAnnotations = parseCharactersFromCharSet(
       _sequenceTypeSymbols,
@@ -2618,16 +2652,16 @@ class InkParser extends StringParser {
     for (final symbolChar in sequenceAnnotations.split('')) {
       switch (symbolChar) {
         case "!":
-          sequenceType |= SequenceType.once.value;
+          sequenceType |= ParsedSequenceType.once.value;
           break;
         case "&":
-          sequenceType |= SequenceType.cycle.value;
+          sequenceType |= ParsedSequenceType.cycle.value;
           break;
         case "~":
-          sequenceType |= SequenceType.shuffle.value;
+          sequenceType |= ParsedSequenceType.shuffle.value;
           break;
         case "\$":
-          sequenceType |= SequenceType.stopping.value;
+          sequenceType |= ParsedSequenceType.stopping.value;
           break;
       }
     }
@@ -2636,11 +2670,11 @@ class InkParser extends StringParser {
       return null;
     }
 
-    return SequenceType.values.firstWhere((e) => e.value == sequenceType);
+    return ParsedSequenceType.values.firstWhere((e) => e.value == sequenceType);
   }
 
-  ParseRuleReturn? sequenceTypeWordAnnotation() {
-    final sequenceTypes = interleave<SequenceType?>(
+  CompilerParseRuleReturn? sequenceTypeWordAnnotation() {
+    final sequenceTypes = interleave<ParsedSequenceType?>(
       sequenceTypeSingleWord,
       exclude(whitespace),
     );
@@ -2660,29 +2694,29 @@ class InkParser extends StringParser {
       }
     }
 
-    return SequenceType.values.firstWhere(
+    return ParsedSequenceType.values.firstWhere(
       (e) => e.value == combinedSequenceType,
     );
   }
 
-  SequenceType? sequenceTypeSingleWord() {
-    SequenceType? seqType;
+  ParsedSequenceType? sequenceTypeSingleWord() {
+    ParsedSequenceType? seqType;
 
-    final word = parse(identifierWithMetadata) as Identifier?;
+    final word = parse(identifierWithMetadata) as ParsedIdentifier?;
 
     if (word != null) {
       switch (word.name) {
         case "once":
-          seqType = SequenceType.once;
+          seqType = ParsedSequenceType.once;
           break;
         case "cycle":
-          seqType = SequenceType.cycle;
+          seqType = ParsedSequenceType.cycle;
           break;
         case "shuffle":
-          seqType = SequenceType.shuffle;
+          seqType = ParsedSequenceType.shuffle;
           break;
         case "stopping":
-          seqType = SequenceType.stopping;
+          seqType = ParsedSequenceType.stopping;
           break;
       }
     }
@@ -2694,20 +2728,20 @@ class InkParser extends StringParser {
     return seqType;
   }
 
-  List<ContentList>? innerSequenceObjects() {
+  List<ParsedContentList>? innerSequenceObjects() {
     final multiline = parse(newline) != null;
 
-    List<ContentList>? result;
+    List<ParsedContentList>? result;
     if (multiline) {
-      result = parse(innerMultilineSequenceObjects) as List<ContentList>?;
+      result = parse(innerMultilineSequenceObjects) as List<ParsedContentList>?;
     } else {
-      result = parse(innerInlineSequenceObjects) as List<ContentList>?;
+      result = parse(innerInlineSequenceObjects) as List<ParsedContentList>?;
     }
 
     return result;
   }
 
-  List<ContentList>? innerInlineSequenceObjects() {
+  List<ParsedContentList>? innerInlineSequenceObjects() {
     final interleavedContentAndPipes = interleave<dynamic>(
       optional(mixedTextAndLogic),
       string("|"),
@@ -2715,7 +2749,7 @@ class InkParser extends StringParser {
       false,
     );
 
-    final result = <ContentList>[];
+    final result = <ParsedContentList>[];
 
     // The content and pipes won't necessarily be perfectly interleaved in the sense that
     // the content can be missing, but in that case it's intended that there's blank content.
@@ -2726,7 +2760,7 @@ class InkParser extends StringParser {
         // Expected content, saw pipe - need blank content now
         if (!justHadContent) {
           // Add blank content
-          result.add(ContentList());
+          result.add(ParsedContentList());
         }
 
         justHadContent = false;
@@ -2738,7 +2772,7 @@ class InkParser extends StringParser {
             "Expected content, but got $contentOrPipe (this is an ink compiler bug!)",
           );
         } else {
-          result.add(ContentList(content));
+          result.add(ParsedContentList(content));
         }
 
         justHadContent = true;
@@ -2747,17 +2781,17 @@ class InkParser extends StringParser {
 
     // Ended in a pipe? Need to insert final blank content
     if (!justHadContent) {
-      result.add(ContentList());
+      result.add(ParsedContentList());
     }
 
     return result;
   }
 
-  List<ContentList>? innerMultilineSequenceObjects() {
+  List<ParsedContentList>? innerMultilineSequenceObjects() {
     multilineWhitespace();
 
     final contentLists =
-        oneOrMore(singleMultilineSequenceElement) as List<ContentList>?;
+        oneOrMore(singleMultilineSequenceElement) as List<ParsedContentList>?;
     if (contentLists == null) {
       return null;
     }
@@ -2765,7 +2799,7 @@ class InkParser extends StringParser {
     return contentLists;
   }
 
-  ContentList? singleMultilineSequenceElement() {
+  ParsedContentList? singleMultilineSequenceElement() {
     whitespace();
 
     // Make sure we're not accidentally parsing a divert
@@ -2780,28 +2814,29 @@ class InkParser extends StringParser {
     whitespace();
 
     var content =
-        statementsAtLevel(StatementLevel.innerBlock) as List<ParsedObject>?;
+        statementsAtLevel(CompilerStatementLevel.innerBlock)
+            as List<ParsedObject>?;
 
     if (content == null) {
       multilineWhitespace();
     } else {
       // Add newline at the start of each branch
-      content.insert(0, Text("\n"));
+      content.insert(0, ParsedText("\n"));
     }
 
-    return ContentList(content);
+    return ParsedContentList(content);
   }
 
   // End Sequences section.
 
   // Begin Statements section.
 
-  List<List<ParseRule>> _statementRulesAtLevel = [];
-  List<List<ParseRule>> _statementBreakRulesAtLevel = [];
+  List<List<CompilerParseRule>> _statementRulesAtLevel = [];
+  List<List<CompilerParseRule>> _statementBreakRulesAtLevel = [];
 
-  List<ParsedObject> statementsAtLevel(StatementLevel level) {
+  List<ParsedObject> statementsAtLevel(CompilerStatementLevel level) {
     // Check for error: Should not be allowed gather dashes within an inner block
-    if (level == StatementLevel.innerBlock) {
+    if (level == CompilerStatementLevel.innerBlock) {
       final badGatherDashCount = parse(gatherDashes) as ParsedObject?;
       if (badGatherDashCount != null) {
         error(
@@ -2817,15 +2852,15 @@ class InkParser extends StringParser {
     );
   }
 
-  ParsedObject statementAtLevel(StatementLevel level) {
+  ParsedObject statementAtLevel(CompilerStatementLevel level) {
     final rulesAtLevel = _statementRulesAtLevel[level.index];
     final statement = oneOf(rulesAtLevel) as ParsedObject;
 
     // For some statements, allow them to parse, but create errors, since
     // writers may think they can use the statement, so it's useful to have
     // the error message.
-    if (level == StatementLevel.top) {
-      if (statement is ReturnType) {
+    if (level == CompilerStatementLevel.top) {
+      if (statement is ParsedReturnType) {
         error("should not have return statement outside of a knot");
       }
     }
@@ -2833,7 +2868,9 @@ class InkParser extends StringParser {
     return statement;
   }
 
-  ParseRuleReturn? statementsBreakForLevel(StatementLevel level) {
+  CompilerParseRuleReturn? statementsBreakForLevel(
+    CompilerStatementLevel level,
+  ) {
     whitespace();
 
     final breakRules = _statementBreakRulesAtLevel[level.index];
@@ -2846,20 +2883,20 @@ class InkParser extends StringParser {
   }
 
   void generateStatementLevelRules() {
-    final levels = StatementLevel.values;
+    final levels = CompilerStatementLevel.values;
 
     _statementRulesAtLevel = List.generate(levels.length, (_) => []);
     _statementBreakRulesAtLevel = List.generate(levels.length, (_) => []);
 
     for (final level in levels) {
-      final rulesAtLevel = <ParseRule>[];
-      final breakingRules = <ParseRule>[];
+      final rulesAtLevel = <CompilerParseRule>[];
+      final breakingRules = <CompilerParseRule>[];
 
       // Diverts can go anywhere
       rulesAtLevel.add(line(multiDivert));
 
       // Knots can only be parsed at Top/Global scope
-      if (level.index >= StatementLevel.top.index) {
+      if (level.index >= CompilerStatementLevel.top.index) {
         rulesAtLevel.add(knotDefinition);
       }
 
@@ -2868,12 +2905,12 @@ class InkParser extends StringParser {
 
       // Gather lines would be confused with multi-line block separators, like
       // within a multi-line if statement
-      if (level.index > StatementLevel.innerBlock.index) {
+      if (level.index > CompilerStatementLevel.innerBlock.index) {
         rulesAtLevel.add(gather);
       }
 
       // Stitches (and gathers) can (currently) only go in Knots and top level
-      if (level.index >= StatementLevel.knot.index) {
+      if (level.index >= CompilerStatementLevel.knot.index) {
         rulesAtLevel.add(stitchDefinition);
       }
 
@@ -2894,17 +2931,17 @@ class InkParser extends StringParser {
       // Breaking rules
 
       // Break current knot with a new knot
-      if (level.index <= StatementLevel.knot.index) {
+      if (level.index <= CompilerStatementLevel.knot.index) {
         breakingRules.add(knotDeclaration);
       }
 
       // Break current stitch with a new stitch
-      if (level.index <= StatementLevel.stitch.index) {
+      if (level.index <= CompilerStatementLevel.stitch.index) {
         breakingRules.add(stitchDeclaration);
       }
 
       // Breaking an inner block (like a multi-line condition statement)
-      if (level.index <= StatementLevel.innerBlock.index) {
+      if (level.index <= CompilerStatementLevel.innerBlock.index) {
         breakingRules.add(parseDashNotArrow);
         breakingRules.add(string("}"));
       }
@@ -2914,17 +2951,17 @@ class InkParser extends StringParser {
     }
   }
 
-  ParseRuleReturn skipToNextLine() {
+  CompilerParseRuleReturn skipToNextLine() {
     parseUntilCharactersFromString("\n\r");
     parseNewline();
 
-    return StringParser.parseSuccess;
+    return CompilerStringParser.parseSuccess;
   }
 
   // Modifier to turn a rule into one that expects a newline on the end.
   // e.g. anywhere you can use "MixedTextAndLogic" as a rule, you can use
   // "Line(MixedTextAndLogic)" to specify that it expects a newline afterwards.
-  ParseRule line(ParseRule inlineRule) {
+  CompilerParseRule line(CompilerParseRule inlineRule) {
     return () {
       final result = parseObject(inlineRule);
       if (result == null) {
@@ -2956,12 +2993,12 @@ class InkParser extends StringParser {
 
     ParsedObject? result;
     if (tagActive) {
-      final contentList = ContentList();
-      contentList.addContent(Tag(false));
-      contentList.addContent(Tag(true));
+      final contentList = ParsedContentList();
+      contentList.addContent(ParsedTag(false));
+      contentList.addContent(ParsedTag(true));
       result = contentList;
     } else {
-      result = Tag(true);
+      result = ParsedTag(true);
     }
     tagActive = true;
 
@@ -2973,10 +3010,10 @@ class InkParser extends StringParser {
   void endTagIfNecessary(dynamic outputContentList) {
     if (tagActive) {
       if (outputContentList != null) {
-        if (outputContentList is ContentList) {
-          outputContentList.addContent(Tag(false));
+        if (outputContentList is ParsedContentList) {
+          outputContentList.addContent(ParsedTag(false));
         } else if (outputContentList is List<ParsedObject>) {
-          outputContentList.add(Tag(false));
+          outputContentList.add(ParsedTag(false));
         }
       }
       tagActive = false;
@@ -2987,13 +3024,15 @@ class InkParser extends StringParser {
 
   // Begin Whitespace section.
 
-  final CharacterSet _inlineWhitespaceChars = CharacterSet(" \t");
+  final CompilerCharacterSet _inlineWhitespaceChars = CompilerCharacterSet(
+    " \t",
+  );
 
   // Handles both newline and endOfFile
-  ParseRuleReturn? endOfLine() => oneOf([newline, endOfFile]);
+  CompilerParseRuleReturn? endOfLine() => oneOf([newline, endOfFile]);
 
   // Allow whitespace before the actual newline
-  ParseRuleReturn? newline() {
+  CompilerParseRuleReturn? newline() {
     whitespace();
 
     final gotNewline = parseNewline() != null;
@@ -3004,19 +3043,19 @@ class InkParser extends StringParser {
       return null;
     }
 
-    return StringParser.parseSuccess;
+    return CompilerStringParser.parseSuccess;
   }
 
-  ParseRuleReturn? endOfFile() {
+  CompilerParseRuleReturn? endOfFile() {
     whitespace();
 
     if (!endOfInput) return null;
 
-    return StringParser.parseSuccess;
+    return CompilerStringParser.parseSuccess;
   }
 
   // General purpose space, returns N-count newlines (fails if no newlines)
-  ParseRuleReturn? multilineWhitespace() {
+  CompilerParseRuleReturn? multilineWhitespace() {
     final newlines = oneOrMore(newline);
     if (newlines == null) {
       return null;
@@ -3026,23 +3065,23 @@ class InkParser extends StringParser {
     // (in most circumstances it's unimportant)
     final numNewlines = newlines.length;
     if (numNewlines >= 1) {
-      return StringParser.parseSuccess;
+      return CompilerStringParser.parseSuccess;
     }
 
     return null;
   }
 
-  ParseRuleReturn? whitespace() {
+  CompilerParseRuleReturn? whitespace() {
     final doneParsed = parseCharactersFromCharSet(_inlineWhitespaceChars);
 
     if (doneParsed != null) {
-      return StringParser.parseSuccess;
+      return CompilerStringParser.parseSuccess;
     }
 
     return null;
   }
 
-  ParseRule spaced(ParseRule rule) {
+  CompilerParseRule spaced(CompilerParseRule rule) {
     return () {
       whitespace();
 
@@ -3057,17 +3096,17 @@ class InkParser extends StringParser {
     };
   }
 
-  ParseRuleReturn? anyWhitespace() {
+  CompilerParseRuleReturn? anyWhitespace() {
     var anyWhitespace = false;
 
     while (oneOf([whitespace, multilineWhitespace]) != null) {
       anyWhitespace = true;
     }
 
-    return anyWhitespace ? StringParser.parseSuccess : null;
+    return anyWhitespace ? CompilerStringParser.parseSuccess : null;
   }
 
-  ParseRuleReturn multiSpaced(ParseRule rule) {
+  CompilerParseRuleReturn multiSpaced(CompilerParseRule rule) {
     return () {
       anyWhitespace();
 

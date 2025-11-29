@@ -18,10 +18,10 @@ import '../story.dart';
 import '../variable/variable_reference.dart';
 import 'divert_target.dart';
 
-class Divert extends ParsedObject {
-  final List<Expression> args = [];
+class ParsedDivert extends ParsedObject {
+  final List<ParsedExpression> args = [];
 
-  final Path? target;
+  final ParsedPath? target;
   ParsedObject? targetContent;
   RuntimeDivert? _runtimeDivert;
   RuntimeDivert get runtimeDivert {
@@ -45,7 +45,7 @@ class Divert extends ParsedObject {
 
   bool get isDone => target != null && target!.dotSeparatedComponents == 'DONE';
 
-  Divert([this.target, List<Expression>? args]) : super() {
+  ParsedDivert([this.target, List<ParsedExpression>? args]) : super() {
     if (args != null) {
       this.args.addAll(args);
       addContent(args);
@@ -97,21 +97,21 @@ class Divert extends ParsedObject {
           container.addContentObj(RuntimeControlCommand.evalStart());
         }
 
-        List<Argument>? targetArguments;
+        List<ParsedArgument>? targetArguments;
         if (targetContent != null) {
-          targetArguments = (targetContent as FlowBase).args;
+          targetArguments = (targetContent as ParsedFlowBase).args;
         }
 
         for (var ii = 0; ii < args.length; ++ii) {
           final argToPass = args[ii];
-          Argument? argExpected;
+          ParsedArgument? argExpected;
           if (targetArguments != null && ii < targetArguments.length) {
             argExpected = targetArguments[ii];
           }
 
           // Pass by reference: argument needs to be a variable reference
           if (argExpected != null && argExpected.isByReference == true) {
-            final varRef = castOrNull<VariableReference>(argToPass);
+            final varRef = castOrNull<ParsedVariableReference>(argToPass);
             if (varRef == null) {
               error(
                 'Expected variable name to pass by reference to \'ref ${argExpected.identifier}\' but saw $argToPass',
@@ -121,7 +121,7 @@ class Divert extends ParsedObject {
             }
 
             // Check that we're not attempting to pass a read count by reference
-            final targetPath = Path(varRef.pathIdentifiers);
+            final targetPath = ParsedPath(varRef.pathIdentifiers);
             final targetForCount = targetPath.resolveFromContext(this);
             if (targetForCount != null) {
               error(
@@ -184,7 +184,7 @@ class Divert extends ParsedObject {
       // we can do at this point.
       final variableTargetName = pathAsVariableName();
       if (variableTargetName != null) {
-        final flowBaseScope = castOrNull<FlowBase>(closestFlowBase(this));
+        final flowBaseScope = castOrNull<ParsedFlowBase>(closestFlowBase(this));
         if (flowBaseScope != null) {
           final resolveResult = flowBaseScope.resolveVariableWithName(
             variableTargetName,
@@ -198,7 +198,7 @@ class Divert extends ParsedObject {
                 resolveResult.ownerFlow.args != null) {
               final argument = resolveResult.ownerFlow.args!.firstWhere(
                 (a) => a.identifier?.name == variableTargetName,
-                orElse: () => Argument(),
+                orElse: () => ParsedArgument(),
               );
 
               if (argument.identifier != null &&
@@ -225,7 +225,7 @@ class Divert extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     if (isEmpty || isEnd || isDone) {
       return;
     } else if (_runtimeDivert == null) {
@@ -241,7 +241,7 @@ class Divert extends ParsedObject {
 
     // May be null if it's a built in function (e.g. TURNS_SINCE)
     // or if it's a variable target.
-    final targetFlow = castOrNull<FlowBase>(targetContent);
+    final targetFlow = castOrNull<ParsedFlowBase>(targetContent);
     if (targetFlow != null) {
       if (!targetFlow.isFunction && isFunctionCall) {
         super.error(
@@ -249,7 +249,7 @@ class Divert extends ParsedObject {
         );
       } else if (targetFlow.isFunction &&
           !isFunctionCall &&
-          parent is! DivertTarget) {
+          parent is! ParsedDivertTarget) {
         super.error(
           '${targetFlow.identifier} can\'t be diverted to. It can only be called as a function since it\'s been marked as such: \'${targetFlow.identifier}(...)\'',
         );
@@ -269,7 +269,7 @@ class Divert extends ParsedObject {
       }
 
       // BuiltIn means TURNS_SINCE, CHOICE_COUNT, RANDOM or SEED_RANDOM
-      isBuiltIn = FunctionCall.isBuiltIn(target!.firstComponent!);
+      isBuiltIn = ParsedFunctionCall.isBuiltIn(target!.firstComponent!);
 
       // Client-bound function?
       isExternal = context.isExternal(target!.firstComponent!);
@@ -331,7 +331,7 @@ class Divert extends ParsedObject {
       return;
     }
 
-    final targetFlow = castOrNull<FlowBase>(targetContent);
+    final targetFlow = castOrNull<ParsedFlowBase>(targetContent);
 
     // No error, crikey!
     if (numArgs == 0 && (targetFlow == null || !targetFlow.hasParameters)) {
@@ -344,7 +344,7 @@ class Divert extends ParsedObject {
             (targetFlow.args!.isEmpty && numArgs > 0))) {
       error('target (${targetFlow.name}) doesn\'t take parameters');
       return;
-    } else if (parent is DivertTarget) {
+    } else if (parent is ParsedDivertTarget) {
       if (numArgs > 0) {
         error('can\'t store arguments in a divert target variable');
       }
@@ -378,8 +378,8 @@ class Divert extends ParsedObject {
       // Expecting a divert target as an argument, let's do some basic type checking
       if (flowArg.isDivertTarget == true) {
         // Not passing a divert target or any kind of variable reference?
-        final varRef = castOrNull<VariableReference>(divArgExpr);
-        if (divArgExpr is! DivertTarget && varRef == null) {
+        final varRef = castOrNull<ParsedVariableReference>(divArgExpr);
+        if (divArgExpr is! ParsedDivertTarget && varRef == null) {
           error(
             'Target \'${targetFlow.identifier}\' expects a divert target for the parameter named -> ${flowArg.identifier} but saw $divArgExpr',
             divArgExpr,
@@ -388,7 +388,7 @@ class Divert extends ParsedObject {
           // Passing 'a' instead of '-> a'?
           // i.e. read count instead of divert target
           // Unfortunately have to manually resolve here since we're still in code gen
-          final knotCountPath = Path(varRef.pathIdentifiers);
+          final knotCountPath = ParsedPath(varRef.pathIdentifiers);
           final targetForCount = knotCountPath.resolveFromContext(varRef);
           if (targetForCount != null) {
             error(
@@ -402,7 +402,7 @@ class Divert extends ParsedObject {
     return;
   }
 
-  void checkExternalArgumentValidity(Story context) {
+  void checkExternalArgumentValidity(ParsedStory context) {
     final externalName = target?.firstComponent;
     final external = context.externals[externalName];
     if (external == null) {

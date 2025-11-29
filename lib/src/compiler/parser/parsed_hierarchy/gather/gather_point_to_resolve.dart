@@ -1,9 +1,9 @@
 import '../../../../runtime_engine/divert.dart';
 import '../../../../runtime_engine/object.dart';
 
-class GatherPointToResolve {
+class ParsedGatherPointToResolve {
   final RuntimeDivert divert;
   final RuntimeObject targetRuntimeObj;
 
-  GatherPointToResolve(this.divert, this.targetRuntimeObj);
+  ParsedGatherPointToResolve(this.divert, this.targetRuntimeObj);
 }

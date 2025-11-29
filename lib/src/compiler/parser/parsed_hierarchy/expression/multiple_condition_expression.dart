@@ -2,10 +2,11 @@ import '../../../../runtime_engine/container.dart';
 import '../../../../runtime_engine/native_function_call.dart';
 import 'expression.dart';
 
-class MultipleConditionExpression extends Expression {
-  List<Expression> get subExpressions => content.cast<Expression>();
+class ParsedMultipleConditionExpression extends ParsedExpression {
+  List<ParsedExpression> get subExpressions => content.cast<ParsedExpression>();
 
-  MultipleConditionExpression(List<Expression> conditionExpressions) : super() {
+  ParsedMultipleConditionExpression(List<ParsedExpression> conditionExpressions)
+    : super() {
     addContent(conditionExpressions);
   }
 

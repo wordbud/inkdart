@@ -4,13 +4,15 @@ import '../../../runtime_engine/object.dart';
 import 'object.dart';
 import 'text.dart';
 
-class ContentList extends ParsedObject {
+class ParsedContentList extends ParsedObject {
   bool dontFlatten = false;
 
   RuntimeContainer get runtimeContainer => runtimeObject as RuntimeContainer;
 
-  ContentList([List<ParsedObject>? objects, List<ParsedObject>? moreObjects])
-    : super() {
+  ParsedContentList([
+    List<ParsedObject>? objects,
+    List<ParsedObject>? moreObjects,
+  ]) : super() {
     if (objects != null) {
       addContent(objects);
     }
@@ -25,7 +27,7 @@ class ContentList extends ParsedObject {
 
   void trimTrailingWhitespace() {
     for (var ii = content.length - 1; ii >= 0; --ii) {
-      final text = castOrNull<Text>(content[ii]);
+      final text = castOrNull<ParsedText>(content[ii]);
       if (text == null) {
         break;
       }

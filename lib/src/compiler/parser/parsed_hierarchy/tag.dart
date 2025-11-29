@@ -4,11 +4,11 @@ import '../../../runtime_engine/tag.dart';
 import 'object.dart';
 import 'wrap.dart';
 
-class Tag extends ParsedObject {
+class ParsedTag extends ParsedObject {
   bool isStart;
   bool inChoice;
 
-  Tag(this.isStart, [this.inChoice = false]) : super();
+  ParsedTag(this.isStart, [this.inChoice = false]) : super();
 
   @override
   String get typeName => 'Tag';
@@ -32,8 +32,8 @@ class Tag extends ParsedObject {
   }
 }
 
-class LegacyTag extends Wrap<RuntimeTag> {
-  LegacyTag(super.tag);
+class ParsedLegacyTag extends ParsedWrap<RuntimeTag> {
+  ParsedLegacyTag(super.tag);
 
   @override
   String get typeName => 'Tag';

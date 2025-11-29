@@ -1,11 +1,11 @@
 import 'identifier.dart';
 
-class Argument {
-  Identifier? identifier;
+class ParsedArgument {
+  ParsedIdentifier? identifier;
   bool? isByReference;
   bool? isDivertTarget;
 
-  Argument([this.identifier, this.isByReference, this.isDivertTarget]);
+  ParsedArgument([this.identifier, this.isByReference, this.isDivertTarget]);
 
   String get typeName => 'Argument';
 }

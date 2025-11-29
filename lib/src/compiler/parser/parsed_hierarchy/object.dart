@@ -35,13 +35,13 @@ abstract class ParsedObject {
 
   String getType() => typeName;
 
-  Story get story {
+  ParsedStory get story {
     ParsedObject ancestor = this;
     while (ancestor.parent != null) {
       ancestor = ancestor.parent!;
     }
 
-    return ancestor as Story;
+    return ancestor as ParsedStory;
   }
 
   RuntimeObject get runtimeObject {
@@ -144,7 +144,10 @@ abstract class ParsedObject {
     return subContent;
   }
 
-  T? find<T extends ParsedObject>(Type type, [FindQueryFunc<T>? queryFunc]) {
+  T? find<T extends ParsedObject>(
+    Type type, [
+    ParsedFindQueryFunc<T>? queryFunc,
+  ]) {
     final tObj = castOrNull<T>(this);
     if (tObj != null && (queryFunc == null || queryFunc(tObj))) {
       return tObj;
@@ -166,7 +169,7 @@ abstract class ParsedObject {
 
   List<T> findAll<T extends ParsedObject>(
     Type type, [
-    FindQueryFunc<T>? queryFunc,
+    ParsedFindQueryFunc<T>? queryFunc,
     List<T>? foundSoFar,
   ]) {
     final found = foundSoFar ?? <T>[];
@@ -187,7 +190,7 @@ abstract class ParsedObject {
     return found;
   }
 
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     if (content.isNotEmpty) {
       for (final obj in content) {
         obj.resolveReferences(context);

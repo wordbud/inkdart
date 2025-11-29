@@ -18,30 +18,31 @@ import '../weave.dart';
 import 'closest_flow_base.dart';
 import 'flow_level.dart';
 
-class VariableResolveResult {
+class ParsedVariableResolveResult {
   bool found = false;
   bool isGlobal = false;
   bool isArgument = false;
   bool isTemporary = false;
-  FlowBase ownerFlow;
+  ParsedFlowBase ownerFlow;
 
-  VariableResolveResult(this.ownerFlow);
+  ParsedVariableResolveResult(this.ownerFlow);
 }
 
 // Base class for Knots and Stitches
-abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
-  FlowLevel get flowLevel;
+abstract class ParsedFlowBase extends ParsedObject
+    implements RuntimeINamedContent {
+  ParsedFlowLevel get flowLevel;
 
-  Weave? _rootWeave;
-  final Map<String, FlowBase> _subFlowsByName = {};
+  ParsedWeave? _rootWeave;
+  final Map<String, ParsedFlowBase> _subFlowsByName = {};
   RuntimeDivert? _startingSubFlowDivert;
   RuntimeObject? _startingSubFlowRuntime;
-  FlowBase? _firstChildFlow;
-  final Map<String, VariableAssignment> variableDeclarations = {};
+  ParsedFlowBase? _firstChildFlow;
+  final Map<String, ParsedVariableAssignment> variableDeclarations = {};
 
   bool get hasParameters => args != null && args!.isNotEmpty;
 
-  Map<String, FlowBase> get subFlowsByName => _subFlowsByName;
+  Map<String, ParsedFlowBase> get subFlowsByName => _subFlowsByName;
 
   @override
   String get typeName {
@@ -58,11 +59,11 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   @override
   bool get hasValidName => name.isNotEmpty;
 
-  Identifier? identifier;
-  List<Argument>? args;
+  ParsedIdentifier? identifier;
+  List<ParsedArgument>? args;
   final bool isFunction;
 
-  FlowBase(
+  ParsedFlowBase(
     this.identifier,
     List<ParsedObject>? topLevelObjects, [
     this.args,
@@ -94,7 +95,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     _subFlowsByName.clear();
 
     for (final obj in contentObjs) {
-      final subFlow = castOrNull<FlowBase>(obj);
+      final subFlow = castOrNull<ParsedFlowBase>(obj);
       if (subFlow != null) {
         _firstChildFlow ??= subFlow;
 
@@ -117,7 +118,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     final finalContent = <ParsedObject>[];
 
     if (weaveObjs.isNotEmpty) {
-      _rootWeave = Weave(weaveObjs, 0);
+      _rootWeave = ParsedWeave(weaveObjs, 0);
       finalContent.add(_rootWeave!);
     }
 
@@ -132,13 +133,13 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     // empty by default, used by Story to process included file references
   }
 
-  VariableResolveResult? variableResolveResult;
+  ParsedVariableResolveResult? variableResolveResult;
 
-  VariableResolveResult resolveVariableWithName(
+  ParsedVariableResolveResult resolveVariableWithName(
     String varName,
     ParsedObject fromNode,
   ) {
-    final result = VariableResolveResult(this);
+    final result = ParsedVariableResolveResult(this);
 
     // Search in the stitch / knot that owns the node first
     final ownerFlow = closestFlowBase(fromNode);
@@ -181,7 +182,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     return result;
   }
 
-  void addNewVariableDeclaration(VariableAssignment varDecl) {
+  void addNewVariableDeclaration(ParsedVariableAssignment varDecl) {
     final varName = varDecl.variableName;
     if (variableDeclarations.containsKey(varName)) {
       final varab = variableDeclarations[varName]!;
@@ -217,12 +218,13 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
   @override
   RuntimeObject? generateRuntimeObject() {
-    ReturnType? foundReturn;
+    ParsedReturnType? foundReturn;
     if (isFunction) {
       checkForDisallowedFunctionFlowControl();
-    } else if (flowLevel == FlowLevel.knot || flowLevel == FlowLevel.stitch) {
+    } else if (flowLevel == ParsedFlowLevel.knot ||
+        flowLevel == ParsedFlowLevel.stitch) {
       // Non-functon: Make sure knots and stitches don't attempt to use Return statement
-      foundReturn = find<ReturnType>(ReturnType);
+      foundReturn = find<ParsedReturnType>(ParsedReturnType);
 
       if (foundReturn != null) {
         error(
@@ -255,7 +257,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
       final obj = content[contentIdx];
 
       // Inner knots and stitches
-      if (obj is FlowBase) {
+      if (obj is ParsedFlowBase) {
         final childFlow = obj;
         final childFlowRuntime = childFlow.runtimeObject;
 
@@ -263,7 +265,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
         // 20/09/2016 - let's not auto step into knots
         if (contentIdx == 0 &&
             !childFlow.hasParameters &&
-            flowLevel == FlowLevel.knot) {
+            flowLevel == ParsedFlowLevel.knot) {
           _startingSubFlowDivert = RuntimeDivert();
           container.addContentObj(_startingSubFlowDivert!);
           _startingSubFlowRuntime = childFlowRuntime;
@@ -298,7 +300,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     // since it's likely that a return statement has been used instead of a ->-> or something,
     // or the writer failed to mark the knot as a function.
     //  - _rootWeave may be null if it's a knot that only has stitches
-    if (flowLevel != FlowLevel.story &&
+    if (flowLevel != ParsedFlowLevel.story &&
         !isFunction &&
         _rootWeave != null &&
         foundReturn == null) {
@@ -325,7 +327,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
   ParsedObject? contentWithNameAtLevel(
     String name, [
-    FlowLevel? level,
+    ParsedFlowLevel? level,
     bool deepSearch = false,
   ]) {
     // Referencing self?
@@ -335,7 +337,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
       }
     }
 
-    if (level == FlowLevel.weavePoint || level == null) {
+    if (level == ParsedFlowLevel.weavePoint || level == null) {
       ParsedObject? weavePointResult;
 
       if (_rootWeave != null) {
@@ -346,7 +348,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
       }
 
       // Stop now if we only wanted a result if it's a weave point?
-      if (level == FlowLevel.weavePoint) {
+      if (level == ParsedFlowLevel.weavePoint) {
         return deepSearch ? deepSearchForAnyLevelContent(name) : null;
       }
     }
@@ -369,7 +371,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   ParsedObject? deepSearchForAnyLevelContent(String name) {
     final weaveResultSelf = contentWithNameAtLevel(
       name,
-      FlowLevel.weavePoint,
+      ParsedFlowLevel.weavePoint,
       false,
     );
 
@@ -389,7 +391,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     if (_startingSubFlowDivert != null) {
       if (_startingSubFlowRuntime == null) {
         throw Exception();
@@ -407,7 +409,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
         context.checkForNamingCollisions(
           this,
           arg.identifier!,
-          SymbolType.arg,
+          ParsedSymbolType.arg,
           'argument',
         );
       }
@@ -426,11 +428,11 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
     }
 
     // Check naming collisions for knots and stitches
-    if (flowLevel != FlowLevel.story && identifier != null) {
+    if (flowLevel != ParsedFlowLevel.story && identifier != null) {
       // Weave points aren't FlowBases, so this will only be knot or stitch
-      final symbolType = flowLevel == FlowLevel.knot
-          ? SymbolType.knot
-          : SymbolType.subFlowAndWeave;
+      final symbolType = flowLevel == ParsedFlowLevel.knot
+          ? ParsedSymbolType.knot
+          : ParsedSymbolType.subFlowAndWeave;
 
       context.checkForNamingCollisions(this, identifier!, symbolType);
     }
@@ -438,7 +440,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
 
   void checkForDisallowedFunctionFlowControl() {
     // if (!(this instanceof Knot)) { // cannont use Knot here because of circular dependancy
-    if (flowLevel != FlowLevel.knot) {
+    if (flowLevel != ParsedFlowLevel.knot) {
       error(
         "Functions cannot be stitches - i.e. they should be defined as '== function myFunc ==' rather than internal to another knot.",
       );
@@ -456,14 +458,14 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
       throw Exception();
     }
 
-    final allDiverts = _rootWeave!.findAll<Divert>(Divert);
+    final allDiverts = _rootWeave!.findAll<ParsedDivert>(ParsedDivert);
     for (final divert in allDiverts) {
-      if (!divert.isFunctionCall && divert.parent is! DivertTarget) {
+      if (!divert.isFunctionCall && divert.parent is! ParsedDivertTarget) {
         error('Functions may not contain diverts, but saw \'$divert\'', divert);
       }
     }
 
-    final allChoices = _rootWeave!.findAll<Choice>(Choice);
+    final allChoices = _rootWeave!.findAll<ParsedChoice>(ParsedChoice);
     for (final choice in allChoices) {
       error('Functions may not contain choices, but saw \'$choice\'', choice);
     }
@@ -477,7 +479,7 @@ abstract class FlowBase extends ParsedObject implements RuntimeINamedContent {
           '$message Note that if you intend to enter \'${_firstChildFlow!.identifier}\' next, you need to divert to it explicitly.';
     }
 
-    final terminatingDivert = castOrNull<Divert>(terminatingObject);
+    final terminatingDivert = castOrNull<ParsedDivert>(terminatingObject);
     if (terminatingDivert != null && terminatingDivert.isTunnel) {
       message +=
           ' When final tunnel to \'${terminatingDivert.target} ->\' returns it won\'t have anywhere to go.';

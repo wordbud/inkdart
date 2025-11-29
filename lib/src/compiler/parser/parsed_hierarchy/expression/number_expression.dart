@@ -6,11 +6,11 @@ import 'expression.dart';
 
 // This class is named Number in the C# codebase
 // but this conflict with the built-in Number class
-class NumberExpression extends Expression {
+class ParsedNumberExpression extends ParsedExpression {
   final Object value; // number | boolean
   final String subtype; // "int" | "float" | "bool"
 
-  NumberExpression(this.value, this.subtype) : super() {
+  ParsedNumberExpression(this.value, this.subtype) : super() {
     if ((value is num && !(value as num).isNaN) || value is bool) {
       // Valid
     } else {
@@ -43,7 +43,7 @@ class NumberExpression extends Expression {
 
   @override
   bool equals(ParsedObject obj) {
-    final numberExpression = castOrNull<NumberExpression>(obj);
+    final numberExpression = castOrNull<ParsedNumberExpression>(obj);
     if (numberExpression == null) return false;
 
     return numberExpression.subtype == subtype &&

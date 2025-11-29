@@ -5,11 +5,11 @@ import '../story.dart';
 import '../symbol_type.dart';
 import 'list_definition.dart';
 
-class ListElementDefinition extends ParsedObject {
+class ParsedListElementDefinition extends ParsedObject {
   int seriesValue = 0;
 
   @override
-  ListDefinition? get parent => super.parent as ListDefinition?;
+  ParsedListDefinition? get parent => super.parent as ParsedListDefinition?;
 
   String get fullName {
     final parentList = parent;
@@ -25,11 +25,11 @@ class ListElementDefinition extends ParsedObject {
 
   String? get name => indentifier.name;
 
-  final Identifier indentifier;
+  final ParsedIdentifier indentifier;
   final bool inInitialList;
   final int? explicitValue;
 
-  ListElementDefinition(
+  ParsedListElementDefinition(
     this.indentifier,
     this.inInitialList, [
     this.explicitValue,
@@ -41,9 +41,13 @@ class ListElementDefinition extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
-    context.checkForNamingCollisions(this, indentifier, SymbolType.listItem);
+    context.checkForNamingCollisions(
+      this,
+      indentifier,
+      ParsedSymbolType.listItem,
+    );
   }
 
   @override

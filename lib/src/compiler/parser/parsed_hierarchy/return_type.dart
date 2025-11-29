@@ -5,12 +5,12 @@ import '../../../runtime_engine/void.dart';
 import 'expression/expression.dart';
 import 'object.dart';
 
-class ReturnType extends ParsedObject {
-  Expression? returnedExpression;
+class ParsedReturnType extends ParsedObject {
+  ParsedExpression? returnedExpression;
 
-  ReturnType([this.returnedExpression]) : super() {
+  ParsedReturnType([this.returnedExpression]) : super() {
     if (returnedExpression != null) {
-      returnedExpression = addContent<Expression>(returnedExpression!);
+      returnedExpression = addContent<ParsedExpression>(returnedExpression!);
     }
   }
 

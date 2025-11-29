@@ -1,9 +1,9 @@
-class InfixOperator {
+class CompilerInfixOperator {
   final String type;
   final int precedence;
   final bool requireWhitespace;
 
-  InfixOperator({
+  CompilerInfixOperator({
     required this.type,
     required this.precedence,
     required this.requireWhitespace,

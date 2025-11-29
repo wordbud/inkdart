@@ -3,7 +3,7 @@ import 'package:path/path.dart' as path;
 import '../i_file_handler.dart';
 
 // This class replaces upstream's DefaultFileHandler.
-class PosixFileHandler implements IFileHandler {
+class PosixFileHandler implements CompilerIFileHandler {
   final String rootPath;
 
   PosixFileHandler([this.rootPath = '']);

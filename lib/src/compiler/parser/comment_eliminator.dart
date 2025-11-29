@@ -5,11 +5,12 @@ import 'string_parser/string_parser.dart';
 ///  - comment elimination to simplify the parse rules in the main parser
 ///  - Conversion of Windows line endings (\r\n) to the simpler Unix style (\n), so
 ///    we don't have to worry about them later.
-class CommentEliminator extends StringParser {
-  final CharacterSet _commentOrNewlineStartCharacter = CharacterSet("/\r\n");
-  final CharacterSet _newlineCharacters = CharacterSet("\n\r");
+class CompilerCommentEliminator extends CompilerStringParser {
+  final CompilerCharacterSet _commentOrNewlineStartCharacter =
+      CompilerCharacterSet("/\r\n");
+  final CompilerCharacterSet _newlineCharacters = CompilerCharacterSet("\n\r");
 
-  CommentEliminator(super.str);
+  CompilerCommentEliminator(super.str);
 
   String process() {
     // Make both comments and non-comments optional to handle trivial empty file case (or *only* comments)

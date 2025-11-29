@@ -9,7 +9,7 @@ import '../path.dart';
 import '../story.dart';
 import '../weave.dart';
 
-class VariableReference extends Expression {
+class ParsedVariableReference extends ParsedExpression {
   RuntimeVariableReference? _runtimeVarRef;
 
   // - Normal variables have a single item in their "path"
@@ -23,12 +23,12 @@ class VariableReference extends Expression {
       .where((name) => name.isNotEmpty)
       .toList();
 
-  Identifier? get identifier {
+  ParsedIdentifier? get identifier {
     if (pathIdentifiers.isEmpty) {
       return null;
     }
     final name = path.join('.');
-    return Identifier(name);
+    return ParsedIdentifier(name);
   }
 
   // Only known after GenerateIntoContainer has run
@@ -37,9 +37,9 @@ class VariableReference extends Expression {
 
   RuntimeVariableReference? get runtimeVarRef => _runtimeVarRef;
 
-  final List<Identifier> pathIdentifiers;
+  final List<ParsedIdentifier> pathIdentifiers;
 
-  VariableReference(this.pathIdentifiers) : super();
+  ParsedVariableReference(this.pathIdentifiers) : super();
 
   @override
   String get typeName => 'ref';
@@ -86,7 +86,7 @@ class VariableReference extends Expression {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     // Work is already done if it's a constant or list item reference
@@ -95,7 +95,7 @@ class VariableReference extends Expression {
     }
 
     // Is it a read count?
-    final parsedPath = Path(pathIdentifiers);
+    final parsedPath = ParsedPath(pathIdentifiers);
     final targetForCount = parsedPath.resolveFromContext(this);
     if (targetForCount != null) {
       if (targetForCount.containerForCounting == null) {
@@ -120,10 +120,12 @@ class VariableReference extends Expression {
       // Check for very specific writer error: getting read count and
       // printing it as content rather than as a piece of logic
       // e.g. Writing {myFunc} instead of {myFunc()}
-      final targetFlow = castOrNull<FlowBase>(targetForCount);
+      final targetFlow = castOrNull<ParsedFlowBase>(targetForCount);
       if (targetFlow != null && targetFlow.isFunction) {
         // Is parent context content rather than logic?
-        if (parent is Weave || parent is ContentList || parent is FlowBase) {
+        if (parent is ParsedWeave ||
+            parent is ParsedContentList ||
+            parent is ParsedFlowBase) {
           warning(
             '\'${targetFlow.identifier}\' being used as read count rather than being called as function. Perhaps you intended to write ${targetFlow.identifier}()',
           );

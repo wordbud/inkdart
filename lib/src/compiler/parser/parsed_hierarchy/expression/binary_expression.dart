@@ -5,14 +5,18 @@ import '../story.dart';
 import 'expression.dart';
 import 'unary_expression.dart';
 
-class BinaryExpression extends Expression {
-  late final Expression leftExpression;
-  late final Expression rightExpression;
+class ParsedBinaryExpression extends ParsedExpression {
+  late final ParsedExpression leftExpression;
+  late final ParsedExpression rightExpression;
   String opName;
 
-  BinaryExpression(Expression left, Expression right, this.opName) : super() {
-    leftExpression = addContent<Expression>(left) as Expression;
-    rightExpression = addContent<Expression>(right) as Expression;
+  ParsedBinaryExpression(
+    ParsedExpression left,
+    ParsedExpression right,
+    this.opName,
+  ) : super() {
+    leftExpression = addContent<ParsedExpression>(left) as ParsedExpression;
+    rightExpression = addContent<ParsedExpression>(right) as ParsedExpression;
   }
 
   @override
@@ -27,7 +31,7 @@ class BinaryExpression extends Expression {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     // Check for the following case:
@@ -42,7 +46,7 @@ class BinaryExpression extends Expression {
     //
     //    not (A ? B)
     if (nativeNameForOp(opName) == '?') {
-      final leftUnary = castOrNull<UnaryExpression>(leftExpression);
+      final leftUnary = castOrNull<ParsedUnaryExpression>(leftExpression);
       if (leftUnary != null && (leftUnary.op == 'not' || leftUnary.op == '!')) {
         error(
           'Using \'not\' or \'!\' here negates \'${leftUnary.innerExpression}\' rather than the result of the \'?\' or \'has\' operator. You need to add parentheses around the (A ? B) expression.',

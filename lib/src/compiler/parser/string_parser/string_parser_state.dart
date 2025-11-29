@@ -1,10 +1,10 @@
 import 'string_parser_element.dart';
 
-class StringParserState {
-  final List<StringParserElement> _stack = [];
+class CompilerStringParserState {
+  final List<CompilerStringParserElement> _stack = [];
   int _numElements = 0;
 
-  StringParserElement get currentElement {
+  CompilerStringParserElement get currentElement {
     return _stack[_numElements - 1];
   }
 
@@ -36,10 +36,10 @@ class StringParserState {
 
   int get stackHeight => _numElements;
 
-  StringParserState() {
+  CompilerStringParserState() {
     const kExpectedMaxStackDepth = 200;
     for (int i = 0; i < kExpectedMaxStackDepth; i++) {
-      _stack.add(StringParserElement());
+      _stack.add(CompilerStringParserElement());
     }
     _numElements = 1;
   }
@@ -75,7 +75,7 @@ class StringParserState {
     _numElements -= 1;
   }
 
-  StringParserElement peek(int expectedRuleId) {
+  CompilerStringParserElement peek(int expectedRuleId) {
     if (currentElement.uniqueId != expectedRuleId) {
       throw Exception(
         'Mismatched rule IDs while Peeking - do you have mismatched Begin/Succeed/Fail?',
@@ -85,7 +85,7 @@ class StringParserState {
     return _stack[_numElements - 1];
   }
 
-  StringParserElement? peekPenultimate() {
+  CompilerStringParserElement? peekPenultimate() {
     if (_numElements >= 2) {
       return _stack[_numElements - 2];
     }

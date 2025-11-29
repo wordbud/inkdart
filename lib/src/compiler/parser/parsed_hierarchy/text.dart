@@ -2,10 +2,10 @@ import '../../../runtime_engine/object.dart';
 import '../../../runtime_engine/value.dart';
 import 'object.dart';
 
-class Text extends ParsedObject {
+class ParsedText extends ParsedObject {
   String text;
 
-  Text(this.text) : super();
+  ParsedText(this.text) : super();
 
   @override
   String get typeName => 'Text';

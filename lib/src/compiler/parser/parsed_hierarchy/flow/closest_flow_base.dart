@@ -1,10 +1,10 @@
 import '../object.dart';
 import 'flow_base.dart';
 
-FlowBase? closestFlowBase(ParsedObject obj) {
+ParsedFlowBase? closestFlowBase(ParsedObject obj) {
   var ancestor = obj.parent;
   while (ancestor != null) {
-    if (ancestor is FlowBase) {
+    if (ancestor is ParsedFlowBase) {
       return ancestor;
     }
 

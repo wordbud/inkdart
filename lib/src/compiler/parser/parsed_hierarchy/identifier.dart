@@ -1,15 +1,15 @@
 import '../../../runtime_engine/debug_metadata.dart';
 
-class Identifier {
+class ParsedIdentifier {
   String name;
   RuntimeDebugMetadata? debugMetadata;
 
-  Identifier(this.name) : debugMetadata = null;
+  ParsedIdentifier(this.name) : debugMetadata = null;
 
   String get typeName => 'Identifier';
 
-  static Identifier done() {
-    return Identifier('DONE');
+  static ParsedIdentifier done() {
+    return ParsedIdentifier('DONE');
   }
 
   @override

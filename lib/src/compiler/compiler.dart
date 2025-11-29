@@ -32,8 +32,8 @@ class Compiler {
   final CompilerOptions _options;
   CompilerOptions get options => _options;
 
-  Story? _parsedStory;
-  Story get parsedStory {
+  ParsedStory? _parsedStory;
+  ParsedStory get parsedStory {
     if (_parsedStory == null) {
       throw StateError("Parsed story is null");
     }
@@ -50,8 +50,8 @@ class Compiler {
     return _runtimeStory!;
   }
 
-  InkParser? _parser;
-  InkParser get parser {
+  CompilerInkParser? _parser;
+  CompilerInkParser get parser {
     if (_parser == null) {
       throw StateError("Parser is null");
     }
@@ -59,29 +59,29 @@ class Compiler {
     return _parser!;
   }
 
-  final List<DebugSourceRange> _debugSourceRanges = [];
-  List<DebugSourceRange> get debugSourceRanges => _debugSourceRanges;
+  final List<CompilerDebugSourceRange> _debugSourceRanges = [];
+  List<CompilerDebugSourceRange> get debugSourceRanges => _debugSourceRanges;
 
   Compiler(String inkSource, [CompilerOptions? options])
     : _inputString = inkSource,
       _options = options ?? CompilerOptions();
 
   RuntimeStory compile() {
-    _parser = InkParser(
+    _parser = CompilerInkParser(
       inputString,
       _options.sourceFilename,
       (String message, InkErrorType type) {
         // Convert InkErrorType back to ErrorType for internal tracking
-        ErrorType errorType;
+        CompilerErrorType errorType;
         switch (type) {
           case InkErrorType.author:
-            errorType = ErrorType.author;
+            errorType = CompilerErrorType.author;
             break;
           case InkErrorType.warning:
-            errorType = ErrorType.warning;
+            errorType = CompilerErrorType.warning;
             break;
           case InkErrorType.error:
-            errorType = ErrorType.error;
+            errorType = CompilerErrorType.error;
             break;
         }
         onError(message, errorType);
@@ -99,16 +99,16 @@ class Compiler {
         InkErrorType type,
       ) {
         // Convert InkErrorType back to ErrorType for internal tracking
-        ErrorType errorType;
+        CompilerErrorType errorType;
         switch (type) {
           case InkErrorType.author:
-            errorType = ErrorType.author;
+            errorType = CompilerErrorType.author;
             break;
           case InkErrorType.warning:
-            errorType = ErrorType.warning;
+            errorType = CompilerErrorType.warning;
             break;
           case InkErrorType.error:
-            errorType = ErrorType.error;
+            errorType = CompilerErrorType.error;
             break;
         }
         onError(message, errorType);
@@ -124,7 +124,7 @@ class Compiler {
     for (final outputObj in runtimeStory.state.outputStream) {
       final textContent = castOrNull<RuntimeStringValue>(outputObj);
       if (textContent != null) {
-        final range = DebugSourceRange(
+        final range = CompilerDebugSourceRange(
           length: textContent.value.length,
           debugMetadata: textContent.debugMetadata,
           text: textContent.value,
@@ -135,7 +135,7 @@ class Compiler {
     }
   }
 
-  Stats? generateStats() {
+  CompilerStats? generateStats() {
     if (_parsedStory == null) {
       return null;
     }
@@ -161,17 +161,17 @@ class Compiler {
     return null;
   }
 
-  void onError(String message, ErrorType errorType) {
+  void onError(String message, CompilerErrorType errorType) {
     switch (errorType) {
-      case ErrorType.author:
+      case CompilerErrorType.author:
         _authorMessages.add(message);
         break;
 
-      case ErrorType.warning:
+      case CompilerErrorType.warning:
         _warnings.add(message);
         break;
 
-      case ErrorType.error:
+      case CompilerErrorType.error:
         _errors.add(message);
         break;
     }
@@ -180,13 +180,13 @@ class Compiler {
       // Convert ErrorType to InkErrorType
       InkErrorType inkErrorType;
       switch (errorType) {
-        case ErrorType.author:
+        case CompilerErrorType.author:
           inkErrorType = InkErrorType.author;
           break;
-        case ErrorType.warning:
+        case CompilerErrorType.warning:
           inkErrorType = InkErrorType.warning;
           break;
-        case ErrorType.error:
+        case CompilerErrorType.error:
           inkErrorType = InkErrorType.error;
           break;
       }

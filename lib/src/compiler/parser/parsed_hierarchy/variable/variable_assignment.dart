@@ -12,14 +12,14 @@ import '../story.dart';
 import '../symbol_type.dart';
 import 'variable_reference.dart';
 
-class VariableAssignment extends ParsedObject {
+class ParsedVariableAssignment extends ParsedObject {
   RuntimeVariableAssignment? _runtimeAssignment;
 
   String get variableName => variableIdentifier.name;
 
-  final Identifier variableIdentifier;
-  Expression? expression;
-  ListDefinition? listDefinition;
+  final ParsedIdentifier variableIdentifier;
+  ParsedExpression? expression;
+  ParsedListDefinition? listDefinition;
   final bool isGlobalDeclaration;
   final bool isNewTemporaryDeclaration;
 
@@ -39,29 +39,29 @@ class VariableAssignment extends ParsedObject {
 
   bool get isDeclaration => isGlobalDeclaration || isNewTemporaryDeclaration;
 
-  VariableAssignment({
-    Expression? assignedExpression,
+  ParsedVariableAssignment({
+    ParsedExpression? assignedExpression,
     this.isGlobalDeclaration = false,
     bool isTemporaryNewDeclaration = false,
-    ListDefinition? listDef,
+    ParsedListDefinition? listDef,
     required this.variableIdentifier,
   }) : isNewTemporaryDeclaration = isTemporaryNewDeclaration,
        super() {
     // Defensive programming in case parsing of assignedExpression failed
     if (listDef != null) {
-      listDefinition = addContent<ListDefinition>(listDef);
+      listDefinition = addContent<ParsedListDefinition>(listDef);
       listDefinition!.variableAssignment = this;
 
       // List definitions are always global
       // isGlobalDeclaration = true; // This is already set in the parameter
     } else if (assignedExpression != null) {
-      expression = addContent<Expression>(assignedExpression);
+      expression = addContent<ParsedExpression>(assignedExpression);
     }
   }
 
   @override
   RuntimeObject? generateRuntimeObject() {
-    FlowBase? newDeclScope;
+    ParsedFlowBase? newDeclScope;
     if (isGlobalDeclaration) {
       newDeclScope = story;
     } else if (isNewTemporaryDeclaration) {
@@ -99,7 +99,7 @@ class VariableAssignment extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     // List definitions are checked for conflicts separately
@@ -107,13 +107,13 @@ class VariableAssignment extends ParsedObject {
       context.checkForNamingCollisions(
         this,
         variableIdentifier,
-        isGlobalDeclaration ? SymbolType.var_ : SymbolType.temp,
+        isGlobalDeclaration ? ParsedSymbolType.var_ : ParsedSymbolType.temp,
       );
     }
 
     // Initial VAR x = [intialValue] declaration, not re-assignment
     if (isGlobalDeclaration) {
-      final variableReference = castOrNull<VariableReference>(expression);
+      final variableReference = castOrNull<ParsedVariableReference>(expression);
       if (variableReference != null &&
           !variableReference.isConstantReference &&
           !variableReference.isListItemReference) {

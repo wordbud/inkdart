@@ -10,27 +10,27 @@ class _ParseSuccess {
 
 const _parseSuccess = _ParseSuccess();
 
-typedef ParseRule = dynamic Function();
-typedef ParseRuleReturn = dynamic;
+typedef CompilerParseRule = dynamic Function();
+typedef CompilerParseRuleReturn = dynamic;
 
-class StringParser {
-  ParseRule? parseRule;
+class CompilerStringParser {
+  CompilerParseRule? parseRule;
 
   static const parseSuccess = _parseSuccess;
-  static final numbersCharacterSet = CharacterSet('0123456789');
+  static final numbersCharacterSet = CompilerCharacterSet('0123456789');
 
   final List<String> _chars;
 
   void Function(String message, int index, [int? lineIndex, bool? isWarning])?
   errorHandler;
-  late final StringParserState state;
+  late final CompilerStringParserState state;
   bool hadError = false;
 
   late final String inputString;
 
-  StringParser(String str) : _chars = [] {
+  CompilerStringParser(String str) : _chars = [] {
     final strPreProc = preProcessInputString(str);
-    state = StringParserState();
+    state = CompilerStringParserState();
 
     if (str.isNotEmpty) {
       _chars.addAll(strPreProc.split(''));
@@ -59,7 +59,7 @@ class StringParser {
 
   int beginRule() => state.push();
 
-  ParseRuleReturn failRule(int expectedRuleId) {
+  CompilerParseRuleReturn failRule(int expectedRuleId) {
     state.pop(expectedRuleId);
     return null;
   }
@@ -68,7 +68,10 @@ class StringParser {
     state.pop(expectedRuleId);
   }
 
-  ParseRuleReturn succeedRule(int expectedRuleId, [ParseRuleReturn? result]) {
+  CompilerParseRuleReturn succeedRule(
+    int expectedRuleId, [
+    CompilerParseRuleReturn? result,
+  ]) {
     // Get state at point where this rule stared evaluating
     final stateAtSucceedRule = state.peek(expectedRuleId);
     final stateAtBeginRule = state.peekPenultimate();
@@ -89,16 +92,16 @@ class StringParser {
   }
 
   void Function(
-    ParseRuleReturn? result,
-    StringParserElement? startState,
-    StringParserElement endState,
+    CompilerParseRuleReturn? result,
+    CompilerStringParserElement? startState,
+    CompilerStringParserElement endState,
   )?
   ruleDidSucceed;
 
-  ParseRuleReturn expect(
-    ParseRule rule, [
+  CompilerParseRuleReturn expect(
+    CompilerParseRule rule, [
     String? message,
-    ParseRule? recoveryRule,
+    CompilerParseRule? recoveryRule,
   ]) {
     var result = parseObject(rule);
     if (result == null) {
@@ -201,7 +204,7 @@ class StringParser {
   // Structuring
   //--------------------------------
 
-  ParseRuleReturn parseObject(ParseRule rule) {
+  CompilerParseRuleReturn parseObject(CompilerParseRule rule) {
     final ruleId = beginRule();
     final stackHeightBefore = state.stackHeight;
     final result = rule();
@@ -219,7 +222,7 @@ class StringParser {
     return result;
   }
 
-  ParseRuleReturn parse(ParseRule rule) {
+  CompilerParseRuleReturn parse(CompilerParseRule rule) {
     final ruleId = beginRule();
 
     final result = rule();
@@ -233,7 +236,7 @@ class StringParser {
     return result;
   }
 
-  ParseRuleReturn? oneOf(List<ParseRule> array) {
+  CompilerParseRuleReturn? oneOf(List<CompilerParseRule> array) {
     for (final rule in array) {
       final result = parseObject(rule);
       if (result != null) {
@@ -244,9 +247,9 @@ class StringParser {
     return null;
   }
 
-  List<ParseRuleReturn>? oneOrMore(ParseRule rule) {
-    final results = <ParseRuleReturn>[];
-    ParseRuleReturn? result;
+  List<CompilerParseRuleReturn>? oneOrMore(CompilerParseRule rule) {
+    final results = <CompilerParseRuleReturn>[];
+    CompilerParseRuleReturn? result;
 
     do {
       result = parseObject(rule);
@@ -262,7 +265,7 @@ class StringParser {
     return null;
   }
 
-  ParseRule optional(ParseRule rule) {
+  CompilerParseRule optional(CompilerParseRule rule) {
     return () {
       final result = parseObject(rule);
       if (result == null) return parseSuccess;
@@ -272,12 +275,12 @@ class StringParser {
 
   // Return ParseSuccess instead the real result so that it gets excluded
   // from result arrays (e.g. Interleave)
-  ParseRule exclude(ParseRule rule) {
+  CompilerParseRule exclude(CompilerParseRule rule) {
     return () => parseObject(rule) != null ? parseSuccess : null;
   }
 
   // Combination of both of the above
-  ParseRule optionalExclude(ParseRule rule) {
+  CompilerParseRule optionalExclude(CompilerParseRule rule) {
     return () {
       parseObject(rule);
       return parseSuccess;
@@ -287,12 +290,12 @@ class StringParser {
   // Convenience method for creating more readable ParseString rules that can be combined
   // in other structuring rules (like OneOf etc)
   // e.g. OneOf(String("one"), String("two"))
-  ParseRule string(String str) {
+  CompilerParseRule string(String str) {
     return () => parseString(str);
   }
 
   void tryAddResultToList<T>(
-    ParseRuleReturn? result,
+    CompilerParseRuleReturn? result,
     List<T> list, [
     bool flatten = true,
   ]) {
@@ -315,9 +318,9 @@ class StringParser {
   }
 
   List<T> interleave<T>(
-    ParseRule ruleA,
-    ParseRule ruleB, [
-    ParseRule? untilTerminator,
+    CompilerParseRule ruleA,
+    CompilerParseRule ruleB, [
+    CompilerParseRule? untilTerminator,
     bool flatten = true,
   ]) {
     final ruleId = beginRule();
@@ -331,8 +334,8 @@ class StringParser {
       tryAddResultToList(firstA, results, flatten);
     }
 
-    ParseRuleReturn? lastMainResult;
-    ParseRuleReturn? outerResult;
+    CompilerParseRuleReturn? lastMainResult;
+    CompilerParseRuleReturn? outerResult;
     do {
       // "until" condition hit?
       if (untilTerminator != null && peek(untilTerminator) != null) {
@@ -440,7 +443,7 @@ class StringParser {
       parseCharactersFromString(str, false, maxCount);
 
   String? parseUntilCharactersFromCharSet(
-    CharacterSet charSet, [
+    CompilerCharacterSet charSet, [
     int maxCount = -1,
   ]) => parseCharactersFromCharSet(charSet, false, maxCount);
 
@@ -449,7 +452,7 @@ class StringParser {
     Object? maxCountOrShouldIncludeStrChars,
     int maxCount = -1,
   ]) {
-    final charSet = CharacterSet(str);
+    final charSet = CompilerCharacterSet(str);
     if (maxCountOrShouldIncludeStrChars is int) {
       return parseCharactersFromCharSet(
         charSet,
@@ -466,7 +469,7 @@ class StringParser {
   }
 
   String? parseCharactersFromCharSet(
-    CharacterSet charSet, [
+    CompilerCharacterSet charSet, [
     bool shouldIncludeChars = true,
     int maxCount = -1,
   ]) {
@@ -509,7 +512,7 @@ class StringParser {
     return null;
   }
 
-  ParseRuleReturn? peek(ParseRule rule) {
+  CompilerParseRuleReturn? peek(CompilerParseRule rule) {
     final ruleId = beginRule();
     final result = rule();
     cancelRule(ruleId);
@@ -518,12 +521,12 @@ class StringParser {
   }
 
   String parseUntil(
-    ParseRule stopRule, [
-    CharacterSet? pauseCharacters,
-    CharacterSet? endCharacters,
+    CompilerParseRule stopRule, [
+    CompilerCharacterSet? pauseCharacters,
+    CompilerCharacterSet? endCharacters,
   ]) {
     final ruleId = beginRule();
-    final pauseAndEnd = CharacterSet();
+    final pauseAndEnd = CompilerCharacterSet();
     if (pauseCharacters != null) {
       pauseAndEnd.set.addAll(pauseCharacters.set);
     }
@@ -533,7 +536,7 @@ class StringParser {
     }
 
     var parsedString = '';
-    ParseRuleReturn? ruleResultAtPause;
+    CompilerParseRuleReturn? ruleResultAtPause;
 
     // Keep attempting to parse strings up to the pause (and end) points.
     //  - At each of the pause points, attempt to parse according to the rule

@@ -11,11 +11,11 @@ import '../story.dart';
 import '../text.dart';
 import '../weave.dart';
 
-class ConditionalSingleBranch extends ParsedObject {
+class ParsedConditionalSingleBranch extends ParsedObject {
   RuntimeContainer? _contentContainer;
   RuntimeDivert? _conditionalDivert;
-  Expression? _ownExpression;
-  Weave? _innerWeave;
+  ParsedExpression? _ownExpression;
+  ParsedWeave? _innerWeave;
   // bool condition, e.g.:
   // { 5 == 4:
   //   - the true branch
@@ -29,9 +29,9 @@ class ConditionalSingleBranch extends ParsedObject {
   //    - 4: the value of x is four (ownExpression is the value 4)
   //    - 3: the value of x is three
   // }
-  Expression? get ownExpression => _ownExpression;
+  ParsedExpression? get ownExpression => _ownExpression;
 
-  set ownExpression(Expression? value) {
+  set ownExpression(ParsedExpression? value) {
     _ownExpression = value;
     if (_ownExpression != null) {
       addContent(_ownExpression!);
@@ -52,10 +52,10 @@ class ConditionalSingleBranch extends ParsedObject {
 
   RuntimeDivert? returnDivert;
 
-  ConditionalSingleBranch([List<ParsedObject>? content]) : super() {
+  ParsedConditionalSingleBranch([List<ParsedObject>? content]) : super() {
     // Branches are allowed to be empty
     if (content != null && content.isNotEmpty) {
-      _innerWeave = Weave(content);
+      _innerWeave = ParsedWeave(content);
       addContent(_innerWeave!);
     }
   }
@@ -73,7 +73,7 @@ class ConditionalSingleBranch extends ParsedObject {
     // Check for common mistake, of putting "else:" instead of "- else:"
     if (_innerWeave != null) {
       for (final c in _innerWeave!.content) {
-        final text = castOrNull<Text>(c);
+        final text = castOrNull<ParsedText>(c);
         if (text != null) {
           // Don't need to trim at the start since the parser handles that already
           if (text.text.startsWith('else:')) {
@@ -162,7 +162,7 @@ class ConditionalSingleBranch extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     if (_conditionalDivert == null || _contentContainer == null) {
       throw Exception();
     }

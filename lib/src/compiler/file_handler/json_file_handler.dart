@@ -1,6 +1,6 @@
 import '../i_file_handler.dart';
 
-class JsonFileHandler implements IFileHandler {
+class JsonFileHandler implements CompilerIFileHandler {
   final Map<String, String> fileHierarchy;
 
   JsonFileHandler(this.fileHierarchy);

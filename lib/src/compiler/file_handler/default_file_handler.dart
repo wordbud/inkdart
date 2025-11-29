@@ -5,7 +5,7 @@ import '../i_file_handler.dart';
 // INCLUDE statements are parsed. Since the JavaScript parser can be executed in
 // different environments, we let the user decide which FileHandler is best for
 // their use-case. See PosixFileHandler and JsonFileHandler.
-class DefaultFileHandler implements IFileHandler {
+class DefaultFileHandler implements CompilerIFileHandler {
   final String? rootPath;
 
   DefaultFileHandler([this.rootPath]);

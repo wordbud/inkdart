@@ -7,9 +7,10 @@ import '../object.dart';
 import '../story.dart';
 import '../symbol_type.dart';
 
-class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
+class ParsedGather extends ParsedObject
+    implements RuntimeINamedContent, ParsedIWeavePoint {
   @override
-  Identifier? identifier;
+  ParsedIdentifier? identifier;
 
   @override
   String get name => identifier?.name ?? '';
@@ -23,7 +24,7 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   @override
   final int indentationDepth;
 
-  Gather(Identifier? identifier, this.indentationDepth) : super() {
+  ParsedGather(ParsedIdentifier? identifier, this.indentationDepth) : super() {
     if (identifier != null) this.identifier = identifier;
   }
 
@@ -52,14 +53,14 @@ class Gather extends ParsedObject implements RuntimeINamedContent, IWeavePoint {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     if (identifier != null && (identifier!.name).isNotEmpty) {
       context.checkForNamingCollisions(
         this,
         identifier!,
-        SymbolType.subFlowAndWeave,
+        ParsedSymbolType.subFlowAndWeave,
       );
     }
   }

@@ -14,7 +14,7 @@ import 'path.dart';
 import 'story.dart';
 import 'variable/variable_reference.dart';
 
-class FunctionCall extends Expression {
+class ParsedFunctionCall extends ParsedExpression {
   static bool isBuiltIn(String name) {
     if (RuntimeNativeFunctionCall.callExistsWithName(name)) {
       return true;
@@ -30,14 +30,14 @@ class FunctionCall extends Expression {
         name == 'READ_COUNT';
   }
 
-  late final Divert _proxyDivert;
-  Divert get proxyDivert => _proxyDivert;
-  DivertTarget? _divertTargetToCount;
-  VariableReference? _variableReferenceToCount;
+  late final ParsedDivert _proxyDivert;
+  ParsedDivert get proxyDivert => _proxyDivert;
+  ParsedDivertTarget? _divertTargetToCount;
+  ParsedVariableReference? _variableReferenceToCount;
 
-  String get name => (_proxyDivert.target as Path).firstComponent ?? '';
+  String get name => (_proxyDivert.target as ParsedPath).firstComponent ?? '';
 
-  List<Expression> get args => _proxyDivert.args;
+  List<ParsedExpression> get args => _proxyDivert.args;
 
   RuntimeDivert get runtimeDivert => _proxyDivert.runtimeDivert;
 
@@ -59,10 +59,11 @@ class FunctionCall extends Expression {
 
   bool shouldPopReturnedValue = false;
 
-  FunctionCall(Identifier functionName, List<Expression> args) : super() {
-    final proxyDivert = Divert(Path([functionName]), args);
+  ParsedFunctionCall(ParsedIdentifier functionName, List<ParsedExpression> args)
+    : super() {
+    final proxyDivert = ParsedDivert(ParsedPath([functionName]), args);
     proxyDivert.isFunctionCall = true;
-    _proxyDivert = addContent<Divert>(proxyDivert) as Divert;
+    _proxyDivert = addContent<ParsedDivert>(proxyDivert) as ParsedDivert;
   }
 
   @override
@@ -87,8 +88,8 @@ class FunctionCall extends Expression {
 
       container.addContentObj(RuntimeControlCommand.turns());
     } else if (isTurnsSince || isReadCount) {
-      final divertTarget = castOrNull<DivertTarget>(args[0]);
-      final variableDivertTarget = castOrNull<VariableReference>(args[0]);
+      final divertTarget = castOrNull<ParsedDivertTarget>(args[0]);
+      final variableDivertTarget = castOrNull<ParsedVariableReference>(args[0]);
 
       if (args.length != 1 ||
           (divertTarget == null && variableDivertTarget == null)) {
@@ -124,7 +125,7 @@ class FunctionCall extends Expression {
 
       // We can type check single values, but not complex expressions
       for (var ii = 0; ii < args.length; ii += 1) {
-        final num = castOrNull<NumberExpression>(args[ii]);
+        final num = castOrNull<ParsedNumberExpression>(args[ii]);
         if (num != null && !num.isInt()) {
           final paramName = ii == 0 ? 'minimum' : 'maximum';
           error('RANDOM\'s $paramName parameter should be an integer');
@@ -139,7 +140,7 @@ class FunctionCall extends Expression {
         error('SEED_RANDOM should take 1 parameter - an integer seed');
       }
 
-      final num = castOrNull<NumberExpression>(args[0]);
+      final num = castOrNull<ParsedNumberExpression>(args[0]);
       if (num != null && !num.isInt()) {
         error('SEED_RANDOM\'s parameter should be an integer seed');
       }
@@ -221,7 +222,7 @@ class FunctionCall extends Expression {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     // If we aren't using the proxy divert after all (e.g. if

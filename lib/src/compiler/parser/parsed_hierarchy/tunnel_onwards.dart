@@ -11,13 +11,13 @@ import 'divert/divert.dart';
 import 'object.dart';
 import 'story.dart';
 
-class TunnelOnwards extends ParsedObject {
+class ParsedTunnelOnwards extends ParsedObject {
   RuntimeDivertTargetValue? _overrideDivertTarget;
 
-  Divert? _divertAfter;
-  Divert? get divertAfter => _divertAfter;
+  ParsedDivert? _divertAfter;
+  ParsedDivert? get divertAfter => _divertAfter;
 
-  set divertAfter(Divert? value) {
+  set divertAfter(ParsedDivert? value) {
     _divertAfter = value;
     if (_divertAfter != null) {
       addContent(_divertAfter!);
@@ -93,7 +93,7 @@ class TunnelOnwards extends ParsedObject {
   }
 
   @override
-  void resolveReferences(Story context) {
+  void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
     if (divertAfter != null && divertAfter!.targetContent != null) {
