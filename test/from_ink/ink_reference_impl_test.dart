@@ -1839,7 +1839,7 @@ This is the {first|second|third} time.
         expect(
           continueMaximally(story).replaceAll("\r", ""),
           equals(
-            """". four .
+            """. four .
 . fifteen .
 . thirty-seven .
 . one hundred and one .

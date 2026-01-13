@@ -17,7 +17,8 @@ class ParsedSequence extends ParsedObject {
 
   final List<ParsedSequenceDivertToResolve> _sequenceDivertsToResolve = [];
   late final List<ParsedObject> _sequenceElements;
-  final ParsedSequenceType _sequenceType;
+  // Store as int to support combined bit flags (e.g., shuffle | once)
+  final int _sequenceType;
 
   //----------------------------
   // CONSTRUCTORS
@@ -85,12 +86,10 @@ class ParsedSequence extends ParsedObject {
     container.addContentObj(RuntimeControlCommand.evalStart());
     container.addContentObj(RuntimeControlCommand.visitIndex());
 
-    final once = (_sequenceType.value & ParsedSequenceType.once.value) > 0;
-    final cycle = (_sequenceType.value & ParsedSequenceType.cycle.value) > 0;
-    final stopping =
-        (_sequenceType.value & ParsedSequenceType.stopping.value) > 0;
-    final shuffle =
-        (_sequenceType.value & ParsedSequenceType.shuffle.value) > 0;
+    final once = (_sequenceType & ParsedSequenceType.once.value) > 0;
+    final cycle = (_sequenceType & ParsedSequenceType.cycle.value) > 0;
+    final stopping = (_sequenceType & ParsedSequenceType.stopping.value) > 0;
+    final shuffle = (_sequenceType & ParsedSequenceType.shuffle.value) > 0;
 
     var seqBranchCount = _sequenceElements.length;
     if (once) {

@@ -2615,8 +2615,7 @@ class CompilerInkParser extends CompilerStringParser {
     // that could potentially have conflicts first.
 
     // Explicit sequence annotation?
-    final explicitSeqType =
-        parseObject(_sequenceTypeAnnotation) as ParsedSequenceType?;
+    final explicitSeqType = parseObject(_sequenceTypeAnnotation) as int?;
 
     if (explicitSeqType != null) {
       final contentLists =
@@ -2736,10 +2735,10 @@ class CompilerInkParser extends CompilerStringParser {
     _whitespace();
 
     // Default sequence type
-    var seqType = ParsedSequenceType.stopping;
+    var seqType = ParsedSequenceType.stopping.value;
 
     // Optional explicit sequence type
-    final parsedSeqType = parse(_sequenceTypeAnnotation) as ParsedSequenceType?;
+    final parsedSeqType = parse(_sequenceTypeAnnotation) as int?;
 
     if (parsedSeqType != null) {
       seqType = parsedSeqType;
@@ -2755,10 +2754,10 @@ class CompilerInkParser extends CompilerStringParser {
   }
 
   CompilerParseRuleReturn? _sequenceTypeAnnotation() {
-    var annotation =
-        parse(_sequenceTypeSymbolAnnotation) as ParsedSequenceType?;
+    // Returns int (combined bit flags) for sequence type
+    var annotation = parse(_sequenceTypeSymbolAnnotation) as int?;
 
-    annotation ??= parse(_sequenceTypeWordAnnotation) as ParsedSequenceType?;
+    annotation ??= parse(_sequenceTypeWordAnnotation) as int?;
 
     if (annotation == null) {
       return null;
@@ -2798,7 +2797,8 @@ class CompilerInkParser extends CompilerStringParser {
       return null;
     }
 
-    return ParsedSequenceType.values.firstWhere((e) => e.value == sequenceType);
+    // Return the combined int value (supports combinations like shuffle | once)
+    return sequenceType;
   }
 
   CompilerParseRuleReturn? _sequenceTypeWordAnnotation() {
@@ -2822,10 +2822,8 @@ class CompilerInkParser extends CompilerStringParser {
       }
     }
 
-    return ParsedSequenceType.values.firstWhere(
-      (e) => e.value == combinedSequenceType,
-      orElse: () => ParsedSequenceType.stopping, // Default fallback
-    );
+    // Return the combined int value (supports combinations like shuffle | once)
+    return combinedSequenceType;
   }
 
   ParsedSequenceType? _sequenceTypeSingleWord() {
