@@ -233,7 +233,10 @@ class ParsedWeave extends ParsedObject {
           // Other object
           // May be complex object that contains statements - e.g. a multi-line
           // conditional
-          addGeneralRuntimeContent(obj.runtimeObject);
+          final runtime = obj.generateRuntimeObject();
+          if (runtime != null) {
+            addGeneralRuntimeContent(runtime);
+          }
         }
       }
     }

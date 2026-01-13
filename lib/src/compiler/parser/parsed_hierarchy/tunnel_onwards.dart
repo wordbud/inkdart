@@ -47,7 +47,9 @@ class ParsedTunnelOnwards extends ParsedObject {
       // Generate runtime object's generated code and steal the arguments
       // runtime code
       final returnRuntimeObj = divertAfter!.generateRuntimeObject();
-      final returnRuntimeContainer = returnRuntimeObj as RuntimeContainer?;
+      final returnRuntimeContainer = castOrNull<RuntimeContainer>(
+        returnRuntimeObj,
+      );
       if (returnRuntimeContainer != null) {
         // Steal all code for generating arguments from the divert
         final args = divertAfter!.args;
@@ -60,8 +62,9 @@ class ParsedTunnelOnwards extends ParsedObject {
             ii < returnRuntimeContainer.content.length;
             ii += 1
           ) {
-            final cmd =
-                returnRuntimeContainer.content[ii] as RuntimeControlCommand?;
+            final cmd = castOrNull<RuntimeControlCommand>(
+              returnRuntimeContainer.content[ii],
+            );
             if (cmd != null) {
               if (evalStart == -1 &&
                   cmd.commandType == RuntimeControlCommandType.evalStart) {

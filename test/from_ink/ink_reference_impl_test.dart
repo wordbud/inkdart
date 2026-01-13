@@ -2740,7 +2740,7 @@ x = {x}, y = {y}
           returnTextOutput: true,
         );
         expect(
-          (funcResult2 as (Object, String)).$2,
+          (funcResult2 as (Object?, String)).$2,
           equals("This is a function without a return value\n"),
         );
         expect((funcResult2).$1, isNull);

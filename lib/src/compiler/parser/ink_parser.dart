@@ -431,8 +431,14 @@ class CompilerInkParser extends CompilerStringParser {
 
   ParsedChoice? _choice() {
     var onceOnlyChoice = true;
-    var bullets =
-        interleave<String>(optionalExclude(_whitespace), string("*")) ?? [];
+    var bullets = interleave<String>(optionalExclude(_whitespace), string("*"));
+    if (bullets == null) {
+      bullets = interleave<String>(optionalExclude(_whitespace), string("+"));
+      if (bullets == null) {
+        return null;
+      }
+      onceOnlyChoice = false;
+    }
 
     // Optional name for the choice
     final optionalName = parse(_bracketedName) as ParsedIdentifier?;
@@ -854,16 +860,14 @@ class CompilerInkParser extends CompilerStringParser {
   List<ParsedConditionalSingleBranch>? _multilineConditionalBranches() {
     _multilineWhitespace();
 
-    final multipleConditions =
-        oneOrMore(_singleMultilineCondition)
-            as List<ParsedConditionalSingleBranch>?;
+    final multipleConditions = oneOrMore(_singleMultilineCondition);
     if (multipleConditions == null) {
       return null;
     }
 
     _multilineWhitespace();
 
-    return multipleConditions;
+    return multipleConditions.cast<ParsedConditionalSingleBranch>();
   }
 
   ParsedConditionalSingleBranch? _singleMultilineCondition() {
@@ -977,7 +981,7 @@ class CompilerInkParser extends CompilerStringParser {
     }
 
     // Warn about accidentally writing "return" without "~"
-    final firstText = result[0] as ParsedText?;
+    final firstText = castOrNull<ParsedText>(result[0]);
     if (firstText != null &&
         firstText.text.isNotEmpty &&
         firstText.text.startsWith("return")) {
@@ -2112,6 +2116,10 @@ class CompilerInkParser extends CompilerStringParser {
 
     expect(string(")"), "closing ')' for parameter list");
 
+    // If no parameters, create an empty list so that this method is type safe
+    // and doesn't attempt to return the ParseSuccess object
+    flowArguments ??= [];
+
     return flowArguments;
   }
 
@@ -2371,15 +2379,18 @@ class CompilerInkParser extends CompilerStringParser {
   ParsedListDefinition? _listDefinition() {
     _anyWhitespace();
 
-    final allElements =
-        _separatedList(_listElementDefinition, _listElementDefinitionSeparator)
-            as List<ParsedListElementDefinition>?;
+    final elementsList = _separatedList(
+      _listElementDefinition,
+      _listElementDefinitionSeparator,
+    );
 
-    if (allElements == null) {
+    if (elementsList == null) {
       return null;
     }
 
-    return ParsedListDefinition(allElements);
+    return ParsedListDefinition(
+      elementsList.cast<ParsedListElementDefinition>(),
+    );
   }
 
   String? _listElementDefinitionSeparator() {
@@ -2763,6 +2774,7 @@ class CompilerInkParser extends CompilerStringParser {
 
     return ParsedSequenceType.values.firstWhere(
       (e) => e.value == combinedSequenceType,
+      orElse: () => ParsedSequenceType.stopping, // Default fallback
     );
   }
 
@@ -2864,13 +2876,12 @@ class CompilerInkParser extends CompilerStringParser {
   List<ParsedContentList>? _innerMultilineSequenceObjects() {
     _multilineWhitespace();
 
-    final contentLists =
-        oneOrMore(_singleMultilineSequenceElement) as List<ParsedContentList>?;
+    final contentLists = oneOrMore(_singleMultilineSequenceElement);
     if (contentLists == null) {
       return null;
     }
 
-    return contentLists;
+    return contentLists.cast<ParsedContentList>();
   }
 
   ParsedContentList? _singleMultilineSequenceElement() {
