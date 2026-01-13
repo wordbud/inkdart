@@ -231,14 +231,12 @@ Shuffle once: {f_shuffle_once()} {f_shuffle_once()} {f_shuffle_once()} {f_shuffl
 
         final story = _compileString(storyStr, mode: _testState!.mode);
         // Note: The shuffle sequence outputs differ from the C# reference
-        // implementation
-        // because Dart's Random class uses a different PRNG algorithm than C#'s
-        // System.Random.
+        // implementation because Dart's Random class uses a different PRNG
+        // algorithm than C#'s System.Random.
         // However, the behavior is still correct and deterministic (same seed
-        // produces same output).
-        // The non-shuffle sequences (once, stopping, default, cycle) match C#
-        // exactly since
-        // they don't use random number generation.
+        // produces same output). The non-shuffle sequences (once, stopping,
+        // default, cycle) match C# exactly since they don't use random number
+        // generation.
         expect(
           _continueMaximally(story),
           equals(
