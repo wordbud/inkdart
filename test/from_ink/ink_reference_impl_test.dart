@@ -3,7 +3,6 @@ import 'package:inkdart/inkdart.dart';
 import 'package:inkdart/src/compiler/compiler.dart';
 import 'package:inkdart/src/compiler/parser/comment_eliminator.dart';
 import 'package:inkdart/src/compiler/parser/character_range.dart';
-import 'package:inkdart/src/compiler/parser/character_set.dart';
 import 'package:inkdart/src/compiler/parser/string_parser/string_parser.dart';
 import 'package:inkdart/src/runtime_engine/path.dart';
 import 'package:inkdart/src/runtime_engine/error.dart';
@@ -4201,44 +4200,8 @@ String _generateIdentifierFromCharacterRange(
   return buffer.toString();
 }
 
-// Need to make listAllCharacterRanges accessible - for now, we'll duplicate the
-// list
-// TODO: Make this public in CompilerInkParser or provide a public accessor
 List<CompilerCharacterRange> _listAllCharacterRanges() {
-  return [
-    CompilerCharacterRange.define(
-      "\u0041",
-      "\u007A",
-      CompilerCharacterSet()..addRange("\u005B", "\u0060"),
-    ),
-    CompilerCharacterRange.define("\u0100", "\u017F"),
-    CompilerCharacterRange.define("\u0180", "\u024F"),
-    CompilerCharacterRange.define(
-      "\u0370",
-      "\u03FF",
-      CompilerCharacterSet()
-        ..addRange("\u0378", "\u0385")
-        ..addCharacters("\u0374\u0375\u0378\u0387\u038B\u038D\u03A2"),
-    ),
-    CompilerCharacterRange.define(
-      "\u0400",
-      "\u04FF",
-      CompilerCharacterSet()..addRange("\u0482", "\u0489"),
-    ),
-    CompilerCharacterRange.define(
-      "\u0530",
-      "\u058F",
-      CompilerCharacterSet()
-        ..addCharacters("\u0530")
-        ..addRange("\u0557", "\u0560")
-        ..addRange("\u0588", "\u058E"),
-    ),
-    CompilerCharacterRange.define("\u0590", "\u05FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u0600", "\u06FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\uAC00", "\uD7AF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u0080", "\u00FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u4E00", "\u9FFF", CompilerCharacterSet()),
-  ];
+  return CompilerInkParser.listAllCharacterRanges();
 }
 
 // ============ASSOCIATED CLASSES & ENUMS============

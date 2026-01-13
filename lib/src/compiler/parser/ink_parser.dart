@@ -132,7 +132,9 @@ class CompilerInkParser extends CompilerStringParser {
   /// names. Returns an array of CharacterRange representing all of the
   /// currently supported non-ASCII character ranges that can be used in
   /// identifier names.
-  static List<CompilerCharacterRange> _listAllCharacterRanges() => [
+  ///
+  /// (Public API so it can be used in tests)
+  static List<CompilerCharacterRange> listAllCharacterRanges() => [
     _latinBasic,
     _latinExtendedA,
     _latinExtendedB,
@@ -423,7 +425,7 @@ class CompilerInkParser extends CompilerStringParser {
   void _extendIdentifierCharacterRanges(
     CompilerCharacterSet identifierCharSet,
   ) {
-    final characterRanges = _listAllCharacterRanges();
+    final characterRanges = listAllCharacterRanges();
     for (final charRange in characterRanges) {
       identifierCharSet.addCharacters(charRange.toCharacterSet());
     }
