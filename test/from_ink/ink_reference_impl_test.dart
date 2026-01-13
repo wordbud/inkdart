@@ -1857,7 +1857,7 @@ This is the {first|second|third} time.
         // string expressions
         // So output is: My name is "Joe"
         final story = compileString(
-          'My name is ""{""J{""o""}e""}""',
+          'My name is "{"J{"o"}e"}"',
           mode: _testState!.mode,
         );
         expect(continueMaximally(story), equals('My name is "Joe"\n'));
@@ -2771,9 +2771,9 @@ In tunnel.
 
 === function function_to_evaluate() ===
     { zero_equals_(1):
-        ~ return ""WRONG""
+        ~ return "WRONG"
     - else:
-        ~ return ""RIGHT""
+        ~ return "RIGHT"
     }
 
 === function zero_equals_(k) ===
@@ -4104,9 +4104,9 @@ CONST b$identifier = 3
 
           final storyStr =
               """
-CONST $identifier pi = 3.1415
-CONST $identifier a = "World"
-CONST $identifier b = 3
+CONST ${identifier}pi = 3.1415
+CONST ${identifier}a = "World"
+CONST ${identifier}b = 3
 """;
 
           final compiledStory = compileStringWithoutRuntime(storyStr);
@@ -4149,9 +4149,9 @@ VAR b$identifier = 3
 
             final storyStr =
                 """
-VAR $identifier pi = 3.1415
-VAR $identifier a = "World"
-VAR $identifier b = 3
+VAR ${identifier}pi = 3.1415
+VAR ${identifier}a = "World"
+VAR ${identifier}b = 3
 """;
 
             final compiledStory = compileStringWithoutRuntime(storyStr);
@@ -4189,9 +4189,9 @@ VAR z$rangeString = -> divert$rangeString
 
           final storyStr =
               """
-VAR $rangeString z = -> $rangeString divert
+VAR ${rangeString}z = -> ${rangeString}divert
 
-== $rangeString divert ==
+== ${rangeString}divert ==
 -> END
 """;
 

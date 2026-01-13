@@ -2903,7 +2903,9 @@ class CompilerInkParser extends CompilerStringParser {
         _statementsAtLevel(CompilerStatementLevel.innerBlock)
             as List<ParsedObject>?;
 
-    if (content == null) {
+    // Note: In Dart, _statementsAtLevel returns [] instead of null for empty
+    // content, so we need to check for empty list as well as null
+    if (content == null || content.isEmpty) {
       _multilineWhitespace();
     } else {
       // Add newline at the start of each branch
