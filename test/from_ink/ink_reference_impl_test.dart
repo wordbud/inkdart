@@ -2692,7 +2692,7 @@ Hello {x}.
 CONST pi = 3.1415
 CONST pi = 3.1415
 
-CONST x = ""Hello""
+CONST x = "Hello"
 CONST x = "World"
 
 CONST y = 3
