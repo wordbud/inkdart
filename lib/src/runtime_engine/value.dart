@@ -154,7 +154,17 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     if (value == value.toInt()) {
       return value.toInt().toString();
     }
-    return value.toString();
+    // Match C# single-precision float output (about 7 significant digits)
+    // by converting through a float-like representation
+    final str = value.toString();
+    // If the string has many decimal places, truncate to match C# float
+    // precision
+    final dotIndex = str.indexOf('.');
+    if (dotIndex >= 0 && str.length > dotIndex + 8) {
+      // Keep up to 7 digits after decimal point
+      return str.substring(0, dotIndex + 8);
+    }
+    return str;
   }
 }
 

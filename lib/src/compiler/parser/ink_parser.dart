@@ -2373,6 +2373,7 @@ class CompilerInkParser extends CompilerStringParser {
     return ParsedVariableAssignment(
       variableIdentifier: varName,
       listDef: definition,
+      isGlobalDeclaration: true, // List definitions are always global
     );
   }
 

@@ -375,6 +375,9 @@ class ParsedStory extends ParsedFlowBase {
     final parentContainer = castOrNull<RuntimeContainer>(container.parent);
     if (parentContainer != null) {
       final contentIdx = parentContainer.content.indexOf(container);
+      if (contentIdx < 0) {
+        return; // Container not found in parent's content
+      }
       parentContainer.content.removeAt(contentIdx);
 
       final dm = container.ownDebugMetadata;
