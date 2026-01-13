@@ -8,8 +8,10 @@ import '../argument.dart';
 import '../choice.dart';
 import '../divert/divert.dart';
 import '../divert/divert_target.dart';
+import '../gather/gather.dart';
 import '../identifier.dart';
 import '../object.dart';
+import '../path.dart';
 import '../return_type.dart';
 import '../story.dart';
 import '../symbol_type.dart';
@@ -407,9 +409,8 @@ abstract class ParsedFlowBase extends ParsedObject
     // Implicit final gather in top level story for ending without warning that
     // you run out of content
     if (isRootStory) {
-      // These will be created later, so we'll use dynamic for now
-      // weaveObjs.add(new Gather(null, 1));
-      // weaveObjs.add(new Divert(new Path(Identifier.Done())));
+      weaveObjs.add(ParsedGather(null, 1));
+      weaveObjs.add(ParsedDivert(ParsedPath(ParsedIdentifier.done())));
     }
 
     final finalContent = <ParsedObject>[];

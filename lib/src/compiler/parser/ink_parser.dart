@@ -765,41 +765,90 @@ class CompilerInkParser extends CompilerStringParser {
       // { initialQueryExpression:
       //    ... match the expression
       // }
-      var earlierBranchesHaveOwnExpression = false;
-      for (var ii = 0; ii < alternatives.length; ++ii) {
-        final branch = alternatives[ii];
-        final isLast = ii == alternatives.length - 1;
+      if (initialQueryExpression != null) {
+        var earlierBranchesHaveOwnExpression = false;
+        for (var ii = 0; ii < alternatives.length; ++ii) {
+          final branch = alternatives[ii];
+          final isLast = ii == alternatives.length - 1;
 
-        // Matching equality with initial query expression
-        // We set this flag even for the "else" clause so that
-        // it knows to tidy up the evaluation stack at the end
+          // Matching equality with initial query expression
+          // We set this flag even for the "else" clause so that
+          // it knows to tidy up the evaluation stack at the end
 
-        // Match query
-        if (branch.ownExpression != null) {
-          branch.matchingEquality = true;
-          earlierBranchesHaveOwnExpression = true;
-        } else if (earlierBranchesHaveOwnExpression && isLast) {
-          // Else (final branch)
-          branch.matchingEquality = true;
-          branch.isElse = true;
-        } else {
-          // Binary condition:
-          // { trueOrFalse:
-          //    - when true
-          //    - when false
-          // }
-          if (!isLast && alternatives.length > 2) {
-            errorWithParsedObject(
-              "Only final branch can be an 'else'. Did you miss a ':'?",
-              branch,
-            );
+          // Match query
+          if (branch.ownExpression != null) {
+            branch.matchingEquality = true;
+            earlierBranchesHaveOwnExpression = true;
+          } else if (earlierBranchesHaveOwnExpression && isLast) {
+            // Else (final branch)
+            branch.matchingEquality = true;
+            branch.isElse = true;
           } else {
-            if (ii == 0) {
-              branch.isTrueBranch = true;
+            // Binary condition:
+            // { trueOrFalse:
+            //    - when true
+            //    - when false
+            // }
+            if (!isLast && alternatives.length > 2) {
+              errorWithParsedObject(
+                "Only final branch can be an 'else'. Did you miss a ':'?",
+                branch,
+              );
             } else {
-              branch.isElse = true;
+              if (ii == 0) {
+                branch.isTrueBranch = true;
+              } else {
+                branch.isElse = true;
+              }
             }
           }
+        }
+      } else {
+        // No initial query, so just a multi-line conditional. e.g.:
+        // {
+        //   - x > 3:  greater than three
+        //   - x == 3: equal to three
+        //   - x < 3:  less than three
+        // }
+        for (var ii = 0; ii < alternatives.length; ++ii) {
+          final alt = alternatives[ii];
+          final isLast = ii == alternatives.length - 1;
+          if (alt.ownExpression == null) {
+            if (isLast) {
+              alt.isElse = true;
+            } else {
+              if (alt.isElse) {
+                // Do we ALSO have a valid "else" at the end? Let's report
+                // the error there.
+                final finalClause = alternatives[alternatives.length - 1];
+                if (finalClause.isElse) {
+                  errorWithParsedObject(
+                    "Multiple 'else' cases. Can have a maximum of one, at "
+                    "the end.",
+                    finalClause,
+                  );
+                } else {
+                  errorWithParsedObject(
+                    "'else' case in conditional should always be the final "
+                    "one",
+                    alt,
+                  );
+                }
+              } else {
+                errorWithParsedObject(
+                  "Branch doesn't have condition. Are you missing a ':'? ",
+                  alt,
+                );
+              }
+            }
+          }
+        }
+
+        if (alternatives.length == 1 && alternatives[0].ownExpression == null) {
+          errorWithParsedObject(
+            "Condition block with no conditions",
+            alternatives[0],
+          );
         }
       }
     }

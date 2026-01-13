@@ -839,7 +839,10 @@ VAR x = 3
 
         final story = compileString(storyStr, mode: _testState!.mode);
 
-        expect(story.currentText, equals("other\nother\nother\nother\n"));
+        expect(
+          continueMaximally(story),
+          equals("other\nother\nother\nother\n"),
+        );
       });
 
       test('TestEmpty', () {

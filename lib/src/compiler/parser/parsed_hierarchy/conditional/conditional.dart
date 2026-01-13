@@ -55,7 +55,8 @@ class ParsedConditional extends ParsedObject {
     // "duplicate" operation for the original switched value. If there's
     // no final else clause and we fall all the way through, we need to
     // clean up. (An else clause doesn't dup but it *does* pop)
-    if (_branches.isNotEmpty &&
+    if (_initialCondition != null &&
+        _branches.isNotEmpty &&
         _branches[0].ownExpression != null &&
         !_branches[_branches.length - 1].isElse) {
       container.addContentObj(RuntimeControlCommand.popEvaluatedValue());

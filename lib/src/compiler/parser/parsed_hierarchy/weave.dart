@@ -44,6 +44,7 @@ class ParsedWeave extends ParsedObject {
   RuntimeContainer? _currentContainer;
   final int _baseIndentIndex;
   int _choiceCount = 0;
+  int _unnamedGatherCount = 0;
   RuntimeContainer? _rootContainer;
   final Map<String, ParsedIWeavePoint> _namedWeavePoints = {};
 
@@ -258,6 +259,12 @@ class ParsedWeave extends ParsedObject {
     _hasSeenChoiceInSection = false;
 
     final gatherContainer = gather.runtimeContainer;
+
+    if (gather.name.isEmpty) {
+      // Use disallowed character so it's impossible to have a name collision
+      gatherContainer.name = 'g-$_unnamedGatherCount';
+      _unnamedGatherCount++;
+    }
 
     if (autoEnter) {
       if (_currentContainer == null) {
