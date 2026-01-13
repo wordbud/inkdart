@@ -75,7 +75,7 @@ class Compiler {
   //----------------------------
   // PUBLIC METHODS
 
-  RuntimeStory compile() {
+  RuntimeStory? compile() {
     _parser = CompilerInkParser(
       inputString,
       _options.sourceFilename,
@@ -128,7 +128,7 @@ class Compiler {
       _runtimeStory = null;
     }
 
-    return runtimeStory;
+    return _runtimeStory;
   }
 
   void retrieveDebugSourceForLatestContent() {

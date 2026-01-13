@@ -12,6 +12,9 @@ class CompilerCommentEliminator extends CompilerStringParser {
 
   final CompilerCharacterSet _commentOrNewlineStartCharacter =
       CompilerCharacterSet("/\r\n");
+  final CompilerCharacterSet _commentBlockEndCharacter = CompilerCharacterSet(
+    "*",
+  );
   final CompilerCharacterSet _newlineCharacters = CompilerCharacterSet("\n\r");
 
   //----------------------------
@@ -74,6 +77,12 @@ class CompilerCommentEliminator extends CompilerStringParser {
 
     final startLineIndex = lineIndex;
 
+    final commentResult = parseUntil(
+      string("*/"),
+      _commentBlockEndCharacter,
+      null,
+    );
+
     if (!endOfInput) {
       parseString("*/");
     }
@@ -81,6 +90,11 @@ class CompilerCommentEliminator extends CompilerStringParser {
     // Count the number of lines that were inside the block, and replicate
     // them as newlines so that the line indexing still works from the
     // original source
-    return "\n" * (lineIndex - startLineIndex);
+    if (commentResult != null) {
+      return "\n" * (lineIndex - startLineIndex);
+    }
+
+    // No comment at all
+    return null;
   }
 }

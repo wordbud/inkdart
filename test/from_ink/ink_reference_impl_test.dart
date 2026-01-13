@@ -70,6 +70,15 @@ RuntimeStory compileString(
     expect(runtimeStory, isNotNull);
   }
 
+  // When testing errors, compilation might fail and return null
+  if (runtimeStory == null) {
+    // Return a dummy story for error testing scenarios
+    // The test should check hadError() rather than using the story
+    return RuntimeStory.fromJson(
+      '{"inkVersion":21,"root":["done"],"listDefs":{}}',
+    );
+  }
+
   runtimeStory.onError = (String message, InkErrorType type) {
     onError(message, type);
   };
