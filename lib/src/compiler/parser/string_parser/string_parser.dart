@@ -277,7 +277,7 @@ class CompilerStringParser {
     return () => parseString(str);
   }
 
-  List<T> interleave<T>(
+  List<T>? interleave<T>(
     CompilerParseRule ruleA,
     CompilerParseRule ruleB, [
     CompilerParseRule? untilTerminator,
@@ -289,7 +289,8 @@ class CompilerStringParser {
     // First outer padding
     final firstA = parseObject(ruleA);
     if (firstA == null) {
-      return failRule(ruleId) as List<T>;
+      failRule(ruleId);
+      return null;
     } else {
       _tryAddResultToList(firstA, results, flatten);
     }
@@ -330,7 +331,8 @@ class CompilerStringParser {
         remainingLength > 0);
 
     if (results.isEmpty) {
-      return failRule(ruleId) as List<T>;
+      failRule(ruleId);
+      return null;
     }
 
     return succeedRule(ruleId, results) as List<T>;
@@ -481,7 +483,7 @@ class CompilerStringParser {
     return result;
   }
 
-  String parseUntil(
+  String? parseUntil(
     CompilerParseRule stopRule, [
     CompilerCharacterSet? pauseCharacters,
     CompilerCharacterSet? endCharacters,
@@ -547,7 +549,8 @@ class CompilerStringParser {
       return succeedRule(ruleId, parsedString) as String;
     }
 
-    return failRule(ruleId) as String;
+    failRule(ruleId);
+    return null;
   }
 
   // No need to Begin/End rule since we never parse a newline, so keeping
@@ -656,13 +659,13 @@ class CompilerStringParser {
 
     if (flatten && result is List) {
       final resultCollection = result;
-      if (resultCollection.isNotEmpty) {
-        for (final obj in resultCollection) {
-          list.add(obj as T);
-        }
-
-        return;
+      // Flatten list results into the main list
+      for (final obj in resultCollection) {
+        list.add(obj as T);
       }
+      // Return regardless of whether the list was empty - an empty list
+      // should not be added as an element
+      return;
     }
 
     list.add(result as T);

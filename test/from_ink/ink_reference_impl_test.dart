@@ -98,16 +98,18 @@ ParsedStory compileStringWithoutRuntime(
   state.warningMessages.clear();
   state.authorMessages.clear();
 
-  final compiler = Compiler(
+  // Use the parser directly, like C# InkParser
+  final parser = CompilerInkParser(
     str,
-    CompilerOptions(
-      errorHandler: (String message, InkErrorType type) {
-        onError(message, type);
-      },
-    ),
+    null, // filename
+    (String message, InkErrorType type) {
+      onError(message, type);
+    },
+    null, // rootParser
+    null, // fileHandler
   );
 
-  final parsedStory = compiler.parsedStory;
+  final parsedStory = parser.parseStory();
 
   if (!testingErrors) {
     expect(parsedStory, isNotNull);

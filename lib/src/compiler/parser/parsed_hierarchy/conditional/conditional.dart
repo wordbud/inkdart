@@ -11,14 +11,16 @@ class ParsedConditional extends ParsedObject {
   // INSTANCE VARIABLES
 
   RuntimeControlCommand? _reJoinTarget;
-  final ParsedExpression _initialCondition;
+  final ParsedExpression? _initialCondition;
   final List<ParsedConditionalSingleBranch> _branches;
 
   //----------------------------
   // CONSTRUCTORS
 
   ParsedConditional(this._initialCondition, this._branches) : super() {
-    addContent(_initialCondition);
+    if (_initialCondition != null) {
+      addContent(_initialCondition);
+    }
 
     if (_branches.isNotEmpty) {
       addContent(_branches);
@@ -39,7 +41,9 @@ class ParsedConditional extends ParsedObject {
     final container = RuntimeContainer();
 
     // Initial condition
-    container.addContentObj(_initialCondition.runtimeObject);
+    if (_initialCondition != null) {
+      container.addContentObj(_initialCondition.runtimeObject);
+    }
 
     // Individual branches
     for (final branch in _branches) {

@@ -349,17 +349,14 @@ class CompilerInkParser extends CompilerStringParser {
     final parsedObj = castOrNull<ParsedObject>(result);
     if (parsedObj != null) {
       parsedObj.debugMetadata = _createDebugMetadata(stateAtStart, stateAtEnd);
+      return;
     }
 
     // A list of objects that doesn't already have metadata?
-    List<ParsedObject>? parsedListObjs;
-    if (result is List) {
-      parsedListObjs = result.cast<ParsedObject>();
-    }
-    if (parsedListObjs != null) {
-      for (final parsedListObj in parsedListObjs) {
-        final singleObj = castOrNull<ParsedObject>(parsedListObj);
-        if (singleObj == null) continue;
+    // Use is check instead of cast<> to avoid throwing when list contains
+    // non-ParsedObject items (like ParsedIdentifier)
+    if (result is List<ParsedObject>) {
+      for (final parsedListObj in result) {
         if (!parsedListObj.hasOwnDebugMetadata) {
           parsedListObj.debugMetadata = _createDebugMetadata(
             stateAtStart,
@@ -434,7 +431,8 @@ class CompilerInkParser extends CompilerStringParser {
 
   ParsedChoice? _choice() {
     var onceOnlyChoice = true;
-    var bullets = interleave<String>(optionalExclude(_whitespace), string("*"));
+    var bullets =
+        interleave<String>(optionalExclude(_whitespace), string("*")) ?? [];
 
     // Optional name for the choice
     final optionalName = parse(_bracketedName) as ParsedIdentifier?;
@@ -579,6 +577,10 @@ class CompilerInkParser extends CompilerStringParser {
       _choiceConditionsSpace,
     );
 
+    if (conditions == null || conditions.isEmpty) {
+      return null;
+    }
+
     if (conditions.length == 1) {
       return conditions[0];
     }
@@ -673,24 +675,33 @@ class CompilerInkParser extends CompilerStringParser {
     return name;
   }
 
-  ParsedConditional? _innerConditionalContent([
-    ParsedExpression? initialQueryExpression,
-  ]) {
-    if (initialQueryExpression == null) {
-      final initialQueryExpr = parse(_conditionExpression) as ParsedExpression?;
-      final conditional =
-          parse(() => _innerConditionalContent(initialQueryExpr))
-              as ParsedConditional?;
+  /// Entry point - parses the condition expression and then calls
+  /// [_innerConditionalContentWithExpression]
+  ParsedConditional? _innerConditionalContent() {
+    final initialQueryExpr = parse(_conditionExpression) as ParsedExpression?;
+    final conditional =
+        parse(() => _innerConditionalContentWithExpression(initialQueryExpr))
+            as ParsedConditional?;
 
-      if (conditional == null) {
-        return null;
-      }
-
-      return conditional;
+    if (conditional == null) {
+      return null;
     }
 
+    return conditional;
+  }
+
+  /// Worker method - processes the conditional content with the given
+  /// expression (which may be null)
+  ParsedConditional? _innerConditionalContentWithExpression(
+    ParsedExpression? initialQueryExpression,
+  ) {
     List<ParsedConditionalSingleBranch>? alternatives;
+    final canBeInline = initialQueryExpression != null;
     final isInline = parse(_newline) == null;
+
+    if (isInline && !canBeInline) {
+      return null;
+    }
 
     if (isInline) {
       // Inline innards
@@ -814,7 +825,7 @@ class CompilerInkParser extends CompilerStringParser {
       false,
     );
 
-    if (listOfLists.isEmpty) {
+    if (listOfLists == null || listOfLists.isEmpty) {
       return null;
     }
 
@@ -1015,12 +1026,10 @@ class CompilerInkParser extends CompilerStringParser {
     }
 
     // Either, or both interleaved
-    var results =
-        interleave<ParsedObject>(
-              optional(_contentText),
-              optional(_inlineLogicOrGlueOrStartTag),
-            )
-            as List<ParsedObject>?;
+    var results = interleave<ParsedObject>(
+      optional(_contentText),
+      optional(_inlineLogicOrGlueOrStartTag),
+    );
 
     // Terminating divert?
     // (When parsing content for the text of a choice, diverts aren't allowed.
@@ -1103,8 +1112,8 @@ class CompilerInkParser extends CompilerStringParser {
 
     // When the ParseUntil pauses, check these rules in case they evaluate
     // successfully
-    CompilerParseRule nonTextRule() =>
-        oneOf([_parseDivertArrow, _parseThreadArrow, _endOfLine, _glue])!;
+    nonTextRule() =>
+        oneOf([_parseDivertArrow, _parseThreadArrow, _endOfLine, _glue]);
 
     CompilerCharacterSet? endChars;
     if (parsingStringExpression) {
@@ -1115,8 +1124,11 @@ class CompilerInkParser extends CompilerStringParser {
       endChars = _nonTextEndCharacters;
     }
 
-    final pureTextContent =
-        parseUntil(nonTextRule, _nonTextPauseCharacters, endChars) as String?;
+    final pureTextContent = parseUntil(
+      nonTextRule,
+      _nonTextPauseCharacters,
+      endChars,
+    );
 
     if (pureTextContent != null) {
       return pureTextContent;
@@ -1128,11 +1140,10 @@ class CompilerInkParser extends CompilerStringParser {
   List<ParsedObject>? _multiDivert() {
     _whitespace();
 
-    final diverts = <ParsedObject>[];
-
     // Try single thread first
     final threadDivert = parse(_startThread) as ParsedObject?;
     if (threadDivert != null) {
+      final diverts = <ParsedObject>[];
       diverts.add(threadDivert);
 
       return diverts;
@@ -1143,6 +1154,12 @@ class CompilerInkParser extends CompilerStringParser {
       _parseDivertArrowOrTunnelOnwards,
       _divertIdentifierWithArguments,
     );
+
+    if (arrowsAndDiverts == null) {
+      return null;
+    }
+
+    final diverts = <ParsedObject>[];
 
     _endTagIfNecessary(diverts);
 
@@ -1562,14 +1579,14 @@ class CompilerInkParser extends CompilerStringParser {
     return null;
   }
 
-  ParsedExpression _expressionLiteral() =>
+  ParsedExpression? _expressionLiteral() =>
       oneOf([
             _expressionFloat,
             _expressionInt,
             _expressionBool,
             _expressionString,
           ])
-          as ParsedExpression;
+          as ParsedExpression?;
 
   ParsedExpression? _expressionDivertTarget() {
     _whitespace();
@@ -1663,9 +1680,7 @@ class CompilerInkParser extends CompilerStringParser {
     // "Exclude" requires the rule to succeed, but causes actual comma
     // string to be excluded from the list of results
     final commas = exclude(string(","));
-    var args =
-        interleave<ParsedExpression>(_expression, commas)
-            as List<ParsedExpression>?;
+    var args = interleave<ParsedExpression>(_expression, commas);
     args ??= [];
 
     _whitespace();
@@ -1680,6 +1695,10 @@ class CompilerInkParser extends CompilerStringParser {
       _identifierWithMetadata,
       exclude(_spaced(string("."))),
     );
+
+    if (path == null || path.isEmpty) {
+      return null;
+    }
 
     if (ParsedStory.isReservedKeyword(path[0].name)) {
       return null;
@@ -2466,8 +2485,8 @@ class CompilerInkParser extends CompilerStringParser {
     return result;
   }
 
-  ParsedObject _inlineLogicOrGlueOrStartTag() =>
-      oneOf([_inlineLogic, _glue, _startTag]) as ParsedObject;
+  ParsedObject? _inlineLogicOrGlueOrStartTag() =>
+      oneOf([_inlineLogic, _glue, _startTag]) as ParsedObject?;
 
   ParsedGlue? _glue() {
     // Don't want to parse whitespace, since it might be important
@@ -2559,7 +2578,9 @@ class CompilerInkParser extends CompilerStringParser {
     if (initialQueryExpression != null) {
       final conditional =
           expect(
-                () => _innerConditionalContent(initialQueryExpression),
+                () => _innerConditionalContentWithExpression(
+                  initialQueryExpression,
+                ),
                 "conditional content following query",
               )
               as ParsedConditional?;
@@ -2725,7 +2746,7 @@ class CompilerInkParser extends CompilerStringParser {
       exclude(_whitespace),
     );
 
-    if (sequenceTypes.isEmpty) {
+    if (sequenceTypes == null || sequenceTypes.isEmpty) {
       return null;
     }
 
@@ -2795,6 +2816,10 @@ class CompilerInkParser extends CompilerStringParser {
       null,
       false,
     );
+
+    if (interleavedContentAndPipes == null) {
+      return null;
+    }
 
     final result = <ParsedContentList>[];
 
@@ -2891,15 +2916,19 @@ class CompilerInkParser extends CompilerStringParser {
     }
 
     return interleave<ParsedObject>(
-      optional(_multilineWhitespace),
-      () => _statementAtLevel(level),
-      () => _statementsBreakForLevel(level),
-    );
+          optional(_multilineWhitespace),
+          () => _statementAtLevel(level),
+          () => _statementsBreakForLevel(level),
+        ) ??
+        [];
   }
 
-  ParsedObject _statementAtLevel(CompilerStatementLevel level) {
+  /// Returns [Object] (not [ParsedObject]) to match C# - the result can be
+  /// either a single ParsedObject or a `List<ParsedObject>`. The Interleave
+  /// method will flatten lists when adding to results.
+  Object? _statementAtLevel(CompilerStatementLevel level) {
     final rulesAtLevel = _statementRulesAtLevel[level.index];
-    final statement = oneOf(rulesAtLevel) as ParsedObject;
+    final statement = oneOf(rulesAtLevel);
 
     // For some statements, allow them to parse, but create errors, since
     // writers may think they can use the statement, so it's useful to have

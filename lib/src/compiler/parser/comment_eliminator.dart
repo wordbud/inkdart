@@ -30,7 +30,7 @@ class CompilerCommentEliminator extends CompilerStringParser {
       optional(_mainInk),
     );
 
-    return stringList.join("");
+    return stringList?.join("") ?? "";
   }
 
   @override
@@ -50,7 +50,7 @@ class CompilerCommentEliminator extends CompilerStringParser {
       optional(_parseSingleComment),
     );
 
-    return newLines.join("");
+    return newLines?.join("");
   }
 
   // Valid comments always return either an empty string or pure newlines,
