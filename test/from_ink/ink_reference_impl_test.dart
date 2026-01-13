@@ -9,20 +9,8 @@ import 'package:inkdart/src/runtime_engine/path.dart';
 import 'package:inkdart/src/runtime_engine/error.dart';
 import 'package:inkdart/src/compiler/parser/parsed_hierarchy/story.dart';
 
-enum TestMode { normal, jsonRoundTrip }
-
-class TestWarningException implements Exception {}
-
-// Helper class to hold test state
-class _TestState {
-  TestMode mode;
-  bool testingErrors = false;
-  final List<String> errorMessages = [];
-  final List<String> warningMessages = [];
-  final List<String> authorMessages = [];
-
-  _TestState(this.mode);
-}
+//----------------------------
+// INSTANCE VARIABLES
 
 // Global test state - will be set per test
 _TestState? _testState;
@@ -30,218 +18,21 @@ _TestState? _testState;
 // Helper to get decimal separator (using '.' for consistency in tests)
 String get _decimalSeparator => '.';
 
-// Helper to continue story maximally (collects all text until canContinue is
-// false)
-String continueMaximally(RuntimeStory story) {
-  final buffer = StringBuffer();
-  while (story.canContinue) {
-    buffer.write(story.continue_());
-  }
-  return buffer.toString();
-}
-
-// Helper methods
-RuntimeStory compileString(
-  String str, {
-  bool countAllVisits = false,
-  bool testingErrors = false,
-  TestMode mode = TestMode.normal,
-}) {
-  final state = _TestState(mode);
-  _testState = state;
-  state.testingErrors = testingErrors;
-  state.errorMessages.clear();
-  state.warningMessages.clear();
-  state.authorMessages.clear();
-
-  final compiler = Compiler(
-    str,
-    CompilerOptions(
-      countAllVisits: countAllVisits,
-      errorHandler: (String message, InkErrorType type) {
-        onError(message, type);
-      },
-    ),
-  );
-
-  final runtimeStory = compiler.compile();
-
-  if (!testingErrors) {
-    expect(runtimeStory, isNotNull);
-  }
-
-  // When testing errors, compilation might fail and return null
-  if (runtimeStory == null) {
-    // Return a dummy story for error testing scenarios
-    // The test should check hadError() rather than using the story
-    return RuntimeStory.fromJson(
-      '{"inkVersion":21,"root":["done"],"listDefs":{}}',
-    );
-  }
-
-  runtimeStory.onError = (String message, InkErrorType type) {
-    onError(message, type);
-  };
-
-  // Convert to json and back again for JsonRoundTrip mode
-  if (mode == TestMode.jsonRoundTrip) {
-    final jsonStr = runtimeStory.toJson();
-    final reloadedStory = RuntimeStory.fromJson(jsonStr);
-    reloadedStory.onError = (String message, InkErrorType type) {
-      onError(message, type);
-    };
-    return reloadedStory;
-  }
-
-  return runtimeStory;
-}
-
-ParsedStory compileStringWithoutRuntime(
-  String str, {
-  bool testingErrors = false,
-}) {
-  final state = _TestState(TestMode.normal);
-  _testState = state;
-  state.testingErrors = testingErrors;
-  state.errorMessages.clear();
-  state.warningMessages.clear();
-  state.authorMessages.clear();
-
-  // Use the parser directly, like C# InkParser
-  final parser = CompilerInkParser(
-    str,
-    null, // filename
-    (String message, InkErrorType type) {
-      onError(message, type);
-    },
-    null, // rootParser
-    null, // fileHandler
-  );
-
-  final parsedStory = parser.parseStory();
-
-  if (!testingErrors) {
-    expect(parsedStory, isNotNull);
-  }
-
-  if (state.errorMessages.isEmpty) {
-    parsedStory.countAllVisits = false;
-    parsedStory.exportRuntime((String message, InkErrorType type) {
-      onError(message, type);
-    });
-  }
-
-  return parsedStory;
-}
-
-bool hadError([String? matchStr]) {
-  return hadErrorOrWarning(matchStr, _testState!.errorMessages);
-}
-
-bool hadWarning([String? matchStr]) {
-  return hadErrorOrWarning(matchStr, _testState!.warningMessages);
-}
-
-bool hadErrorOrWarning(String? matchStr, List<String> list) {
-  if (matchStr == null) {
-    return list.isNotEmpty;
-  }
-
-  for (final str in list) {
-    if (str.contains(matchStr)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-void onError(String message, InkErrorType type) {
-  if (_testState!.testingErrors) {
-    switch (type) {
-      case InkErrorType.error:
-        _testState!.errorMessages.add(message);
-        break;
-      case InkErrorType.warning:
-        _testState!.warningMessages.add(message);
-        break;
-      case InkErrorType.author:
-        _testState!.authorMessages.add(message);
-        break;
-    }
-  } else {
-    fail(message);
-  }
-}
-
-String generateIdentifierFromCharacterRange(
-  CompilerCharacterRange range, [
-  String? varNameUniquePart,
-]) {
-  final buffer = StringBuffer();
-  if (varNameUniquePart != null && varNameUniquePart.isNotEmpty) {
-    buffer.write(varNameUniquePart);
-  }
-
-  final charset = range.toCharacterSet();
-
-  for (final c in charset.set) {
-    buffer.write(c);
-  }
-
-  return buffer.toString();
-}
-
-// Need to make listAllCharacterRanges accessible - for now, we'll duplicate the
-// list
-// TODO: Make this public in CompilerInkParser or provide a public accessor
-List<CompilerCharacterRange> _listAllCharacterRanges() {
-  return [
-    CompilerCharacterRange.define(
-      "\u0041",
-      "\u007A",
-      CompilerCharacterSet()..addRange("\u005B", "\u0060"),
-    ),
-    CompilerCharacterRange.define("\u0100", "\u017F"),
-    CompilerCharacterRange.define("\u0180", "\u024F"),
-    CompilerCharacterRange.define(
-      "\u0370",
-      "\u03FF",
-      CompilerCharacterSet()
-        ..addRange("\u0378", "\u0385")
-        ..addCharacters("\u0374\u0375\u0378\u0387\u038B\u038D\u03A2"),
-    ),
-    CompilerCharacterRange.define(
-      "\u0400",
-      "\u04FF",
-      CompilerCharacterSet()..addRange("\u0482", "\u0489"),
-    ),
-    CompilerCharacterRange.define(
-      "\u0530",
-      "\u058F",
-      CompilerCharacterSet()
-        ..addCharacters("\u0530")
-        ..addRange("\u0557", "\u0560")
-        ..addRange("\u0588", "\u058E"),
-    ),
-    CompilerCharacterRange.define("\u0590", "\u05FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u0600", "\u06FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\uAC00", "\uD7AF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u0080", "\u00FF", CompilerCharacterSet()),
-    CompilerCharacterRange.define("\u4E00", "\u9FFF", CompilerCharacterSet()),
-  ];
-}
+//----------------------------
+// TEST METHODS
 
 void main() {
   // Run tests in both Normal and JsonRoundTrip modes
-  for (final mode in [TestMode.normal, TestMode.jsonRoundTrip]) {
-    final modeName = mode == TestMode.normal ? 'Normal' : 'JsonRoundTrip';
+  for (final mode in [_TestMode.normal, _TestMode.jsonRoundTrip]) {
+    final modeName = mode == _TestMode.normal ? 'Normal' : 'JsonRoundTrip';
+
     group('Ink Reference Implementation Tests ($modeName)', () {
       setUp(() {
         _testState = _TestState(mode);
       });
 
       test('TestArgumentNameCollisions', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 VAR global_var = 5
 
 ~ pass_divert(-> knot_name)
@@ -261,13 +52,13 @@ VAR global_var = 5
 """, testingErrors: true);
 
         expect(_testState!.errorMessages.length, equals(2));
-        expect(hadError("name has already been used for a function"), isTrue);
-        expect(hadError("name has already been used for a var"), isTrue);
+        expect(_hadError("name has already been used for a function"), isTrue);
+        expect(_hadError("name has already been used for a var"), isTrue);
       });
 
       test('TestArgumentShouldntConflictWithGatherElsewhere', () {
         // Testing that there are no errors only
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 == knot ==
 - (x) -> DONE
 
@@ -277,7 +68,7 @@ Nothing
       });
 
       test('TestArithmetic', () {
-        final story = compileString("""
+        final story = _compileString("""
 { 2 * 3 + 5 * 6 }
 {8 mod 3}
 {13 % 5}
@@ -288,7 +79,7 @@ Nothing
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "36\n2\n3\n2\n2$_decimalSeparator"
             "3333333\n8\n8\n",
@@ -297,19 +88,19 @@ Nothing
       });
 
       test('TestBasicStringLiterals', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = "Hello world 1"
 {x}
 Hello {"world"} 2.
 """, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Hello world 1\nHello world 2.\n"),
         );
       });
 
       test('TestBasicTunnel', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> f ->
 <> world
 
@@ -358,10 +149,10 @@ Hello
 ->->"""
                 .replaceAll("\r", "");
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story).replaceAll("\r", ""),
+          _continueMaximally(story).replaceAll("\r", ""),
           equals(
             """1. a
 2.
@@ -438,9 +229,9 @@ Shuffle once: {f_shuffle_once()} {f_shuffle_once()} {f_shuffle_once()} {f_shuffl
 }
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "Once: one two\nStopping: one two two two\nDefault: one two two two\nCycle: one two one two\nShuffle: two one two one\nShuffle stopping: one two final final\nShuffle once: two one\n",
           ),
@@ -462,12 +253,12 @@ Shuffle once: {f_shuffle_once()} {f_shuffle_once()} {f_shuffle_once()} {f_shuffl
                     ~ return 2
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(story.continue_(), equals("8\n"));
       });
 
       test('TestChoiceCount', () {
-        final story = compileString("""
+        final story = _compileString("""
 <- choices
 { CHOICE_COUNT() }
 
@@ -483,7 +274,10 @@ Shuffle once: {f_shuffle_once()} {f_shuffle_once()} {f_shuffle_once()} {f_shuffl
       });
 
       test('TestChoiceDivertsToDone', () {
-        final story = compileString("* choice -> DONE", mode: _testState!.mode);
+        final story = _compileString(
+          "* choice -> DONE",
+          mode: _testState!.mode,
+        );
 
         story.continue_();
 
@@ -496,7 +290,7 @@ Shuffle once: {f_shuffle_once()} {f_shuffle_once()} {f_shuffle_once()} {f_shuffl
       test('TestChoiceWithBracketsOnly', () {
         final storyStr = "*   [Option]\n    Text";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         expect(story.currentChoices.length, equals(1));
@@ -559,10 +353,10 @@ VAR to_two = -> two
     Two
     -> DONE""";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "different knot\nsame knot\nsame knot\ndifferent knot\nsame knot\nsame knot\n",
           ),
@@ -570,7 +364,7 @@ VAR to_two = -> two
       });
 
       test('TestComplexTunnels', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> one (1) -> two (2) ->
 three (3)
 
@@ -589,7 +383,7 @@ two ({num})
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "one (1)\none and a half (1$_decimalSeparator"
             "5)\ntwo (2)\nthree (3)\n",
@@ -611,10 +405,10 @@ two ({num})
     -> END
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("start\ngather should be seen\n"),
         );
         expect(story.currentChoices.length, equals(1));
@@ -635,7 +429,7 @@ two ({num})
 }
 - bottom gather""";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("first gather\n"));
 
@@ -644,7 +438,7 @@ two ({num})
         story.chooseChoiceIndex(0);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("the main gather\nbottom gather\n"),
         );
         expect(story.currentChoices.length, equals(0));
@@ -664,8 +458,8 @@ two ({num})
   four
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        continueMaximally(story);
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(4));
         expect(story.currentChoices[0].text, equals("one"));
@@ -704,16 +498,16 @@ two ({num})
 }
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("true\ntrue\ntrue\ntrue\ntrue\ngreat\nright?\n"),
         );
       });
 
       test('TestConst', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = c
 
 CONST c = 5
@@ -724,7 +518,7 @@ CONST c = 5
       });
 
       test('TestDefaultChoices', () {
-        final story = compileString("""
+        final story = _compileString("""
  - (start)
  * [Choice 1]
  * [Choice 2]
@@ -748,13 +542,13 @@ This is default.
 
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("After choice\nThis is default.\n"),
         );
       });
 
       test('TestDefaultSimpleGather', () {
-        final story = compileString("""
+        final story = _compileString("""
 * ->
 - x
 -> DONE""", mode: _testState!.mode);
@@ -774,12 +568,12 @@ This is default.
     -> END
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        expect(continueMaximally(story), equals(""));
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        expect(_continueMaximally(story), equals(""));
       });
 
       test('TestDivertNotFoundError', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 -> knot
 
 == knot ==
@@ -787,7 +581,7 @@ Knot.
 -> next
 """, testingErrors: true);
 
-        expect(hadError("not found"), isTrue);
+        expect(_hadError("not found"), isTrue);
       });
 
       test('TestDivertToWeavePoints', () {
@@ -810,10 +604,10 @@ Knot.
 -> END
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("gather\ntest\nchoice content\ngather\nsecond time round\n"),
         );
       });
@@ -846,16 +640,16 @@ VAR x = 3
 }
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("other\nother\nother\nother\n"),
         );
       });
 
       test('TestEmpty', () {
-        final story = compileString("", mode: _testState!.mode);
+        final story = _compileString("", mode: _testState!.mode);
 
         expect(story.currentText, equals(""));
       });
@@ -882,7 +676,7 @@ VAR x = 3
       });
 
       test('TestEmptyMultilineConditionalBranch', () {
-        final story = compileString("""
+        final story = _compileString("""
 { 3:
     - 3:
     - 4:
@@ -894,7 +688,7 @@ VAR x = 3
       });
 
       test('TestAllSwitchBranchesFailIsClean', () {
-        final story = compileString("""
+        final story = _compileString("""
 { 1:
     - 2: x
     - 3: y
@@ -907,7 +701,7 @@ VAR x = 3
       });
 
       test('TestTrivialCondition', () {
-        final story = compileString("""
+        final story = _compileString("""
 {
 - false:
    beep
@@ -918,7 +712,7 @@ VAR x = 3
       });
 
       test('TestEmptySequenceContent', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> thing ->
 -> thing ->
 -> thing ->
@@ -936,24 +730,24 @@ Done.
 ->->
 """, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Wait for it....\nSurprise!\nDone.\n"),
         );
       });
 
       test('TestEnd', () {
-        final story = compileString("""
+        final story = _compileString("""
 hello
 -> END
 world
 -> END
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("hello\n"));
+        expect(_continueMaximally(story), equals("hello\n"));
       });
 
       test('TestEnd2', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> test
 
 == test ==
@@ -963,64 +757,70 @@ world
 -> END
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("hello\n"));
+        expect(_continueMaximally(story), equals("hello\n"));
       });
 
       test('TestEndOfContent', () {
-        var story = compileString(
+        var story = _compileString(
           "Hello world",
           testingErrors: true,
           mode: _testState!.mode,
         );
-        continueMaximally(story);
-        expect(hadError(), isFalse);
+        _continueMaximally(story);
+        expect(_hadError(), isFalse);
 
-        story = compileString(
+        story = _compileString(
           "== test ==\nContent\n-> END",
           mode: _testState!.mode,
         );
-        continueMaximally(story);
+        _continueMaximally(story);
 
         // Should have runtime error due to running out of content
         // (needs a -> END)
-        story = compileString(
+        story = _compileString(
           "== test ==\nContent",
           testingErrors: true,
           mode: _testState!.mode,
         );
-        continueMaximally(story);
-        expect(hadWarning(), isTrue);
+        _continueMaximally(story);
+        expect(_hadWarning(), isTrue);
 
         // Should have warning that there's no "-> END"
-        compileStringWithoutRuntime("== test ==\nContent", testingErrors: true);
-        expect(hadError(), isFalse);
-        expect(hadWarning(), isTrue);
+        _compileStringWithoutRuntime(
+          "== test ==\nContent",
+          testingErrors: true,
+        );
+        expect(_hadError(), isFalse);
+        expect(_hadWarning(), isTrue);
 
-        compileStringWithoutRuntime("== test ==\n~return", testingErrors: true);
+        _compileStringWithoutRuntime(
+          "== test ==\n~return",
+          testingErrors: true,
+        );
         expect(
-          hadError(
+          _hadError(
             "Return statements can only be used in knots that are declared as functions",
           ),
           isTrue,
         );
 
-        compileStringWithoutRuntime(
+        _compileStringWithoutRuntime(
           "== function test ==\n-> END",
           testingErrors: true,
         );
-        expect(hadError("Functions may not contain diverts"), isTrue);
+        expect(_hadError("Functions may not contain diverts"), isTrue);
       });
 
       test('TestEscapeCharacter', () {
         final storyStr = "{true:this is a '\\|' character|this isn't}";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("this is a '|' character\n"));
+        expect(_continueMaximally(story), equals("this is a '|' character\n"));
       });
 
       test('TestExternalBinding', () {
-        final story = compileString("""
+        final story = _compileString("""
 EXTERNAL message(x)
 EXTERNAL multiply(x,y)
 EXTERNAL times(i,str)
@@ -1056,7 +856,7 @@ EXTERNAL times(i,str)
       });
 
       test('TestLookupSafeOrNot', () {
-        final story = compileString("""
+        final story = _compileString("""
 EXTERNAL myAction()
 
 One
@@ -1071,7 +871,7 @@ Two
           callCount++;
         }, lookaheadSafe: true);
 
-        continueMaximally(story);
+        _continueMaximally(story);
         expect(callCount, equals(2));
 
         // Lookahead UNSAFE - when it sees the function, it should break out
@@ -1085,11 +885,11 @@ Two
           callCount++;
         }, lookaheadSafe: false);
 
-        continueMaximally(story);
+        _continueMaximally(story);
         expect(callCount, equals(1));
 
         // Lookahead SAFE but breaks glue intentionally
-        final storyWithPostGlue = compileString("""
+        final storyWithPostGlue = _compileString("""
 EXTERNAL myAction()
 
 One
@@ -1101,7 +901,7 @@ One
           "myAction",
           (List<dynamic> args) {},
         );
-        final result = continueMaximally(storyWithPostGlue);
+        final result = _continueMaximally(storyWithPostGlue);
         expect(result, equals("One\nTwo\n"));
       });
 
@@ -1122,9 +922,9 @@ VAR result = 0
 ~ return
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("120\n"));
+        expect(_continueMaximally(story), equals("120\n"));
       });
 
       test('TestFactorialRecursive', () {
@@ -1139,13 +939,13 @@ VAR result = 0
  }
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("120\n"));
+        expect(_continueMaximally(story), equals("120\n"));
       });
 
       test('TestFunctionCallRestrictions', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 // Allowed to do this
 ~ myFunc()
 
@@ -1180,7 +980,7 @@ This is a normal knot.
       });
 
       test('TestFunctionPurityChecks', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 -> test
 
 == test ==
@@ -1244,10 +1044,10 @@ Hello world
       });
 
       test('TestDisallowEmptyDiverts', () {
-        compileStringWithoutRuntime("->", testingErrors: true);
+        _compileStringWithoutRuntime("->", testingErrors: true);
 
         expect(
-          hadError("Empty diverts (->) are only valid on choices"),
+          _hadError("Empty diverts (->) are only valid on choices"),
           isTrue,
         );
       });
@@ -1255,7 +1055,7 @@ Hello world
       test('TestGatherChoiceSameLine', () {
         final storyStr = "- * hello\n- * world";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         expect(story.currentChoices[0].text, equals("hello"));
@@ -1267,7 +1067,7 @@ Hello world
       });
 
       test('TestGatherReadCountWithInitialSequence', () {
-        final story = compileString("""
+        final story = _compileString("""
 - (opts)
 {test:seen test}
 - (test)
@@ -1286,20 +1086,20 @@ Hello world
 -> END
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        continueMaximally(story);
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("visible choice"));
       });
 
       test('TestHelloWorld', () {
-        final story = compileString("Hello world", mode: _testState!.mode);
+        final story = _compileString("Hello world", mode: _testState!.mode);
         expect(story.continue_(), equals("Hello world\n"));
       });
 
       test('TestIdentifersCanStartWithNumbers', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> 2tests
 == 2tests ==
 ~ temp 512x2 = 512 * 2
@@ -1310,13 +1110,13 @@ Hello world
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("512x2 = 1024\n512x2p2 = 1026\n"),
         );
       });
 
       test('TestImplicitInlineGlue', () {
-        final story = compileString("""
+        final story = _compileString("""
 I have {five()} eggs.
 
 == function five ==
@@ -1330,7 +1130,7 @@ five
       });
 
       test('TestImplicitInlineGlueB', () {
-        final story = compileString("""
+        final story = _compileString("""
 A {f():B}
 X
 
@@ -1340,11 +1140,11 @@ X
 }
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("A\nX\n"));
+        expect(_continueMaximally(story), equals("A\nX\n"));
       });
 
       test('TestImplicitInlineGlueC', () {
-        final story = compileString("""
+        final story = _compileString("""
 A
 {f():X}
 C
@@ -1355,7 +1155,7 @@ C
 }
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("A\nC\n"));
+        expect(_continueMaximally(story), equals("A\nC\n"));
       });
 
       test('TestInclude', () {
@@ -1366,9 +1166,9 @@ INCLUDE test_included_file.ink
 This is the main file.
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "This is include 1.\nThis is include 2.\nThis is the main file.\n",
           ),
@@ -1376,7 +1176,7 @@ This is the main file.
       });
 
       test('TestIncrement', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = 5
 ~ x++
 {x}
@@ -1385,11 +1185,11 @@ VAR x = 5
 {x}
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("6\n5\n"));
+        expect(_continueMaximally(story), equals("6\n5\n"));
       });
 
       test('TestKnotDotGather', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> knot
 === knot
 -> knot.gather
@@ -1403,7 +1203,7 @@ VAR x = 5
       // part of the knot, they're extracted, so that the null
       // termination detection shouldn't see this as a loose end.
       test('TestKnotTerminationSkipsGlobalObjects', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 === stuff ===
 -> END
 
@@ -1415,7 +1215,7 @@ CONST Y = 2
       });
 
       test('TestLooseEnds', () {
-        compileStringWithoutRuntime("""No loose ends in main content.
+        _compileStringWithoutRuntime("""No loose ends in main content.
 
 == knot1 ==
 * loose end choice
@@ -1441,14 +1241,14 @@ Loose end when there's no weave
         """, testingErrors: true);
 
         expect(_testState!.warningMessages.length, equals(3));
-        expect(hadWarning("line 4: Apparent loose end"), isTrue);
-        expect(hadWarning("line 6: Apparent loose end"), isTrue);
-        expect(hadWarning("line 14: Apparent loose end"), isTrue);
+        expect(_hadWarning("line 4: Apparent loose end"), isTrue);
+        expect(_hadWarning("line 6: Apparent loose end"), isTrue);
+        expect(_hadWarning("line 14: Apparent loose end"), isTrue);
         expect(_testState!.authorMessages.length, equals(1));
       });
 
       test('TestKnotThreadInteraction', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> knot
 === knot
     <- threadB
@@ -1467,7 +1267,7 @@ Loose end when there's no weave
         -> DONE
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("blah blah\n"));
+        expect(_continueMaximally(story), equals("blah blah\n"));
 
         expect(story.currentChoices.length, equals(2));
         expect(
@@ -1485,7 +1285,7 @@ Loose end when there's no weave
       });
 
       test('TestKnotThreadInteraction2', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> knot
 === knot
     <- threadA
@@ -1505,7 +1305,7 @@ Loose end when there's no weave
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("I'm in a tunnel\nWhen should this get printed?\n"),
         );
         expect(story.currentChoices.length, equals(1));
@@ -1513,13 +1313,13 @@ Loose end when there's no weave
 
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("I'm an option\nFinishing thread.\n"),
         );
       });
 
       test('TestLeadingNewlineMultilineSequence', () {
-        final story = compileString("""
+        final story = _compileString("""
 {stopping:
 
 - a line after an empty line
@@ -1531,7 +1331,7 @@ Loose end when there's no weave
       });
 
       test('TestLiteralUnary', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR negativeLiteral = -1
 VAR negativeLiteral2 = not not false
 VAR negativeLiteral3 = !(0)
@@ -1540,11 +1340,11 @@ VAR negativeLiteral3 = !(0)
 {negativeLiteral2}
 {negativeLiteral3}
 """, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("-1\nfalse\ntrue\n"));
+        expect(_continueMaximally(story), equals("-1\nfalse\ntrue\n"));
       });
 
       test('TestLogicInChoices', () {
-        final story = compileString("""
+        final story = _compileString("""
 * 'Hello {name()}[, your name is {name()}.'],' I said, knowing full well that his name was {name()}.
 -> DONE
 
@@ -1552,7 +1352,7 @@ VAR negativeLiteral3 = !(0)
 Joe
 """, mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(
           story.currentChoices[0].text,
@@ -1561,7 +1361,7 @@ Joe
         story.chooseChoiceIndex(0);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "'Hello Joe,' I said, knowing full well that his name was Joe.\n",
           ),
@@ -1569,7 +1369,7 @@ Joe
       });
 
       test('TestMultipleConstantReferences', () {
-        final story = compileString("""
+        final story = _compileString("""
 CONST CONST_STR = "ConstantString"
 VAR varStr = CONST_STR
 {varStr == CONST_STR:success}
@@ -1579,7 +1379,7 @@ VAR varStr = CONST_STR
       });
 
       test('TestMultiThread', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> start
 == start ==
 -> tunnel ->
@@ -1602,13 +1402,13 @@ This is place 2.
 - ->->
 """, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("This is place 1.\nThis is place 2.\n"),
         );
 
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("choice in place 1\nThe end\n"),
         );
       });
@@ -1622,9 +1422,9 @@ This is the main file
 -> knot_in_2
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "The value of a variable in test file 2 is 5.\nThis is the main file\nThe value when accessed from knot_in_2 is 5.\n",
           ),
@@ -1650,10 +1450,10 @@ VAR globalVal = 5
  ~ return
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         // Bloody whitespace
-        expect(continueMaximally(story), equals("5\n625\n"));
+        expect(_continueMaximally(story), equals("5\n625\n"));
       });
 
       test('TestNonTextInChoiceInnerContent', () {
@@ -1668,7 +1468,7 @@ VAR globalVal = 5
     -> DONE
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         story.chooseChoiceIndex(0);
@@ -1679,7 +1479,7 @@ VAR globalVal = 5
       });
 
       test('TestOnceOnlyChoicesCanLinkBackToSelf', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> opts
 = opts
 *   (firstOpt) [First choice]   ->  opts
@@ -1690,25 +1490,25 @@ VAR globalVal = 5
     -> END
 """, mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("First choice"));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("Second choice"));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentErrors, isNull);
       });
 
       test('TestOnceOnlyChoicesWithOwnContent', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR times = 3
 -> home
 
@@ -1727,22 +1527,22 @@ This is the {first|second|third} time.
 -> home
 """, mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(3));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(2));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(0));
       });
@@ -1764,7 +1564,7 @@ This is the {first|second|third} time.
       });
 
       test('TestPathToSelf', () {
-        final story = compileString("""
+        final story = _compileString("""
 - (dododo)
 -> tunnel ->
 -> dododo
@@ -1786,7 +1586,7 @@ This is the {first|second|third} time.
       });
 
       test('TestPrintNum', () {
-        final story = compileString("""
+        final story = _compileString("""
 . {print_num(4)} .
 . {print_num(15)} .
 . {print_num(37)} .
@@ -1846,7 +1646,7 @@ This is the {first|second|third} time.
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story).replaceAll("\r", ""),
+          _continueMaximally(story).replaceAll("\r", ""),
           equals(
             """. four .
 . fifteen .
@@ -1868,15 +1668,15 @@ This is the {first|second|third} time.
         // - Inner quotes are significant - they're part of the syntax for
         // string expressions
         // So output is: My name is "Joe"
-        final story = compileString(
+        final story = _compileString(
           'My name is "{"J{"o"}e"}"',
           mode: _testState!.mode,
         );
-        expect(continueMaximally(story), equals('My name is "Joe"\n'));
+        expect(_continueMaximally(story), equals('My name is "Joe"\n'));
       });
 
       test('TestReadCountAcrossCallstack', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> first
 
 == first ==
@@ -1890,7 +1690,7 @@ In second.
 ->->
 """, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "1) Seen first 1 times.\nIn second.\n2) Seen first 1 times.\n",
           ),
@@ -1898,7 +1698,7 @@ In second.
       });
 
       test('TestReadCountAcrossThreads', () {
-        final story = compileString("""
+        final story = _compileString("""
     -> top
 
 = top
@@ -1911,11 +1711,11 @@ In second.
     * {false} DONE
 	- -> DONE
 """, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("1\n1\n"));
+        expect(_continueMaximally(story), equals("1\n1\n"));
       });
 
       test('TestReadCountDotSeparatedPath', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> hi ->
 -> hi ->
 -> hi ->
@@ -1928,11 +1728,11 @@ hi
 ->->
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("hi\nhi\nhi\n3\n"));
+        expect(_continueMaximally(story), equals("hi\nhi\nhi\n3\n"));
       });
 
       test('TestRequireVariableTargetsTyped', () {
-        compileStringWithoutRuntime("""
+        _compileStringWithoutRuntime("""
 -> test(-> elsewhere)
 
 == test(varTarget) ==
@@ -1942,7 +1742,7 @@ hi
 == elsewhere ==
 ->->
 """, testingErrors: true);
-        expect(hadError("it should be marked as: ->"), isTrue);
+        expect(_hadError("it should be marked as: ->"), isTrue);
       });
 
       test('TestReturnTextWarning', () {
@@ -1952,17 +1752,17 @@ hi
             CompilerOptions(
               errorHandler: (String message, InkErrorType type) {
                 if (type == InkErrorType.warning) {
-                  throw TestWarningException();
+                  throw _TestWarningException();
                 }
               },
             ),
           );
           compiler.compile();
-        }, throwsA(isA<TestWarningException>()));
+        }, throwsA(isA<_TestWarningException>()));
       });
 
       test('TestSameLineDivertIsInline', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> hurry_home
 === hurry_home ===
 We hurried home to Savile Row -> as_fast_as_we_could
@@ -1979,22 +1779,22 @@ as fast as we could.
       });
 
       test('TestShouldntGatherDueToChoice', () {
-        final story = compileString("""
+        final story = _compileString("""
 * opt
     - - text
     * * {false} impossible
     * * -> END
 - gather""", mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
         story.chooseChoiceIndex(0);
 
         // Shouldn't go to "gather"
-        expect(continueMaximally(story), equals("opt\ntext\n"));
+        expect(_continueMaximally(story), equals("opt\ntext\n"));
       });
 
       test('TestShuffleStackMuddying', () {
-        final story = compileString("""
+        final story = _compileString("""
 * {condFunc()} [choice 1]
 * {condFunc()} [choice 2]
 * {condFunc()} [choice 3]
@@ -2018,13 +1818,13 @@ as fast as we could.
       test('TestSimpleGlue', () {
         final storyStr = "Some <> \ncontent<> with glue.\n";
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Some content with glue.\n"));
       });
 
       test('TestStickyChoicesStaySticky', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> test
 == test ==
 First line.
@@ -2034,16 +1834,16 @@ Second line.
 - -> test
 """, mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
         expect(story.currentChoices.length, equals(2));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
         expect(story.currentChoices.length, equals(2));
       });
 
       test('TestStringConstants', () {
-        final story = compileString("""
+        final story = _compileString("""
 {x}
 VAR x = kX
 CONST kX = "hi"
@@ -2107,11 +1907,11 @@ CONST kX = "hi"
       });
 
       test('TestStringsInChoices', () {
-        final story = compileString("""
+        final story = _compileString("""
 * \\ {"test1"} ["test2 {"test3"}"] {"test4"}
 -> DONE
 """, mode: _testState!.mode);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals('test1 "test2 test3"'));
@@ -2121,17 +1921,17 @@ CONST kX = "hi"
       });
 
       test('TestStringTypeCoersion', () {
-        final story = compileString("""
+        final story = _compileString("""
 {"5" == 5:same|different}
 {"blah" == 5:same|different}
 """, mode: _testState!.mode);
 
         // Not sure that "5" should be equal to 5, but hmm.
-        expect(continueMaximally(story), equals("same\ndifferent\n"));
+        expect(_continueMaximally(story), equals("same\ndifferent\n"));
       });
 
       test('TestTemporariesAtGlobalScope', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = 5
 ~ temp y = 4
 {x}{y}
@@ -2140,7 +1940,7 @@ VAR x = 5
       });
 
       test('TestThreadDone', () {
-        final story = compileString("""
+        final story = _compileString("""
 This is a thread example
 <- example_thread
 The example is now complete.
@@ -2153,7 +1953,7 @@ World.
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "This is a thread example\nHello.\nThe example is now complete.\n",
           ),
@@ -2161,7 +1961,7 @@ World.
       });
 
       test('TestTunnelOnwardsAfterTunnel', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> tunnel1 ->
 The End.
 -> END
@@ -2176,13 +1976,13 @@ Hello...
 """, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Hello...\n...world.\nThe End.\n"),
         );
       });
 
       test('TestTunnelVsThreadBehaviour', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> knot_with_options ->
 Finished tunnel.
 
@@ -2204,7 +2004,7 @@ Done.
 - -> DONE
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story).contains("Finished tunnel"), isFalse);
+        expect(_continueMaximally(story).contains("Finished tunnel"), isFalse);
 
         // Choices should be A, B
         expect(story.currentChoices.length, equals(2));
@@ -2212,16 +2012,16 @@ Done.
         story.chooseChoiceIndex(0);
 
         // Choices should be C, D, E
-        expect(continueMaximally(story).contains("Finished tunnel"), isTrue);
+        expect(_continueMaximally(story).contains("Finished tunnel"), isTrue);
         expect(story.currentChoices.length, equals(3));
 
         story.chooseChoiceIndex(2);
 
-        expect(continueMaximally(story).contains("Done."), isTrue);
+        expect(_continueMaximally(story).contains("Done."), isTrue);
       });
 
       test('TestTurnsSince', () {
-        final story = compileString("""
+        final story = _compileString("""
 { TURNS_SINCE(-> test) }
 ~ test()
 { TURNS_SINCE(-> test) }
@@ -2233,17 +2033,17 @@ Done.
 == function test ==
 ~ return
 """, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("-1\n0\n"));
+        expect(_continueMaximally(story), equals("-1\n0\n"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("1\n"));
+        expect(_continueMaximally(story), equals("1\n"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("2\n"));
+        expect(_continueMaximally(story), equals("2\n"));
       });
 
       test('TestTurnsSinceNested', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> empty_world
 === empty_world ===
     {TURNS_SINCE(-> then)} = -1
@@ -2253,22 +2053,22 @@ Done.
             {TURNS_SINCE(-> then)} = 1
         -> DONE
 """, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("-1 = -1\n"));
+        expect(_continueMaximally(story), equals("-1 = -1\n"));
 
         expect(story.currentChoices.length, equals(1));
         story.chooseChoiceIndex(0);
 
-        expect(continueMaximally(story), equals("stuff\n0 = 0\n"));
+        expect(_continueMaximally(story), equals("stuff\n0 = 0\n"));
 
         expect(story.currentChoices.length, equals(1));
         story.chooseChoiceIndex(0);
 
-        expect(continueMaximally(story), equals("more stuff\n1 = 1\n"));
+        expect(_continueMaximally(story), equals("more stuff\n1 = 1\n"));
       });
 
       test('TestTurnsSinceWithVariableTarget', () {
         // Count all visits must be switched on for variable count targets
-        final story = compileString(
+        final story = _compileString(
           """
 -> start
 
@@ -2287,31 +2087,31 @@ Done.
           mode: _testState!.mode,
         );
 
-        expect(continueMaximally(story), equals("0\n0\n"));
+        expect(_continueMaximally(story), equals("0\n0\n"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("1\n"));
+        expect(_continueMaximally(story), equals("1\n"));
       });
 
       test('TestUnbalancedWeaveIndentation', () {
-        final story = compileString("""
+        final story = _compileString("""
 * * * First
 * * * * Very indented
 - - End
 -> END
 """, mode: _testState!.mode);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("First"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("First\n"));
+        expect(_continueMaximally(story), equals("First\n"));
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("Very indented"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("Very indented\nEnd\n"));
+        expect(_continueMaximally(story), equals("Very indented\nEnd\n"));
         expect(story.currentChoices.length, equals(0));
       });
 
@@ -2324,7 +2124,7 @@ VAR x = 0
 {x}
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         // Extra newline is because there's a choice object sandwiched there,
         // so it can't be absorbed :-/
@@ -2332,7 +2132,7 @@ VAR x = 0
       });
 
       test('TestVariableDivertTarget', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = -> here
 
 -> there
@@ -2348,7 +2148,7 @@ Here.
       });
 
       test('TestVariableGetSetAPI', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR x = 5
 
 {x}
@@ -2371,18 +2171,18 @@ VAR x = 5
 """, mode: _testState!.mode);
 
         // Initial state
-        expect(continueMaximally(story), equals("5\n"));
+        expect(_continueMaximally(story), equals("5\n"));
         expect(story.variablesState["x"], equals(5));
 
         story.variablesState["x"] = 10;
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("10\n"));
+        expect(_continueMaximally(story), equals("10\n"));
         expect(story.variablesState["x"], equals(10));
 
         story.variablesState["x"] = 8.5;
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals(
             "8$_decimalSeparator"
             "5\n",
@@ -2392,7 +2192,7 @@ VAR x = 5
 
         story.variablesState["x"] = "a string";
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("a string\n"));
+        expect(_continueMaximally(story), equals("a string\n"));
         expect(story.variablesState["x"], equals("a string"));
 
         expect(story.variablesState["z"], isNull);
@@ -2404,7 +2204,7 @@ VAR x = 5
       });
 
       test('TestVariableObserver', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR testVar = 5
 VAR testVar2 = 10
 
@@ -2431,7 +2231,7 @@ Hello world 2!
           observerCallCount++;
         });
 
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(currentVarValue, equals(15));
         expect(observerCallCount, equals(1));
@@ -2445,7 +2245,7 @@ Hello world 2!
       });
 
       test('TestVariablePointerRefFromKnot', () {
-        final story = compileString("""
+        final story = _compileString("""
 VAR val = 5
 
 -> knot ->
@@ -2478,13 +2278,13 @@ VAR val = 5
 ~ return
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("1 2\n"));
+        expect(_continueMaximally(story), equals("1 2\n"));
       });
 
       test('TestVariableTunnel', () {
-        final story = compileString("""
+        final story = _compileString("""
 -> one_then_tother(-> tunnel)
 
 === one_then_tother(-> x) ===
@@ -2498,7 +2298,7 @@ VAR val = 5
     -> END
 """, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("STUFF\n"));
+        expect(_continueMaximally(story), equals("STUFF\n"));
       });
 
       test('TestWeaveGathers', () {
@@ -2512,22 +2312,22 @@ VAR val = 5
 - six
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(2));
         expect(story.currentChoices[0].text, equals("one"));
         expect(story.currentChoices[1].text, equals("four"));
 
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         expect(story.currentChoices.length, equals(1));
         expect(story.currentChoices[0].text, equals("two"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("two\nthree\nsix\n"));
+        expect(_continueMaximally(story), equals("two\nthree\nsix\n"));
       });
 
       test('TestWeaveOptions', () {
@@ -2538,7 +2338,7 @@ VAR val = 5
                         -> END
                 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         expect(story.currentChoices[0].text, equals("Hello."));
@@ -2559,8 +2359,8 @@ VAR val = 5
     -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("Hello!\nWorld.\n"));
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        expect(_continueMaximally(story), equals("Hello!\nWorld.\n"));
       });
 
       test('TestVisitCountsWhenChoosing', () {
@@ -2574,7 +2374,7 @@ this is the end
 -> END
 """;
 
-        final story = compileString(
+        final story = _compileString(
           storyStr,
           countAllVisits: true,
           mode: _testState!.mode,
@@ -2616,12 +2416,12 @@ this is the end
                 - {gather}
             """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("1\n"));
 
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("choice\n1\n"));
+        expect(_continueMaximally(story), equals("choice\n1\n"));
       });
 
       test('TestTempGlobalConflict', () {
@@ -2643,7 +2443,7 @@ this is the end
 ~x = 3
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("0\n"));
       });
@@ -2662,7 +2462,7 @@ Content
 -> DONE
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Content\n"));
       });
@@ -2677,7 +2477,7 @@ Content
  -> DONE
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         expect(story.currentChoices.length, equals(1));
@@ -2685,7 +2485,7 @@ Content
         story.chooseChoiceIndex(0);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("1\nEnd of choice\nthis another\n"),
         );
 
@@ -2705,7 +2505,7 @@ Top level content
 ~ return -> somewhere.here
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         final returnedDivertTarget = story.evaluateFunction("test");
@@ -2733,7 +2533,7 @@ x = {x}, y = {y}
 ~ return x + y
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         final funcResult1 = story.evaluateFunction(
           "func1",
@@ -2796,7 +2596,7 @@ In tunnel.
     ~ return 0
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Start\n"));
         expect(story.continue_(), equals("In tunnel.\n"));
@@ -2813,9 +2613,9 @@ In tunnel.
 This content is inaccessible.
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals(""));
+        expect(_continueMaximally(story), equals(""));
       });
 
       test('TestWrongVariableDivertTargetReference', () {
@@ -2832,9 +2632,9 @@ This content is inaccessible.
 Should be able to get here!
 -> DONE
 """;
-        compileStringWithoutRuntime(storyStr, testingErrors: true);
+        _compileStringWithoutRuntime(storyStr, testingErrors: true);
 
-        expect(hadError("it shouldn't be preceded by '->'"), isTrue);
+        expect(_hadError("it shouldn't be preceded by '->'"), isTrue);
       });
 
       test('TestLeftRightGlueMatching', () {
@@ -2849,9 +2649,9 @@ A line.
 ~ return true
 
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("A line.\nAnother line.\n"));
+        expect(_continueMaximally(story), equals("A line.\nAnother line.\n"));
       });
 
       test('TestSetNonExistantVariable', () {
@@ -2859,7 +2659,7 @@ A line.
 VAR x = "world"
 Hello {x}.
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Hello world.\n"));
 
@@ -2888,12 +2688,12 @@ CONST z = -> elsewhere
 == elsewhere ==
 -> DONE
 """;
-        compileStringWithoutRuntime(storyStr, testingErrors: true);
+        _compileStringWithoutRuntime(storyStr, testingErrors: true);
 
-        expect(hadError("'pi' has been redefined"), isFalse);
-        expect(hadError("'x' has been redefined"), isTrue);
-        expect(hadError("'y' has been redefined"), isTrue);
-        expect(hadError("'z' has been redefined"), isTrue);
+        expect(_hadError("'pi' has been redefined"), isFalse);
+        expect(_hadError("'x' has been redefined"), isTrue);
+        expect(_hadError("'y' has been redefined"), isTrue);
+        expect(_hadError("'z' has been redefined"), isTrue);
       });
 
       test('TestTags', () {
@@ -2915,7 +2715,7 @@ Stitch content
 # this tag is below some content so isn't included in the static tags for the stitch
 -> END
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         final globalTags = <String>[];
         globalTags.add("author: Joe");
@@ -2957,9 +2757,9 @@ This is A
 Now in B.
 -> END
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("This is A\nNow in B.\n"));
+        expect(_continueMaximally(story), equals("This is A\nNow in B.\n"));
       });
 
       test('TestListBasicOperations', () {
@@ -2972,10 +2772,10 @@ LIST list = a, (b), c, (d), e
 {list ? (d, b)}
 {list !? (c)}
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("b, d\na, b, c, e\nb, c\nfalse\ntrue\ntrue\n"),
         );
       });
@@ -2986,9 +2786,9 @@ LIST list = (a), b, (c), d, e
 LIST list2 = x, (y), z
 {list + list2}
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("a, y, c\n"));
+        expect(_continueMaximally(story), equals("a, y, c\n"));
       });
 
       test('TestMoreListOperations', () {
@@ -3007,9 +2807,9 @@ LIST list = l, m = 5, n
 ~ t = LIST_INVERT(t)
 {t}
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("1\nl\nn\nl, m\nn\n"));
+        expect(_continueMaximally(story), equals("1\nl\nn\nl, m\nn\n"));
       });
 
       test('TestEmptyListOrigin', () {
@@ -3018,9 +2818,9 @@ LIST list = a, b
 {LIST_ALL(list)}
 
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("a, b\n"));
+        expect(_continueMaximally(story), equals("a, b\n"));
       });
 
       test('TestContainsEmptyListAlwaysFalse', () {
@@ -3030,9 +2830,9 @@ LIST list = (a), b
 {() ? ()}
 {() ? list}
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("false\nfalse\nfalse\n"));
+        expect(_continueMaximally(story), equals("false\nfalse\nfalse\n"));
       });
 
       test('TestEmptyListOriginAfterAssignment', () {
@@ -3041,9 +2841,9 @@ LIST x = a, b, c
 ~ x = ()
 {LIST_ALL(x)}
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("a, b, c\n"));
+        expect(_continueMaximally(story), equals("a, b, c\n"));
       });
 
       test('TestListSaveLoad', () {
@@ -3060,25 +2860,25 @@ VAR t = ()
 {t}
 -> END
 """;
-        var story = compileString(storyStr, mode: _testState!.mode);
+        var story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("a, x, c\n"));
+        expect(_continueMaximally(story), equals("a, x, c\n"));
 
         final savedState = story.state.toJson();
 
         // Compile new version of the story
-        story = compileString(storyStr, mode: _testState!.mode);
+        story = _compileString(storyStr, mode: _testState!.mode);
 
         // Load saved game
         story.state.loadJson(savedState);
 
         story.choosePathString("elsewhere");
-        expect(continueMaximally(story), equals("a, x, c, z\n"));
+        expect(_continueMaximally(story), equals("a, x, c, z\n"));
       });
 
       test('TestEmptyThreadError', () {
-        compileStringWithoutRuntime("<-", testingErrors: true);
-        expect(hadError("Expected target for new thread"), isTrue);
+        _compileStringWithoutRuntime("<-", testingErrors: true);
+        expect(_hadError("Expected target for new thread"), isTrue);
       });
 
       test('TestAuthorWarningsInsideContentListBug', () {
@@ -3088,8 +2888,8 @@ VAR t = ()
 TODO: b
 }
 """;
-        compileString(storyStr, testingErrors: true, mode: _testState!.mode);
-        expect(hadError(), isFalse);
+        _compileString(storyStr, testingErrors: true, mode: _testState!.mode);
+        expect(_hadError(), isFalse);
       });
 
       test('TestWeaveWithinSequence', () {
@@ -3100,7 +2900,7 @@ TODO: b
     -> END
 }
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         story.continue_();
 
@@ -3108,7 +2908,7 @@ TODO: b
 
         story.chooseChoiceIndex(0);
 
-        expect(continueMaximally(story), equals("choice\nnextline\n"));
+        expect(_continueMaximally(story), equals("choice\nnextline\n"));
       });
 
       test('TestNestedChoiceError', () {
@@ -3117,8 +2917,8 @@ TODO: b
     * choice
 }
 """;
-        compileString(storyStr, testingErrors: true, mode: _testState!.mode);
-        expect(hadError("need to explicitly divert"), isTrue);
+        _compileString(storyStr, testingErrors: true, mode: _testState!.mode);
+        expect(_hadError("need to explicitly divert"), isTrue);
       });
 
       test('TestStitchNamingCollision', () {
@@ -3129,14 +2929,14 @@ VAR stitch = 0
 = stitch
 ->DONE
 """;
-        compileString(
+        _compileString(
           storyStr,
           countAllVisits: false,
           testingErrors: true,
           mode: _testState!.mode,
         );
 
-        expect(hadError("already been used for a var"), isTrue);
+        expect(_hadError("already been used for a var"), isTrue);
       });
 
       test('TestWeavePointNamingCollision', () {
@@ -3147,14 +2947,14 @@ opts1
 opts1
 -> END
 """;
-        compileString(
+        _compileString(
           storyStr,
           countAllVisits: false,
           testingErrors: true,
           mode: _testState!.mode,
         );
 
-        expect(hadError("with the same label"), isTrue);
+        expect(_hadError("with the same label"), isTrue);
       });
 
       test('TestVariableNamingCollisionWithFlow', () {
@@ -3167,28 +2967,28 @@ LIST someList = A, B
 === function heldItems ()
 ~ return (A)
         """;
-        compileString(
+        _compileString(
           storyStr,
           countAllVisits: false,
           testingErrors: true,
           mode: _testState!.mode,
         );
 
-        expect(hadError("name has already been used for a function"), isTrue);
+        expect(_hadError("name has already been used for a function"), isTrue);
       });
 
       test('TestVariableNamingCollisionWithArg', () {
         final storyStr = """=== function knot (a)
                     ~temp a = 1""";
 
-        compileString(
+        _compileString(
           storyStr,
           countAllVisits: false,
           testingErrors: true,
           mode: _testState!.mode,
         );
 
-        expect(hadError("has already been used"), isTrue);
+        expect(_hadError("has already been used"), isTrue);
       });
 
       test('TestTunnelOnwardsDivertAfterWithArg', () {
@@ -3203,9 +3003,9 @@ LIST someList = A, B
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("8\n"));
+        expect(_continueMaximally(story), equals("8\n"));
       });
 
       test('TestVariousDefaultChoices', () {
@@ -3219,8 +3019,8 @@ Unreachable
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("1\n2\n3\n"));
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        expect(_continueMaximally(story), equals("1\n2\n3\n"));
       });
 
       test('TestVariousBlankChoiceWarning', () {
@@ -3228,8 +3028,8 @@ Unreachable
 * [] blank
         """;
 
-        compileString(storyStr, testingErrors: true, mode: _testState!.mode);
-        expect(hadWarning("Blank choice"), isTrue);
+        _compileString(storyStr, testingErrors: true, mode: _testState!.mode);
+        expect(_hadWarning("Blank choice"), isTrue);
       });
 
       test('TestTunnelOnwardsWithParamDefaultChoice', () {
@@ -3244,8 +3044,8 @@ Unreachable
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("8\n"));
+        final story = _compileString(storyStr, mode: _testState!.mode);
+        expect(_continueMaximally(story), equals("8\n"));
       });
 
       test('TestTunnelOnwardsToVariableDivertTarget', () {
@@ -3264,9 +3064,9 @@ This is the_esc
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("This is outer\nThis is the_esc\n"),
         );
       });
@@ -3290,13 +3090,13 @@ Count end: {READ_COUNT (x)} {READ_COUNT (-> knot)} {knot}
 ->->
 """;
 
-        final story = compileString(
+        final story = _compileString(
           storyStr,
           countAllVisits: true,
           mode: _testState!.mode,
         );
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Count start: 0 0 0\n1\n2\n3\nCount end: 3 3 3\n"),
         );
       });
@@ -3312,9 +3112,9 @@ VAR x = ->place
 -> DONE
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("5\n"));
+        expect(_continueMaximally(story), equals("5\n"));
       });
 
       test('TestTagsInSeq', () {
@@ -3324,7 +3124,7 @@ VAR x = ->place
 A {red #red|white #white|blue #blue|green #green} sequence.
 ->->
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("A red sequence.\n"));
         expect(story.currentTags, equals(["red"]));
@@ -3335,7 +3135,7 @@ A {red #red|white #white|blue #blue|green #green} sequence.
 
       test('TestTagsInChoice', () {
         final storyStr = "+ one #one [two #two] three #three -> END";
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         story.continue_();
         expect(story.currentTags.length, equals(0));
@@ -3350,7 +3150,7 @@ A {red #red|white #white|blue #blue|green #green} sequence.
 
       test('TestTagsDynamicContent', () {
         final storyStr = "tag # pic{5+3}{red|blue}.jpg";
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("tag\n"));
         expect(story.currentTags, equals(["pic8red.jpg"]));
@@ -3364,9 +3164,9 @@ A {red #red|white #white|blue #blue|green #green} sequence.
 {"" ? ""}
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        final result = continueMaximally(story);
+        final result = _continueMaximally(story);
 
         expect(result, equals("true\nfalse\ntrue\ntrue\n"));
       });
@@ -3394,9 +3194,9 @@ A {red #red|white #white|blue #blue|green #green} sequence.
 ->->
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        final result = continueMaximally(story);
+        final result = _continueMaximally(story);
 
         expect(result, equals("else\nelse\nhi\n"));
         expect(story.state.evaluationStack.length, equals(0));
@@ -3415,7 +3215,7 @@ In top external
 
             """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         // Crazy game/ink callstack:
         // - Game calls "topExternal(5)" (Game -> ink)
@@ -3460,9 +3260,9 @@ B
 }
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("A\nB\nA\n3\nB\n"));
+        expect(_continueMaximally(story), equals("A\nB\nA\n3\nB\n"));
       });
 
       test('TestNewlinesTrimmingWithFuncExternalFallback', () {
@@ -3480,10 +3280,10 @@ Phrase 1
 	~ return true
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         story.allowExternalFunctionFallbacks = true;
 
-        expect(continueMaximally(story), equals("Phrase 1\nPhrase 2\n"));
+        expect(_continueMaximally(story), equals("Phrase 1\nPhrase 2\n"));
       });
 
       test('TestMultilineLogicWithGlue', () {
@@ -3499,9 +3299,9 @@ Phrase 1
     b
 }
 """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("a b\na b\n"));
+        expect(_continueMaximally(story), equals("a b\na b\n"));
       });
 
       test('TestNewlineAtStartOfMultilineConditional', () {
@@ -3514,9 +3314,9 @@ Phrase 1
     X
 	~ return true
         """;
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("X\nx\n"));
+        expect(_continueMaximally(story), equals("X\nx\n"));
       });
 
       test('TestTempNotFound', () {
@@ -3525,15 +3325,15 @@ Phrase 1
 ~temp x = 5
 hello
                 """;
-        final story = compileString(
+        final story = _compileString(
           storyStr,
           testingErrors: true,
           mode: _testState!.mode,
         );
 
-        expect(continueMaximally(story), equals("0\nhello\n"));
+        expect(_continueMaximally(story), equals("0\nhello\n"));
 
-        expect(hadWarning(), isTrue);
+        expect(_hadWarning(), isTrue);
       });
 
       test('TestTempNotAllowedCrossStitch', () {
@@ -3549,10 +3349,10 @@ hello
 -> END
 			""";
 
-        compileStringWithoutRuntime(storyStr, testingErrors: true);
+        _compileStringWithoutRuntime(storyStr, testingErrors: true);
 
-        expect(hadError("Unresolved variable: x"), isTrue);
-        expect(hadError("Unresolved variable: y"), isTrue);
+        expect(_hadError("Unresolved variable: x"), isTrue);
+        expect(_hadError("Unresolved variable: y"), isTrue);
       });
 
       test('TestTopFlowTerminatorShouldntKillThreadChoices', () {
@@ -3565,7 +3365,7 @@ Limes
         -> END
                     """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Limes\n"));
         expect(story.currentChoices.length, equals(1));
@@ -3578,19 +3378,19 @@ hello -> world
 world
 -> END""";
 
-        var story = compileString(storyStr, mode: _testState!.mode);
-        expect(continueMaximally(story), equals("hello world\n"));
+        var story = _compileString(storyStr, mode: _testState!.mode);
+        expect(_continueMaximally(story), equals("hello world\n"));
 
         storyStr = """
 * hello -> world
 == world
 world
 -> END""";
-        story = compileString(storyStr, mode: _testState!.mode);
+        story = _compileString(storyStr, mode: _testState!.mode);
 
         story.continue_();
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("hello world\n"));
+        expect(_continueMaximally(story), equals("hello world\n"));
 
         storyStr = """
 * hello
@@ -3598,11 +3398,11 @@ world
 == world
 world
 -> END""";
-        story = compileString(storyStr, mode: _testState!.mode);
+        story = _compileString(storyStr, mode: _testState!.mode);
 
         story.continue_();
         story.chooseChoiceIndex(0);
-        expect(continueMaximally(story), equals("hello\nworld\n"));
+        expect(_continueMaximally(story), equals("hello\nworld\n"));
       });
 
       test('TestListRandom', () {
@@ -3620,7 +3420,7 @@ LIST l = A, (B), (C), (D), E
 {LIST_RANDOM (l)}
                     """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         while (story.canContinue) {
           final result = story.continue_();
@@ -3637,7 +3437,7 @@ LIST l = A, (B), (C), (D), E
     -> top
                     """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         for (int i = 0; i < 10; i++) {
           expect(story.continue_(), equals("$i\n"));
@@ -3660,10 +3460,10 @@ text 2
 	~ return true
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("text1\ntext 2\ntext1\ntext 2\n"),
         );
       });
@@ -3678,9 +3478,9 @@ text 2
 {FLOOR(1)}
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
-        expect(continueMaximally(story), equals("1\n1\n2\n0.6666667\n0\n1\n"));
+        expect(_continueMaximally(story), equals("1\n1\n2\n0.6666667\n0\n1\n"));
       });
 
       test('TestListRange', () {
@@ -3698,10 +3498,10 @@ VAR all = ()
 {LIST_RANGE((Pizza, Pasta), -1, 100)} // allow out of range
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story).replaceAll("\r", ""),
+          _continueMaximally(story).replaceAll("\r", ""),
           equals(
             """Pound, Pizza, Euro, Pasta, Dollar, Curry, Paella
 Euro, Pasta, Dollar, Curry
@@ -3725,7 +3525,7 @@ VAR x = 5
 """;
 
         // Ensure it just compiles
-        compileStringWithoutRuntime(storyStr);
+        _compileStringWithoutRuntime(storyStr);
       });
 
       // Fix for rogue "can't use as sub-expression" bug
@@ -3774,10 +3574,10 @@ VAR gatherCount = 0
 """;
 
         // Ensure it just compiles
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(
-          continueMaximally(story).replaceAll("\r", ""),
+          _continueMaximally(story).replaceAll("\r", ""),
           equals(
             """1 1
 2 2
@@ -3817,18 +3617,18 @@ VAR gatherCount = 0
 """;
 
         // Generate the choice with the forked thread
-        var story = compileString(storyStr, mode: _testState!.mode);
+        var story = _compileString(storyStr, mode: _testState!.mode);
         story.continue_();
 
         // Save/reload
         final savedState = story.state.toJson();
-        story = compileString(storyStr, mode: _testState!.mode);
+        story = _compileString(storyStr, mode: _testState!.mode);
         story.state.loadJson(savedState);
 
         // Load the choice, it should have its own thread still
         // that still has the captured temp x
         story.chooseChoiceIndex(0);
-        continueMaximally(story);
+        _continueMaximally(story);
 
         // Don't want this warning:
         // RUNTIME WARNING: '' line 7: Variable not found: 'x'
@@ -3846,7 +3646,7 @@ VAR gatherCount = 0
        -> DONE
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
         expect(story.continue_(), equals("Should be 1 not 0: 1.\n"));
       });
 
@@ -3869,13 +3669,13 @@ The second line.
 ->END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("The first line.\n"));
 
         story.choosePathString("SomewhereElse");
 
-        expect(continueMaximally(story), equals("somewhere else\n"));
+        expect(_continueMaximally(story), equals("somewhere else\n"));
       });
 
       // Test for bug where choice's owned thread would get
@@ -3895,7 +3695,7 @@ Text.
         -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         expect(story.continue_(), equals("Text.\n"));
         expect(story.continue_(), equals("5\n"));
@@ -3911,39 +3711,39 @@ Text.
       // "1 == true", etc. It's for the best though, I promise!
       test('TestBools', () {
         expect(
-          compileString("{true}", mode: _testState!.mode).continue_(),
+          _compileString("{true}", mode: _testState!.mode).continue_(),
           equals("true\n"),
         );
         expect(
-          compileString("{true + 1}", mode: _testState!.mode).continue_(),
+          _compileString("{true + 1}", mode: _testState!.mode).continue_(),
           equals("2\n"),
         );
         expect(
-          compileString("{2 + true}", mode: _testState!.mode).continue_(),
+          _compileString("{2 + true}", mode: _testState!.mode).continue_(),
           equals("3\n"),
         );
         expect(
-          compileString("{false + false}", mode: _testState!.mode).continue_(),
+          _compileString("{false + false}", mode: _testState!.mode).continue_(),
           equals("0\n"),
         );
         expect(
-          compileString("{true + true}", mode: _testState!.mode).continue_(),
+          _compileString("{true + true}", mode: _testState!.mode).continue_(),
           equals("2\n"),
         );
         expect(
-          compileString("{true == 1}", mode: _testState!.mode).continue_(),
+          _compileString("{true == 1}", mode: _testState!.mode).continue_(),
           equals("true\n"),
         );
         expect(
-          compileString("{not 1}", mode: _testState!.mode).continue_(),
+          _compileString("{not 1}", mode: _testState!.mode).continue_(),
           equals("false\n"),
         );
         expect(
-          compileString("{not true}", mode: _testState!.mode).continue_(),
+          _compileString("{not true}", mode: _testState!.mode).continue_(),
           equals("false\n"),
         );
         expect(
-          compileString("{3 > 1}", mode: _testState!.mode).continue_(),
+          _compileString("{3 > 1}", mode: _testState!.mode).continue_(),
           equals("true\n"),
         );
 
@@ -3952,7 +3752,7 @@ Text.
                 {list !? (c)}
             """;
         expect(
-          compileString(listHasntStory, mode: _testState!.mode).continue_(),
+          _compileString(listHasntStory, mode: _testState!.mode).continue_(),
           equals("true\n"),
         );
       });
@@ -3970,7 +3770,7 @@ knot 2 line 2
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         story.switchFlow("First");
         story.choosePathString("knot1");
@@ -4021,7 +3821,7 @@ After thread 2 choice ({name})
 -> END
 """;
 
-        final story = compileString(storyStr, mode: _testState!.mode);
+        final story = _compileString(storyStr, mode: _testState!.mode);
 
         // Default flow
         expect(story.continue_(), equals("Default line 1\n"));
@@ -4050,7 +3850,7 @@ After thread 2 choice ({name})
         // Test choice before reloading state before resetting
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Thread 1 red choice\nAfter thread 1 choice (red)\n"),
         );
         story.resetState();
@@ -4060,7 +3860,7 @@ After thread 2 choice ({name})
 
         story.chooseChoiceIndex(1);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Thread 2 red choice\nAfter thread 2 choice (red)\n"),
         );
 
@@ -4069,7 +3869,7 @@ After thread 2 choice ({name})
         story.switchFlow("Blue Flow");
         story.chooseChoiceIndex(0);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Thread 1 blue choice\nAfter thread 1 choice (blue)\n"),
         );
 
@@ -4078,7 +3878,7 @@ After thread 2 choice ({name})
         story.switchFlow("Blue Flow");
         story.chooseChoiceIndex(1);
         expect(
-          continueMaximally(story),
+          _continueMaximally(story),
           equals("Thread 2 blue choice\nAfter thread 2 choice (blue)\n"),
         );
 
@@ -4092,7 +3892,7 @@ After thread 2 choice ({name})
         for (int i = 0; i < ranges.length; i++) {
           final range = ranges[i];
 
-          final identifier = generateIdentifierFromCharacterRange(range);
+          final identifier = _generateIdentifierFromCharacterRange(range);
 
           final storyStr =
               """
@@ -4101,7 +3901,7 @@ CONST a$identifier = "World"
 CONST b$identifier = 3
 """;
 
-          final compiledStory = compileStringWithoutRuntime(storyStr);
+          final compiledStory = _compileStringWithoutRuntime(storyStr);
 
           expect(compiledStory, isNotNull);
         }
@@ -4112,7 +3912,7 @@ CONST b$identifier = 3
         for (int i = 0; i < ranges.length; i++) {
           final range = ranges[i];
 
-          final identifier = generateIdentifierFromCharacterRange(range);
+          final identifier = _generateIdentifierFromCharacterRange(range);
 
           final storyStr =
               """
@@ -4121,7 +3921,7 @@ CONST ${identifier}a = "World"
 CONST ${identifier}b = 3
 """;
 
-          final compiledStory = compileStringWithoutRuntime(storyStr);
+          final compiledStory = _compileStringWithoutRuntime(storyStr);
 
           expect(compiledStory, isNotNull);
         }
@@ -4134,7 +3934,7 @@ CONST ${identifier}b = 3
           for (int i = 0; i < ranges.length; i++) {
             final range = ranges[i];
 
-            final identifier = generateIdentifierFromCharacterRange(range);
+            final identifier = _generateIdentifierFromCharacterRange(range);
 
             final storyStr =
                 """
@@ -4143,7 +3943,7 @@ VAR a$identifier = "World"
 VAR b$identifier = 3
 """;
 
-            final compiledStory = compileStringWithoutRuntime(storyStr);
+            final compiledStory = _compileStringWithoutRuntime(storyStr);
 
             expect(compiledStory, isNotNull);
           }
@@ -4157,7 +3957,7 @@ VAR b$identifier = 3
           for (int i = 0; i < ranges.length; i++) {
             final range = ranges[i];
 
-            final identifier = generateIdentifierFromCharacterRange(range);
+            final identifier = _generateIdentifierFromCharacterRange(range);
 
             final storyStr =
                 """
@@ -4166,7 +3966,7 @@ VAR ${identifier}a = "World"
 VAR ${identifier}b = 3
 """;
 
-            final compiledStory = compileStringWithoutRuntime(storyStr);
+            final compiledStory = _compileStringWithoutRuntime(storyStr);
 
             expect(compiledStory, isNotNull);
           }
@@ -4177,7 +3977,7 @@ VAR ${identifier}b = 3
         final ranges = _listAllCharacterRanges();
         for (int i = 0; i < ranges.length; i++) {
           final range = ranges[i];
-          final rangeString = generateIdentifierFromCharacterRange(range);
+          final rangeString = _generateIdentifierFromCharacterRange(range);
 
           final storyStr =
               """
@@ -4187,7 +3987,7 @@ VAR z$rangeString = -> divert$rangeString
 -> END
 """;
 
-          final compiledStory = compileStringWithoutRuntime(storyStr);
+          final compiledStory = _compileStringWithoutRuntime(storyStr);
 
           expect(compiledStory, isNotNull);
         }
@@ -4197,7 +3997,7 @@ VAR z$rangeString = -> divert$rangeString
         final ranges = _listAllCharacterRanges();
         for (int i = 0; i < ranges.length; i++) {
           final range = ranges[i];
-          final rangeString = generateIdentifierFromCharacterRange(range);
+          final rangeString = _generateIdentifierFromCharacterRange(range);
 
           final storyStr =
               """
@@ -4207,11 +4007,232 @@ VAR ${rangeString}z = -> ${rangeString}divert
 -> END
 """;
 
-          final compiledStory = compileStringWithoutRuntime(storyStr);
+          final compiledStory = _compileStringWithoutRuntime(storyStr);
 
           expect(compiledStory, isNotNull);
         }
       });
     });
   }
+}
+
+//----------------------------
+// PRIVATE METHODS
+
+// Helper to continue story maximally (collects all text until canContinue is
+// false)
+String _continueMaximally(RuntimeStory story) {
+  final buffer = StringBuffer();
+  while (story.canContinue) {
+    buffer.write(story.continue_());
+  }
+  return buffer.toString();
+}
+
+// Helper methods
+RuntimeStory _compileString(
+  String str, {
+  bool countAllVisits = false,
+  bool testingErrors = false,
+  _TestMode mode = _TestMode.normal,
+}) {
+  final state = _TestState(mode);
+  _testState = state;
+  state.testingErrors = testingErrors;
+  state.errorMessages.clear();
+  state.warningMessages.clear();
+  state.authorMessages.clear();
+
+  final compiler = Compiler(
+    str,
+    CompilerOptions(
+      countAllVisits: countAllVisits,
+      errorHandler: (String message, InkErrorType type) {
+        _onError(message, type);
+      },
+    ),
+  );
+
+  final runtimeStory = compiler.compile();
+
+  if (!testingErrors) {
+    expect(runtimeStory, isNotNull);
+  }
+
+  // When testing errors, compilation might fail and return null
+  if (runtimeStory == null) {
+    // Return a dummy story for error testing scenarios
+    // The test should check hadError() rather than using the story
+    return RuntimeStory.fromJson(
+      '{"inkVersion":21,"root":["done"],"listDefs":{}}',
+    );
+  }
+
+  runtimeStory.onError = (String message, InkErrorType type) {
+    _onError(message, type);
+  };
+
+  // Convert to json and back again for JsonRoundTrip mode
+  if (mode == _TestMode.jsonRoundTrip) {
+    final jsonStr = runtimeStory.toJson();
+    final reloadedStory = RuntimeStory.fromJson(jsonStr);
+    reloadedStory.onError = (String message, InkErrorType type) {
+      _onError(message, type);
+    };
+    return reloadedStory;
+  }
+
+  return runtimeStory;
+}
+
+ParsedStory _compileStringWithoutRuntime(
+  String str, {
+  bool testingErrors = false,
+}) {
+  final state = _TestState(_TestMode.normal);
+  _testState = state;
+  state.testingErrors = testingErrors;
+  state.errorMessages.clear();
+  state.warningMessages.clear();
+  state.authorMessages.clear();
+
+  // Use the parser directly, like C# InkParser
+  final parser = CompilerInkParser(
+    str,
+    null, // filename
+    (String message, InkErrorType type) {
+      _onError(message, type);
+    },
+    null, // rootParser
+    null, // fileHandler
+  );
+
+  final parsedStory = parser.parseStory();
+
+  if (!testingErrors) {
+    expect(parsedStory, isNotNull);
+  }
+
+  if (state.errorMessages.isEmpty) {
+    parsedStory.countAllVisits = false;
+    parsedStory.exportRuntime((String message, InkErrorType type) {
+      _onError(message, type);
+    });
+  }
+
+  return parsedStory;
+}
+
+bool _hadError([String? matchStr]) {
+  return _hadErrorOrWarning(matchStr, _testState!.errorMessages);
+}
+
+bool _hadWarning([String? matchStr]) {
+  return _hadErrorOrWarning(matchStr, _testState!.warningMessages);
+}
+
+bool _hadErrorOrWarning(String? matchStr, List<String> list) {
+  if (matchStr == null) {
+    return list.isNotEmpty;
+  }
+
+  for (final str in list) {
+    if (str.contains(matchStr)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void _onError(String message, InkErrorType type) {
+  if (_testState!.testingErrors) {
+    switch (type) {
+      case InkErrorType.error:
+        _testState!.errorMessages.add(message);
+        break;
+      case InkErrorType.warning:
+        _testState!.warningMessages.add(message);
+        break;
+      case InkErrorType.author:
+        _testState!.authorMessages.add(message);
+        break;
+    }
+  } else {
+    fail(message);
+  }
+}
+
+String _generateIdentifierFromCharacterRange(
+  CompilerCharacterRange range, [
+  String? varNameUniquePart,
+]) {
+  final buffer = StringBuffer();
+  if (varNameUniquePart != null && varNameUniquePart.isNotEmpty) {
+    buffer.write(varNameUniquePart);
+  }
+
+  final charset = range.toCharacterSet();
+
+  for (final c in charset.set) {
+    buffer.write(c);
+  }
+
+  return buffer.toString();
+}
+
+// Need to make listAllCharacterRanges accessible - for now, we'll duplicate the
+// list
+// TODO: Make this public in CompilerInkParser or provide a public accessor
+List<CompilerCharacterRange> _listAllCharacterRanges() {
+  return [
+    CompilerCharacterRange.define(
+      "\u0041",
+      "\u007A",
+      CompilerCharacterSet()..addRange("\u005B", "\u0060"),
+    ),
+    CompilerCharacterRange.define("\u0100", "\u017F"),
+    CompilerCharacterRange.define("\u0180", "\u024F"),
+    CompilerCharacterRange.define(
+      "\u0370",
+      "\u03FF",
+      CompilerCharacterSet()
+        ..addRange("\u0378", "\u0385")
+        ..addCharacters("\u0374\u0375\u0378\u0387\u038B\u038D\u03A2"),
+    ),
+    CompilerCharacterRange.define(
+      "\u0400",
+      "\u04FF",
+      CompilerCharacterSet()..addRange("\u0482", "\u0489"),
+    ),
+    CompilerCharacterRange.define(
+      "\u0530",
+      "\u058F",
+      CompilerCharacterSet()
+        ..addCharacters("\u0530")
+        ..addRange("\u0557", "\u0560")
+        ..addRange("\u0588", "\u058E"),
+    ),
+    CompilerCharacterRange.define("\u0590", "\u05FF", CompilerCharacterSet()),
+    CompilerCharacterRange.define("\u0600", "\u06FF", CompilerCharacterSet()),
+    CompilerCharacterRange.define("\uAC00", "\uD7AF", CompilerCharacterSet()),
+    CompilerCharacterRange.define("\u0080", "\u00FF", CompilerCharacterSet()),
+    CompilerCharacterRange.define("\u4E00", "\u9FFF", CompilerCharacterSet()),
+  ];
+}
+
+// ============ASSOCIATED CLASSES & ENUMS============
+
+enum _TestMode { normal, jsonRoundTrip }
+
+class _TestWarningException implements Exception {}
+
+// Helper class to hold test state
+class _TestState {
+  _TestMode mode;
+  bool testingErrors = false;
+  final List<String> errorMessages = [];
+  final List<String> warningMessages = [];
+  final List<String> authorMessages = [];
+
+  _TestState(this.mode);
 }
