@@ -8,6 +8,8 @@ import 'package:inkdart/src/compiler/parser/string_parser/string_parser.dart';
 import 'package:inkdart/src/runtime_engine/path.dart';
 import 'package:inkdart/src/runtime_engine/error.dart';
 import 'package:inkdart/src/compiler/parser/parsed_hierarchy/story.dart';
+import 'package:inkdart/src/compiler/i_file_handler.dart';
+import 'package:inkdart/src/compiler/file_handler/posix_file_handler.dart';
 
 //----------------------------
 // INSTANCE VARIABLES
@@ -1173,7 +1175,12 @@ INCLUDE test_included_file.ink
 This is the main file.
                 """;
 
-        final story = _compileString(storyStr, mode: _testState!.mode);
+        final fileHandler = PosixFileHandler('test/from_ink/inkfiles');
+        final story = _compileString(
+          storyStr,
+          mode: _testState!.mode,
+          fileHandler: fileHandler,
+        );
         expect(
           _continueMaximally(story),
           equals(
@@ -1429,7 +1436,12 @@ This is the main file
 -> knot_in_2
                 """;
 
-        final story = _compileString(storyStr, mode: _testState!.mode);
+        final fileHandler = PosixFileHandler('test/from_ink/inkfiles');
+        final story = _compileString(
+          storyStr,
+          mode: _testState!.mode,
+          fileHandler: fileHandler,
+        );
         expect(
           _continueMaximally(story),
           equals(
@@ -4042,6 +4054,7 @@ RuntimeStory _compileString(
   bool countAllVisits = false,
   bool testingErrors = false,
   _TestMode mode = _TestMode.normal,
+  CompilerIFileHandler? fileHandler,
 }) {
   final state = _TestState(mode);
   _testState = state;
@@ -4054,6 +4067,7 @@ RuntimeStory _compileString(
     str,
     CompilerOptions(
       countAllVisits: countAllVisits,
+      fileHandler: fileHandler,
       errorHandler: (String message, InkErrorType type) {
         _onError(message, type);
       },
