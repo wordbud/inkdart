@@ -110,7 +110,7 @@ void main() {
 
     // test('external_function_coerce_test', () {
     //   final jsonString = getJsonString(
-    //     'test/from_blade-ink-rs/inkfiles/runtime/external-function-1-arg.ink.json',
+    // 'test/from_blade-ink-rs/inkfiles/runtime/external-function-1-arg.ink.json',
     //   );
     //   final story = RuntimeStory.fromJson(jsonString);
     //   final text = <String>[];

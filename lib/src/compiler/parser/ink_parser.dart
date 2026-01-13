@@ -2877,7 +2877,8 @@ class CompilerInkParser extends CompilerStringParser {
   }
 
   List<ParsedObject> _statementsAtLevel(CompilerStatementLevel level) {
-    // Check for error: Should not be allowed gather dashes within an inner block
+    // Check for error: Should not be allowed gather dashes within an inner
+    // block
     if (level == CompilerStatementLevel.innerBlock) {
       final badGatherDashCount = parse(_gatherDashes) as ParsedObject?;
       if (badGatherDashCount != null) {

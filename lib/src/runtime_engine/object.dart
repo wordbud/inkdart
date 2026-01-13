@@ -39,7 +39,8 @@ class RuntimeObject {
       } else {
         // Maintain a Stack so that the order of the components
         // is reversed when they're added to the Path.
-        // We're iterating up the hierarchy from the leaves/children to the root.
+        // We're iterating up the hierarchy from the leaves/children to the
+        // root.
         final List<RuntimePathComponent> comps = [];
 
         RuntimeObject child = this;

@@ -231,7 +231,8 @@ class ParsedWeave extends ParsedObject {
           _gatherPointsToResolve.insertAll(0, weave._gatherPointsToResolve);
         } else {
           // Other object
-          // May be complex object that contains statements - e.g. a multi-line conditional
+          // May be complex object that contains statements - e.g. a multi-line
+          // conditional
           addGeneralRuntimeContent(obj.runtimeObject);
         }
       }
@@ -361,7 +362,8 @@ class ParsedWeave extends ParsedObject {
   // Add nested block at a greater indentation level
   void addRuntimeForNestedWeave(ParsedWeave nestedResult) {
     // Add this inner block to current container
-    // (i.e. within the main container, or within the last defined Choice/Gather)
+    // (i.e. within the main container, or within the last defined
+    // Choice/Gather)
     addGeneralRuntimeContent(nestedResult.rootContainer);
 
     // Now there's a deeper indentation level, the previous weave point doesn't
@@ -465,7 +467,8 @@ class ParsedWeave extends ParsedObject {
       if (nested) {
         // This weave is nested within a conditional or sequence:
         //  - choices can only be passed up to direct ancestor ("inner") weaves
-        //  - gathers can be passed up to either, but favour the closer (inner) weave
+        // - gathers can be passed up to either, but favour the closer (inner)
+        // weave
         //    if there is one
         if (looseEnd is ParsedChoice && closestInnerWeaveAncestor != null) {
           closestInnerWeaveAncestor.receiveLooseEnd(looseEnd);
@@ -500,7 +503,8 @@ class ParsedWeave extends ParsedObject {
   void resolveReferences(ParsedStory context) {
     super.resolveReferences(context);
 
-    // Check that choices nested within conditionals and sequences are terminated
+    // Check that choices nested within conditionals and sequences are
+    // terminated
     if (_looseEnds.isNotEmpty) {
       var isNestedWeave = false;
       for (
@@ -613,7 +617,8 @@ class ParsedWeave extends ParsedObject {
       return;
     }
 
-    // By now, any sub-weaves will have passed loose ends up to the root weave (this).
+    // By now, any sub-weaves will have passed loose ends up to the root weave
+    // (this).
     // So there are 2 possible situations:
     //  - There are loose ends from somewhere in the flow.
     //    These aren't necessarily "real" loose ends - they're weave points
@@ -666,7 +671,8 @@ class ParsedWeave extends ParsedObject {
     var errorMsg =
         'Choices nested in conditionals or sequences need to explicitly divert afterwards.';
 
-    // Tutorialise proper choice syntax if this looks like a single choice within a condition, e.g.
+    // Tutorialise proper choice syntax if this looks like a single choice
+    // within a condition, e.g.
     // { condition:
     //      * choice
     // }

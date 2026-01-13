@@ -156,8 +156,10 @@ class ParsedDivert extends ParsedObject {
         }
       }
 
-      // Starting a thread? A bit like a push to the call stack below... but not.
-      // It sort of puts the call stack on a thread stack (argh!) - forks the full flow.
+      // Starting a thread? A bit like a push to the call stack below... but
+      // not.
+      // It sort of puts the call stack on a thread stack (argh!) - forks the
+      // full flow.
       if (isThread) {
         container.addContentObj(RuntimeControlCommand.startThread());
       } else if (isFunctionCall || isTunnel) {
@@ -203,7 +205,8 @@ class ParsedDivert extends ParsedObject {
           );
 
           if (resolveResult.found) {
-            // Make sure that the flow was typed correctly, given that we know that this
+            // Make sure that the flow was typed correctly, given that we know
+            // that this
             // is meant to be a divert target
             if (resolveResult.isArgument &&
                 resolveResult.ownerFlow.args != null) {
@@ -386,7 +389,8 @@ class ParsedDivert extends ParsedObject {
       final flowArg = targetFlow.args![ii];
       final divArgExpr = args[ii];
 
-      // Expecting a divert target as an argument, let's do some basic type checking
+      // Expecting a divert target as an argument, let's do some basic type
+      // checking
       if (flowArg.isDivertTarget == true) {
         // Not passing a divert target or any kind of variable reference?
         final varRef = castOrNull<ParsedVariableReference>(divArgExpr);
@@ -398,7 +402,8 @@ class ParsedDivert extends ParsedObject {
         } else if (varRef != null) {
           // Passing 'a' instead of '-> a'?
           // i.e. read count instead of divert target
-          // Unfortunately have to manually resolve here since we're still in code gen
+          // Unfortunately have to manually resolve here since we're still in
+          // code gen
           final knotCountPath = ParsedPath(varRef.pathIdentifiers);
           final targetForCount = knotCountPath.resolveFromContext(varRef);
           if (targetForCount != null) {

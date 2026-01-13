@@ -440,7 +440,8 @@ class RuntimeSimpleJsonWriter {
 
   // INK-TODO: Find an heap-allocation-free way to do this please!
   // _writer.Write(formatStr, obj (the float)) requires boxing
-  // Following implementation seems to work ok but requires creating temporary garbage string.
+  // Following implementation seems to work ok but requires creating temporary
+  // garbage string.
   void writeDouble(double f) {
     _startNewObject(container: false);
     var floatStr = f.toString();
