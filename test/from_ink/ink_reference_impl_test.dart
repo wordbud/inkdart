@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:inkdart/inkdart.dart';
+import 'package:inkdart/ink_runtime_engine.dart';
 import 'package:inkdart/src/compiler/compiler.dart';
 import 'package:inkdart/src/compiler/parser/comment_eliminator.dart';
 import 'package:inkdart/src/compiler/parser/character_range.dart';

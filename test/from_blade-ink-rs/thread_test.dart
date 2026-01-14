@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:inkdart/inkdart.dart';
+import 'package:inkdart/ink_runtime_engine.dart';
 import 'common/test_convenience_methods.dart';
 
 void main() {

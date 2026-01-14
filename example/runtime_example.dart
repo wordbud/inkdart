@@ -1,17 +1,12 @@
 import 'dart:io';
 
-import 'package:inkdart/inkdart.dart';
+import 'package:inkdart/ink_runtime_engine.dart';
 
+/// Loads pre-compiled ink JSON file and runs the story
 void main() {
   final inkStory = RuntimeStory.fromJson(
-    // File('example/assets/hello_world.json').readAsStringSync(),
-    // File('example/assets/basic.json').readAsStringSync(),
-    // File('example/assets/crime_scene.json').readAsStringSync(),
-    // File('example/assets/pontoon_game.json').readAsStringSync(),
-    // File('example/assets/swindlestones.json').readAsStringSync(),
     File('example/assets/the_intercept.json').readAsStringSync(),
   );
-  // ------------
 
   while (inkStory.canContinue || inkStory.currentChoices.isNotEmpty) {
     while (inkStory.canContinue) {
