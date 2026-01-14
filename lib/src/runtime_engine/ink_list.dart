@@ -206,7 +206,10 @@ class RuntimeInkList extends DelegatingMap<RuntimeInkListItem, int> {
   RuntimeInkList() : super({});
 
   /// Create a new ink list that contains the same contents as another list.
-  RuntimeInkList.fromOtherList(RuntimeInkList otherList) : super(otherList) {
+  /// Note: We use Map.from() to create a copy because DelegatingMap wraps
+  /// the map reference rather than copying it.
+  RuntimeInkList.fromOtherList(RuntimeInkList otherList)
+    : super(Map.from(otherList)) {
     _originNames.clear();
     _originNames.addAll(otherList.originNames);
     if (otherList.origins != null) {

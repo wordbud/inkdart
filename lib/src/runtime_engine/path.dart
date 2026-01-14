@@ -10,7 +10,6 @@ class RuntimePath extends Equatable {
   // INSTANCE VARIABLES
 
   final List<RuntimePathComponent> _components = [];
-  final String _componentsString;
   final bool _isRelative;
 
   //----------------------------
@@ -18,7 +17,14 @@ class RuntimePath extends Equatable {
 
   bool get isRelative => _isRelative;
 
-  String get componentsString => _componentsString;
+  /// Computed components string - built dynamically from _components
+  String get componentsString {
+    var result = _components.join('.');
+    if (_isRelative) {
+      result = '.$result';
+    }
+    return result;
+  }
 
   int get length => _components.length;
 
@@ -47,21 +53,15 @@ class RuntimePath extends Equatable {
   }
 
   @override
-  List<Object?> get props => [_components, componentsString, isRelative];
+  List<Object?> get props => [_components, _isRelative];
 
   //----------------------------
   // CONSTRUCTORS
 
-  RuntimePath()
-    : _componentsString = componentsStringFromNull([], false),
-      _isRelative = false;
+  RuntimePath() : _isRelative = false;
 
   RuntimePath.fromHeadTail(RuntimePathComponent head, RuntimePath tail)
-    : _componentsString = componentsStringFromNull(
-        [head] + tail._components,
-        false,
-      ),
-      _isRelative = false {
+    : _isRelative = false {
     _components.add(head);
     _components.addAll(tail._components);
   }
@@ -69,50 +69,38 @@ class RuntimePath extends Equatable {
   RuntimePath.fromComponents(
     List<RuntimePathComponent> components, {
     bool? isRelative,
-  }) : _componentsString = componentsStringFromNull(
-         components,
-         isRelative ?? false,
-       ),
-       _isRelative = isRelative ?? false {
+  }) : _isRelative = isRelative ?? false {
     _components.addAll(components);
   }
 
-  RuntimePath.fromComponentsString(String componentsString)
-    : _componentsString = componentsString,
-      // When components start with ".", it indicates a relative path, e.g.
-      //   .^.^.hello.5
-      // is equivalent to file system style path:
-      //  ../../hello/5
-      //
-      // Empty path, empty components
-      // (path is to root, like "/" in file system)
-      _isRelative = (componentsString.isNotEmpty && componentsString[0] == '.')
-          ? true
-          : false {
-    final componentStrings = componentsString.split('.');
+  RuntimePath.fromComponentsString(String inputComponentsString)
+    // When components start with ".", it indicates a relative path, e.g.
+    //   .^.^.hello.5
+    // is equivalent to file system style path:
+    //  ../../hello/5
+    //
+    // Empty path, empty components
+    // (path is to root, like "/" in file system)
+    : _isRelative =
+          inputComponentsString.isNotEmpty && inputComponentsString[0] == '.' {
+    var workingString = inputComponentsString;
+    if (_isRelative && workingString.isNotEmpty) {
+      workingString = workingString.substring(1);
+    }
+    final componentStrings = workingString.split('.');
     for (final str in componentStrings) {
       if (str.isEmpty) {
         continue;
       }
+      // Distinguish between named components that start with a number
+      // (e.g. "42somewhere") and indexed components
       final int? index = int.tryParse(str);
-      if (index != null) {
+      if (index != null && str == index.toString()) {
         _components.add(RuntimePathComponent.fromIndex(index));
       } else {
         _components.add(RuntimePathComponent.fromName(str));
       }
     }
-  }
-
-  //----------------------------
-  // STATIC METHODS
-
-  static String componentsStringFromNull(
-    List<RuntimePathComponent> components,
-    bool isRelative,
-  ) {
-    var generatedComponentsString = components.join('.');
-    if (isRelative) generatedComponentsString = ".$generatedComponentsString";
-    return generatedComponentsString;
   }
 
   //----------------------------
@@ -152,7 +140,7 @@ class RuntimePath extends Equatable {
 
   @override
   String toString() {
-    return _componentsString;
+    return componentsString;
   }
 }
 

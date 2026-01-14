@@ -39,7 +39,8 @@ class RuntimeObject {
       } else {
         // Maintain a Stack so that the order of the components
         // is reversed when they're added to the Path.
-        // We're iterating up the hierarchy from the leaves/children to the root.
+        // We're iterating up the hierarchy from the leaves/children to the
+        // root.
         final List<RuntimePathComponent> comps = [];
 
         RuntimeObject child = this;
@@ -54,10 +55,10 @@ class RuntimeObject {
           if (namedChild != null && namedChild.hasValidName) {
             comps.insert(0, RuntimePathComponent.fromName(namedChild.name));
           } else {
-            comps.insert(
-              0,
-              RuntimePathComponent.fromIndex(container.content.indexOf(child)),
-            );
+            final childIndex = container.content.indexOf(child);
+            if (childIndex >= 0) {
+              comps.insert(0, RuntimePathComponent.fromIndex(childIndex));
+            }
           }
 
           child = container;

@@ -13,6 +13,11 @@ abstract class RuntimeAbstractValue extends RuntimeObject {
 
   dynamic get valueObject;
 
+  @override
+  RuntimeObject copy() {
+    return RuntimeAbstractValue.create(valueObject)!;
+  }
+
   static RuntimeValue? create(Object val) {
     if (val is bool) {
       return RunimteBoolValue(val);
@@ -154,7 +159,23 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     if (value == value.toInt()) {
       return value.toInt().toString();
     }
-    return value.toString();
+    // Match C# single-precision float output (about 7 significant digits)
+    // Round to 7 decimal places to match C# float precision
+    final rounded = (value * 10000000).round() / 10000000;
+    final str = rounded.toString();
+    // Remove trailing zeros after decimal point if any
+    if (str.contains('.')) {
+      var result = str;
+      while (result.endsWith('0') && !result.endsWith('.0')) {
+        result = result.substring(0, result.length - 1);
+      }
+      // Remove trailing decimal point if no decimal digits left
+      if (result.endsWith('.')) {
+        result = result.substring(0, result.length - 1);
+      }
+      return result;
+    }
+    return str;
   }
 }
 

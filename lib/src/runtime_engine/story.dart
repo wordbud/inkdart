@@ -1149,7 +1149,8 @@ class RuntimeStory extends RuntimeObject {
   /// These are defined as hash tags defined at the very top of a
   /// knot or stitch.
   ///
-  /// [path] The path of the knot or stitch, in the form "knot" or "knot.stitch".
+  /// [path] The path of the knot or stitch, in the form "knot" or
+  /// "knot.stitch".
   List<String> tagsForContentAtPath(String path) {
     return _tagsAtStartOfFlowContainerWithPathString(path);
   }

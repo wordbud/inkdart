@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:inkdart/inkdart.dart';
+import 'package:inkdart/ink_runtime_engine.dart';
 
 /// Continues the story until it can't continue anymore, collecting text output
 void nextAll(RuntimeStory story, List<String> text) {
