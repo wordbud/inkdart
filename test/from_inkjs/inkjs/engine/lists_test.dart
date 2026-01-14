@@ -53,21 +53,15 @@ void main() {
       expect(context.story!.continue_(), equals('0\n'));
     });
 
-    // SKIP: Runtime engine bug - list operations behave differently.
-    // First continue() should return '\n' (empty list) but returns 'Eamonn\n'
-    test(
-      'should add and remove values from lists',
-      () {
-        context.story!.choosePathString('lists.multivalue');
-        expect(context.story!.continue_(), equals('\n'));
-        expect(context.story!.continue_(), equals('Denver, Eamonn\n'));
-        expect(context.story!.continue_(), equals('Denver\n'));
-        expect(context.story!.continue_(), equals('\n'));
-        expect(context.story!.continue_(), equals('\n'));
-        expect(context.story!.continue_(), equals('Eamonn\n'));
-      },
-      skip: 'Runtime engine bug: list operations produce different output',
-    );
+    test('should add and remove values from lists', () {
+      context.story!.choosePathString('lists.multivalue');
+      expect(context.story!.continue_(), equals('\n'));
+      expect(context.story!.continue_(), equals('Denver, Eamonn\n'));
+      expect(context.story!.continue_(), equals('Denver\n'));
+      expect(context.story!.continue_(), equals('\n'));
+      expect(context.story!.continue_(), equals('\n'));
+      expect(context.story!.continue_(), equals('Eamonn\n'));
+    });
 
     test('should resolve list queries', () {
       context.story!.choosePathString('lists.listqueries');
