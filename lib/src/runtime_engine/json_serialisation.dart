@@ -640,6 +640,7 @@ class RuntimeJson {
     choice.originalThreadIndex = jObj["originalThreadIndex"] as int;
     choice.pathStringOnChoice = jObj["targetPath"].toString();
     choice.tags = jArrayToTags(jObj, choice);
+    choice.isInvisibleDefault = jObj["isInvisibleDefault"] == true;
     return choice;
   }
 
@@ -669,6 +670,7 @@ class RuntimeJson {
       choice.originalThreadIndex ?? 0,
     );
     writer.writePropertyString("targetPath", choice.pathStringOnChoice);
+    writer.writePropertyBool("isInvisibleDefault", choice.isInvisibleDefault);
     writeChoiceTags(writer, choice);
     writer.writeObjectEnd();
   }

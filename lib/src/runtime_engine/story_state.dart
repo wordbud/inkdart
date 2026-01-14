@@ -115,7 +115,11 @@ class RuntimeStoryState {
     if (pointer.isNull) {
       return null;
     } else {
-      return pointer.path.toString();
+      final path = pointer.path;
+      if (path == null) {
+        return null;
+      }
+      return path.toString();
     }
   }
 
