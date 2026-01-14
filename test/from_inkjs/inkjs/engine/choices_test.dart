@@ -85,7 +85,11 @@ void main() {
 
       context.story!.choosePathString('choices.suppression');
       expect(context.story!.canContinue, isTrue);
-      // TODO test for exception
+
+      // After both choices have been selected, calling continue_() should throw
+      // an exception because there are no choices available and the story
+      // runs out of content.
+      expect(() => context.story!.continue_(), throwsA(anything));
     });
 
     test('should select the fallback choice', () {

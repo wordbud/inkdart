@@ -69,13 +69,41 @@ void main() {
 
     // TestTempNotFound
     test('tests temp not found', () {
-      // TODO: refactor error handling, see upstream.
       compileStory(name: 'temp_not_found', testingErrors: true);
 
-      expect(() {
-        expect(context.story!.continueMaximally(), equals('0\nhello\n'));
-      }, throwsA(anything));
+      // The story should throw an exception when trying to use an undefined
+      // temp variable. The output "0\nhello\n" should be generated before
+      // the exception is thrown.
+      // Note: The original inkjs test uses a nested expect pattern
+      // `expect(() => { expect(continueMaximally()).toBe(...) }, toThrow())`
+      // which works in Jest but doesn't translate directly to Dart. This
+      // refactored version manually accumulates output by calling continue_()
+      // and capturing currentText, continuing even after exceptions to
+      // capture all output that was generated.
+      final outputBuffer = StringBuffer();
+      var exceptionThrown = false;
+      var maxIterations = 10; // Safety limit
+      var iterations = 0;
+      while (context.story!.canContinue && iterations < maxIterations) {
+        iterations++;
+        try {
+          context.story!.continue_();
+          outputBuffer.write(context.story!.currentText);
+        } catch (e) {
+          exceptionThrown = true;
+          // Output may have been generated before the exception -
+          // check currentText
+          outputBuffer.write(context.story!.currentText);
+          // Don't break - continue to capture remaining output
+        }
+      }
 
+      expect(
+        exceptionThrown,
+        isTrue,
+        reason: 'Expected an exception to be thrown',
+      );
+      expect(outputBuffer.toString(), equals('0\nhello\n'));
       expect(context.story!.hasWarning, equals(true));
     });
 

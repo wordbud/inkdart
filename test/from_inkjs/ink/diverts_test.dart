@@ -57,7 +57,10 @@ void main() {
     test('tests complex tunnels', () {
       compileStory(name: 'complex_tunnels');
 
-      // TODO: Local to determine decimal separator (+ check compiler code).
+      // Note: Dart's double.toString() always uses '.' as the decimal
+      // separator (it doesn't respect locale), which matches the Ink language
+      // specification and the C# reference implementation. The compiler parser
+      // also expects '.' as the decimal separator (see string_parser.dart).
       expect(
         context.story!.continueMaximally(),
         equals('one (1)\none and a half (1.5)\ntwo (2)\nthree (3)\n'),
