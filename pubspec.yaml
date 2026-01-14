@@ -9,6 +9,7 @@ dependencies:
   equatable: ^2.0.7
   characters: ^1.4.0
   collection: ^1.19.1
+  path: ^1.9.1
 
 dev_dependencies:
   lints: ^6.0.0

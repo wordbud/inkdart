@@ -305,10 +305,12 @@ class RuntimeJson {
   ///
   /// Glue:           "<>", "G<", "G>"
   ///
-  /// ControlCommand: "ev", "out", "/ev", "du" "pop", "->->", "~ret", "str", "/str", "nop",
-  ///                 "choiceCnt", "turns", "visit", "seq", "thread", "done", "end"
+  /// ControlCommand: "ev", "out", "/ev", "du" "pop", "->->", "~ret", "str",
+  /// "/str", "nop",
+  /// "choiceCnt", "turns", "visit", "seq", "thread", "done", "end"
   ///
-  /// NativeFunction: "+", "-", "/", "*", "%" "~", "==", ">", "<", ">=", "<=", "!=", "!"... etc
+  /// NativeFunction: "+", "-", "/", "*", "%" "~", "==", ">", "<", ">=", "<=",
+  /// "!=", "!"... etc
   ///
   /// Void:           "void"
   ///
@@ -322,7 +324,7 @@ class RuntimeJson {
   ///                     {
   ///                         "subContainerName": ...,
   ///                         "#f": 5,                    // flags
-  ///                         "#n": "containerOwnName"    // only if not redundant
+  /// "#n": "containerOwnName" // only if not redundant
   ///                     }
   ///                 ]
   ///
@@ -638,6 +640,7 @@ class RuntimeJson {
     choice.originalThreadIndex = jObj["originalThreadIndex"] as int;
     choice.pathStringOnChoice = jObj["targetPath"].toString();
     choice.tags = jArrayToTags(jObj, choice);
+    choice.isInvisibleDefault = jObj["isInvisibleDefault"] == true;
     return choice;
   }
 
@@ -667,6 +670,7 @@ class RuntimeJson {
       choice.originalThreadIndex ?? 0,
     );
     writer.writePropertyString("targetPath", choice.pathStringOnChoice);
+    writer.writePropertyBool("isInvisibleDefault", choice.isInvisibleDefault);
     writeChoiceTags(writer, choice);
     writer.writeObjectEnd();
   }

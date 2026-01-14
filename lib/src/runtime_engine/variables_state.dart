@@ -144,7 +144,9 @@ class RuntimeVariablesState extends Iterable<String> {
     for (final varVal in _defaultGlobalVariables!.entries) {
       final loadedToken = jToken[varVal.key];
       if (loadedToken != null) {
-        final val = RuntimeAbstractValue.create(loadedToken);
+        // Use jTokenToRuntimeObject to properly deserialize complex types
+        // like lists, not just primitive values
+        final val = RuntimeJson.jTokenToRuntimeObject(loadedToken);
         if (val != null) {
           _globalVariables[varVal.key] = val;
         }
