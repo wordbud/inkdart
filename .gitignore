@@ -8,3 +8,6 @@ build/
 
 # Cursor files
 .cursor/
+#
+# Claude internal files
+.claude/

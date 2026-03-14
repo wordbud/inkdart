@@ -1,0 +1,8 @@
+.pubignore
+
+# AI AGENTS ETC
+.mcp.json
+
+# CLAUDE CODE
+.claude/
+CLAUDE.md
