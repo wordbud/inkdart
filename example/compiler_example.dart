@@ -5,7 +5,7 @@ import 'package:inkdart/ink_compiler.dart';
 /// Compiles ink file to JSON
 void main() {
   final compiler = Compiler(
-    File('example/assets/the_intercept.ink').readAsStringSync(),
+    File('example/assets/ink/the_intercept.ink').readAsStringSync(),
   );
   final inkStory = compiler.compile()!;
 
