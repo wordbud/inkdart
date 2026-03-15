@@ -78,7 +78,7 @@ class RuntimeDivert extends RuntimeObject {
 
   String? get targetPathString {
     if (targetPath == null) return null;
-    return targetPath.toString();
+    return compactPathString(targetPath!);
   }
 
   set targetPathString(String? value) {

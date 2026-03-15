@@ -57,6 +57,8 @@ Original Ink C# reference documentation is in `docs/original_ink_documentation/`
 
 Tests live in `test/` and can be run with `dart test`.
 
+The subdirectories `test/from_inkjs/`, `test/from_ink/`, and `test/from_blade-ink-rs/` contain tests ported from other Ink implementations (inkjs, C# reference, blade-ink-rs). **Do not add new tests to these directories** — they are reserved for ported tests. New tests should be placed directly in `test/`.
+
 ## Conventions
 
 - Use **relative imports** within the package (enforced by `prefer_relative_imports` lint rule)
