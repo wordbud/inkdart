@@ -562,7 +562,7 @@ class RuntimeJson {
     //  - null, if neither of the above
     var namedOnlyContent = container.namedOnlyContent;
     var countFlags = container.countFlags;
-    var hasNameProperty = !withoutName;
+    var hasNameProperty = container.name.isNotEmpty && !withoutName;
 
     bool hasTerminator =
         namedOnlyContent != null || countFlags > 0 || hasNameProperty;

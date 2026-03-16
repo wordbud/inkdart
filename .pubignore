@@ -1,0 +1,11 @@
+.pubignore
+
+# AI AGENTS ETC
+.mcp.json
+
+# CLAUDE CODE
+.claude/
+CLAUDE.md
+
+# Artifact files by running tests or examples
+example/assets/compiler_example_generated_output.json

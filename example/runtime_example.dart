@@ -5,7 +5,9 @@ import 'package:inkdart/ink_runtime_engine.dart';
 /// Loads pre-compiled ink JSON file and runs the story
 void main() {
   final inkStory = RuntimeStory.fromJson(
-    File('example/assets/the_intercept.json').readAsStringSync(),
+    File(
+      'example/assets/compiled_ink_json/the_intercept.json',
+    ).readAsStringSync(),
   );
 
   while (inkStory.canContinue || inkStory.currentChoices.isNotEmpty) {

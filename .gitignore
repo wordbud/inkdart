@@ -1,9 +1,16 @@
 # Files and directories created by pub.
 .dart_tool/
 .packages
+pubspec.lock
 
 # Conventional directory for build output.
 build/
 
 # Cursor files
 .cursor/
+
+# Claude internal files
+.claude/
+
+# Artifact files by running tests or examples
+example/assets/compiler_example_generated_output.json
