@@ -1,6 +1,6 @@
 name: inkdart
 description: A Dart port of Inkle's Ink scripting language.
-version: 0.1.1
+version: 0.1.2
 publish_to: https://onepub.dev/api/zegnoflygz/
 
 environment:
