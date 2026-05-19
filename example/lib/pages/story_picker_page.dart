@@ -47,9 +47,12 @@ class _StoryPickerPageState extends State<StoryPickerPage> {
     final story = compiler.compile();
     if (!mounted) return;
     if (story == null || compiler.errors.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Compile error: ${compiler.errors.first}')),
-      );
+      final message = compiler.errors.isNotEmpty
+          ? compiler.errors.first
+          : 'Unknown compile error';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Compile error: $message')));
       return;
     }
     Navigator.of(context).push(
