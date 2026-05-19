@@ -16,5 +16,17 @@ build/
 .claude/
 CLAUDE.md
 
-# Artifact files by running tests or examples
-example/assets/compiler_example_generated_output.json
+# Example app: ship lib/, pubspec.yaml, assets/, README.md.
+# Exclude generated platform folders and build artifacts.
+example/.dart_tool/
+example/.flutter-plugins
+example/.flutter-plugins-dependencies
+example/.metadata
+example/build/
+example/pubspec.lock
+example/android/
+example/ios/
+example/linux/
+example/macos/
+example/windows/
+example/web/
