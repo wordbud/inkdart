@@ -1,8 +1,9 @@
 name: inkdart
-description: A Dart port of Inkle's Ink scripting language.
+description: A Dart port of Inkle's Ink scripting language, with a compiler and a runtime engine for interactive branching stories.
 version: 0.1.2
 publish_to: https://onepub.dev/api/zegnoflygz/
 repository: https://github.com/wordbud/inkdart
+issue_tracker: https://github.com/wordbud/inkdart/issues
 
 environment:
   sdk: ">=3.8.0 <4.0.0"

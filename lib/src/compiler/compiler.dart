@@ -10,12 +10,24 @@ import 'parser/ink_parser.dart';
 import 'parser/parsed_hierarchy/story.dart';
 import 'stats.dart';
 
-export 'compiler_options.dart';
-export 'parser/ink_parser.dart';
-export 'parser/statement_level.dart';
-export 'file_handler/json_file_handler.dart';
-export '../runtime_engine/story.dart';
-
+/// Compiles Ink source text into a [RuntimeStory] that can be played
+/// by the runtime engine, or serialised via [RuntimeStory.toJson].
+///
+/// Usage:
+///
+/// ```dart
+/// final compiler = Compiler(inkSource);
+/// final story = compiler.compile();
+/// if (compiler.errors.isNotEmpty || story == null) {
+///   // Compilation failed; inspect `compiler.errors` and bail.
+/// } else {
+///   File('story.json').writeAsStringSync(story.toJson());
+/// }
+/// ```
+///
+/// Diagnostics are accumulated on the compiler instance ([errors],
+/// [warnings], [authorMessages]) and, if supplied,
+/// [CompilerOptions.errorHandler] is also invoked for each one.
 class Compiler {
   //----------------------------
   // INSTANCE VARIABLES
@@ -33,12 +45,27 @@ class Compiler {
   //----------------------------
   // GETTERS & SETTERS
 
+  /// Critical errors collected during the most recent [compile] call.
+  /// A non-empty list means [compile] returned `null` and the story
+  /// cannot be run.
   List<String> get errors => _errors;
+
+  /// Non-fatal warnings collected during the most recent [compile]
+  /// call. The story is still usable when this list is non-empty.
   List<String> get warnings => _warnings;
+
+  /// Author "TODO"-style notes embedded in the Ink source, surfaced
+  /// during the most recent [compile] call.
   List<String> get authorMessages => _authorMessages;
+
+  /// The Ink source string this compiler was constructed with.
   String get inputString => _inputString;
+
+  /// The [CompilerOptions] this compiler is using.
   CompilerOptions get options => _options;
 
+  /// The parsed AST produced by [compile]. Throws [StateError] if
+  /// [compile] has not yet been called.
   ParsedStory get parsedStory {
     if (_parsedStory == null) {
       throw StateError("Parsed story is null");
@@ -47,6 +74,8 @@ class Compiler {
     return _parsedStory!;
   }
 
+  /// The compiled [RuntimeStory]. Throws [StateError] if compilation
+  /// failed or has not yet been run; check [errors] first.
   RuntimeStory get runtimeStory {
     if (_runtimeStory == null) {
       throw StateError("Compilation failed.");
@@ -55,6 +84,8 @@ class Compiler {
     return _runtimeStory!;
   }
 
+  /// The underlying parser used by [compile]. Throws [StateError] if
+  /// [compile] has not yet been called. Exposed primarily for tooling.
   CompilerInkParser get parser {
     if (_parser == null) {
       throw StateError("Parser is null");
@@ -63,11 +94,17 @@ class Compiler {
     return _parser!;
   }
 
+  /// Source-range debug records gathered by
+  /// [retrieveDebugSourceForLatestContent], used by editors to map
+  /// runtime output back to the originating Ink source span.
   List<CompilerDebugSourceRange> get debugSourceRanges => _debugSourceRanges;
 
   //----------------------------
   // CONSTRUCTORS
 
+  /// Creates a compiler for the given [inkSource] string. Pass
+  /// [options] to control filename reporting, visit-count behaviour,
+  /// error handling, or include resolution.
   Compiler(String inkSource, [CompilerOptions? options])
     : _inputString = inkSource,
       _options = options ?? CompilerOptions();
@@ -75,6 +112,9 @@ class Compiler {
   //----------------------------
   // PUBLIC METHODS
 
+  /// Parses [inputString] and produces a [RuntimeStory]. Returns
+  /// `null` if [errors] is non-empty after the call. May be called
+  /// only once per compiler instance.
   RuntimeStory? compile() {
     _parser = CompilerInkParser(
       inputString,
@@ -131,6 +171,10 @@ class Compiler {
     return _runtimeStory;
   }
 
+  /// Walks the runtime story's current output stream and appends a
+  /// [CompilerDebugSourceRange] for each text fragment, so editors can
+  /// map output text back to its originating Ink source span. Results
+  /// accumulate in [debugSourceRanges].
   void retrieveDebugSourceForLatestContent() {
     for (final outputObj in runtimeStory.state.outputStream) {
       final textContent = castOrNull<RuntimeStringValue>(outputObj);
@@ -146,6 +190,8 @@ class Compiler {
     }
   }
 
+  /// Returns word-, knot-, and choice-count statistics for the parsed
+  /// story, or `null` if [compile] has not yet been called.
   CompilerStats? generateStats() {
     if (_parsedStory == null) {
       return null;
@@ -153,6 +199,11 @@ class Compiler {
     return generateStoryStats(_parsedStory!);
   }
 
+  /// Looks up the [RuntimeDebugMetadata] for the character at [offset]
+  /// within the accumulated output, falling back to the most recent
+  /// preceding metadata if the character itself has none. Returns
+  /// `null` if no ranges have been gathered. Requires a prior call to
+  /// [retrieveDebugSourceForLatestContent].
   RuntimeDebugMetadata? debugMetadataForContentAtOffset(int offset) {
     var currOffset = 0;
 

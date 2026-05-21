@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:inkdart/ink_runtime_engine.dart';
 import 'package:inkdart/src/compiler/compiler.dart';
+import 'package:inkdart/src/compiler/compiler_options.dart';
+import 'package:inkdart/src/compiler/parser/ink_parser.dart';
 import 'package:inkdart/src/compiler/parser/comment_eliminator.dart';
 import 'package:inkdart/src/compiler/parser/character_range.dart';
 import 'package:inkdart/src/compiler/parser/string_parser/string_parser.dart';

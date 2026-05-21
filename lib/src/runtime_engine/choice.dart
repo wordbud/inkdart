@@ -22,13 +22,27 @@ class RuntimeChoice extends RuntimeObject {
   /// this Choice was generated, for convenience.
   int? index;
 
+  /// The compiled path that the story will divert to if this choice
+  /// is picked via [RuntimeStory.chooseChoiceIndex].
   RuntimePath? targetPath;
 
+  /// Snapshot of the thread/callstack state at the moment this choice
+  /// was generated. Restored when the choice is taken so the story
+  /// resumes in the correct context.
   RuntimeCallStackThread? threadAtGeneration;
+
+  /// Index of the thread in which this choice originated. Used
+  /// internally to disambiguate choices forked from different threads.
   int? originalThreadIndex;
 
+  /// `true` if this is a fallback / default invisible choice — one
+  /// the engine takes automatically when no visible choices remain.
+  /// Invisible choices are filtered out of
+  /// [RuntimeStory.currentChoices].
   bool isInvisibleDefault = false;
 
+  /// Hashtags attached to this choice in the Ink source, or `null` if
+  /// the choice had none.
   List<String>? tags;
 
   //----------------------------
@@ -37,6 +51,8 @@ class RuntimeChoice extends RuntimeObject {
   /// The target path that the Story should be diverted to if
   /// this Choice is chosen.
   String get pathStringOnChoice => targetPath.toString();
+
+  /// Sets [targetPath] from a dot-separated path string.
   set pathStringOnChoice(String value) {
     targetPath = RuntimePath.fromComponentsString(value);
   }
@@ -44,6 +60,9 @@ class RuntimeChoice extends RuntimeObject {
   //----------------------------
   // PUBLIC METHODS
 
+  /// Returns a deep-enough copy of this choice that can be safely
+  /// stored without aliasing the engine's mutable state. The
+  /// `threadAtGeneration` is cloned; `tags` is duplicated when present.
   RuntimeChoice clone() {
     final copy = RuntimeChoice();
     copy.text = text;

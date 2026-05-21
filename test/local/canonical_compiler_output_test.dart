@@ -4,6 +4,7 @@ import 'package:path/path.dart' as path;
 import 'package:test/test.dart';
 
 import 'package:inkdart/src/compiler/compiler.dart';
+import 'package:inkdart/src/compiler/compiler_options.dart';
 
 /// Verifies that the inkdart compiler produces JSON byte-identical to the
 /// reference compiler's output for a small corpus of canonical .ink stories.

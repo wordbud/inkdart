@@ -2,12 +2,32 @@
 
 A Dart port of Inkle's Ink scripting language (compiler & runtime engine).
 
+### What is Ink?
+
+[Ink](https://www.inklestudios.com/ink/) is a narrative scripting
+language created by [Inkle](https://www.inklestudios.com/) for writing
+interactive branching stories — used in titles like _80 Days_, _Heaven's
+Vault_, and _Sorcery!_. Ink source is compiled to a JSON runtime format
+that the runtime engine then steps through, presenting text and offering
+choices. The reference implementation lives at
+[inkle/ink](https://github.com/inkle/ink) (C#); Inkdart is a faithful
+Dart port of both the compiler and runtime so you can author and play
+Ink stories in pure Dart or Flutter apps.
+
+### Libraries
+
 The package exposes two libraries:
 
 - `package:inkdart/ink_compiler.dart` — compile `.ink` source to the
   JSON runtime format.
 - `package:inkdart/ink_runtime_engine.dart` — load compiled JSON and
   drive an interactive story.
+
+### Status & compatibility
+
+Inkdart targets behavioral parity with the reference C# implementation.
+The test suite is largely ported from upstream test suites of the C#
+implementation, as well as inkjs and rust implementation test suites.
 
 ### Compiling Ink source
 
@@ -61,5 +81,6 @@ void main() {
 
 ### Example app
 
-See [`example/`](example/) for a full Flutter app that lets you run
-bundled preset stories or write and compile your own Ink in an editor.
+See [`example/`](https://github.com/wordbud/inkdart/tree/main/example)
+for a full Flutter app that lets you run bundled preset stories or
+write and compile your own Ink in an editor.
