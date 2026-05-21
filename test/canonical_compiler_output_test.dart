@@ -40,7 +40,15 @@ void main() {
           expectedJson = expectedJson.substring(1);
         }
 
-        final compiler = Compiler(inkSource);
+        // The reference .json fixtures were produced by inklecate with
+        // `--countAllVisits` enabled, so we match that here. Without it,
+        // visit-count flags (`#f`) on gathers and functions are omitted
+        // and the output won't byte-match the reference even though it's
+        // semantically equivalent.
+        final compiler = Compiler(
+          inkSource,
+          CompilerOptions(countAllVisits: true),
+        );
         final story = compiler.compile();
 
         expect(
