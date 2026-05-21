@@ -121,10 +121,21 @@ class CompilerInkParser extends CompilerStringParser {
   static final CompilerCharacterRange _latin1Supplement =
       CompilerCharacterRange.define("\u0080", "\u00FF", CompilerCharacterSet());
 
-  static final CompilerCharacterRange _chinese = CompilerCharacterRange.define(
-    "\u4E00",
-    "\u9FFF",
-    CompilerCharacterSet(),
+  static final CompilerCharacterRange _cjkUnifiedIdeographs =
+      CompilerCharacterRange.define("\u4E00", "\u9FFF", CompilerCharacterSet());
+
+  /// Subset of Unicode Hiragana block, excluding sound marks.
+  /// https://unicodeplus.com/block/3040
+  static final CompilerCharacterRange _hiragana = CompilerCharacterRange.define(
+    "\u3041",
+    "\u3096",
+  );
+
+  /// Subset of Unicode Katakana block, excluding the last 3 characters.
+  /// https://unicodeplus.com/block/30A0
+  static final CompilerCharacterRange _katakana = CompilerCharacterRange.define(
+    "\u30A0",
+    "\u30FC",
   );
 
   /// Gets an array of CharacterRange representing all of the currently
@@ -145,7 +156,9 @@ class CompilerInkParser extends CompilerStringParser {
     _hebrew,
     _korean,
     _latin1Supplement,
-    _chinese,
+    _cjkUnifiedIdeographs,
+    _hiragana,
+    _katakana,
   ];
 
   //----------------------------

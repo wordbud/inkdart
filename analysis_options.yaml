@@ -18,9 +18,12 @@ linter:
     - prefer_relative_imports
     - camel_case_types
 
-# analyzer:
-#   exclude:
-#     - path/to/excluded/files/**
+analyzer:
+  exclude:
+    # The example app is a separate Flutter project with its own
+    # analysis_options.yaml. Analyzing it from the parent (pure-Dart)
+    # context would fail to resolve Flutter symbols.
+    - example/**
 
 # For more information about the core and recommended set of lints, see
 # https://dart.dev/go/core-lints

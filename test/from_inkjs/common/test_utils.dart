@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:test/test.dart';
-import 'package:inkdart/src/compiler/compiler.dart';
+import 'package:inkdart/src/compiler/parser/ink_parser.dart';
 import 'package:inkdart/src/compiler/file_handler/posix_file_handler.dart';
 import 'package:inkdart/src/runtime_engine/error.dart';
+import 'package:inkdart/src/runtime_engine/story.dart';
 
 // Base paths for test files
 final String _baselinePath = path.join(

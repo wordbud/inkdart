@@ -33,6 +33,14 @@ import '../misc_helpers.dart';
 
 /// A Story is the core class that represents a complete Ink narrative, and
 /// manages the evaluation and state of it.
+///
+/// Typical usage: load a compiled story via [RuntimeStory.fromJson], then
+/// alternate between [continue_] (or [continueMaximally]) to read the next
+/// line of text and [chooseChoiceIndex] to pick from [currentChoices], until
+/// [canContinue] is false and [currentChoices] is empty. Use [variablesState]
+/// to read or write globals, [bindExternalFunction] to hook game-code into
+/// `EXTERNAL` declarations, and [state] / [toJson] to save and restore
+/// progress.
 class RuntimeStory extends RuntimeObject {
   //----------------------------
   // CONSTANTS
@@ -180,6 +188,8 @@ class RuntimeStory extends RuntimeObject {
   /// global variables. This is a convenience accessor to the full state object.
   RuntimeVariablesState get variablesState => state.variablesState;
 
+  /// The list definitions parsed from the compiled story, or `null` if
+  /// the story doesn't define any `LIST` types.
   RuntimeListDefinitionsOrigin? get listDefinitions => _listDefinitions;
 
   /// The entire current state of the story including (but not limited to):
@@ -210,6 +220,10 @@ class RuntimeStory extends RuntimeObject {
     return _tagsAtStartOfFlowContainerWithPathString("");
   }
 
+  /// The [RuntimeDebugMetadata] (source filename, line number) for the
+  /// content currently being executed. Falls back to the most recent
+  /// available metadata in the callstack or output stream if the
+  /// current pointer doesn't carry any.
   RuntimeDebugMetadata? get currentDebugMetadata {
     RuntimeDebugMetadata? dm;
 
@@ -247,6 +261,8 @@ class RuntimeStory extends RuntimeObject {
     return null;
   }
 
+  /// The line number in the original Ink source that maps to the
+  /// current execution point, or `0` if no metadata is available.
   int get currentLineNumber {
     var dm = currentDebugMetadata;
     if (dm != null) {
@@ -255,6 +271,9 @@ class RuntimeStory extends RuntimeObject {
     return 0;
   }
 
+  /// The root content container that the engine is executing. When the
+  /// story is temporarily evaluating an expression (via
+  /// `evaluateExpression`), returns that container instead.
   RuntimeContainer get mainContentContainer {
     if (_temporaryEvaluationContainer != null) {
       return _temporaryEvaluationContainer!;
@@ -379,6 +398,8 @@ class RuntimeStory extends RuntimeObject {
     resetGlobals();
   }
 
+  /// Clears the accumulated runtime errors and warnings on [state] so
+  /// future calls to [continue_] start with a clean slate.
   void resetErrors() {
     _state.resetErrors();
   }
@@ -394,6 +415,8 @@ class RuntimeStory extends RuntimeObject {
     _state.forceEnd();
   }
 
+  /// Re-runs the story's `VAR`/`CONST` declarations to restore globals
+  /// to their initial values. Called automatically by [resetState].
   void resetGlobals() {
     if (_mainContentContainer.namedContent.containsKey("global decl")) {
       var originalPointer = state.currentPointer.copy();
@@ -413,6 +436,9 @@ class RuntimeStory extends RuntimeObject {
     state.variablesState.snapshotDefaultGlobals();
   }
 
+  /// Switches story evaluation to a named flow, creating it on first
+  /// use. Use this to run parallel narrative threads from the same
+  /// compiled story; switch back via [switchToDefaultFlow].
   void switchFlow(String flowName) {
     _ifAsyncWeCant("switch flow");
     if (_asyncSaving) {
@@ -425,10 +451,15 @@ class RuntimeStory extends RuntimeObject {
     state.switchFlowInternal(flowName);
   }
 
+  /// Discards a non-default flow previously created via [switchFlow].
+  /// If the named flow is currently active, the engine switches back
+  /// to the default flow first.
   void removeFlow(String flowName) {
     state.removeFlowInternal(flowName);
   }
 
+  /// Switches back to the default flow, leaving any non-default flows
+  /// intact so they can be resumed with [switchFlow].
   void switchToDefaultFlow() {
     state.switchToDefaultFlowInternal();
   }
@@ -460,6 +491,9 @@ class RuntimeStory extends RuntimeObject {
     _continueInternal(millisecsLimitAsync);
   }
 
+  /// Internal helper used during glue-aware lookahead to classify what
+  /// changed between two output-stream snapshots. Public because
+  /// shared between [_continueInternal] paths.
   OutputStateChange calculateNewlineOutputStateChange(
     String prevText,
     String currText,
@@ -518,10 +552,15 @@ class RuntimeStory extends RuntimeObject {
     return sb.toString();
   }
 
+  /// Resolves a [RuntimePath] against the main content container,
+  /// returning a [RuntimeSearchResult] that includes the resolved
+  /// object (if any) and whether the match was approximate.
   RuntimeSearchResult contentAtPath(RuntimePath path) {
     return _mainContentContainer.contentAtPath(path);
   }
 
+  /// Looks up a top-level knot or function container by name, or
+  /// `null` if no such container exists.
   RuntimeContainer? knotContainerWithName(String name) {
     RuntimeINamedContent? namedContainer =
         _mainContentContainer.namedContent[name];
@@ -531,6 +570,9 @@ class RuntimeStory extends RuntimeObject {
     return null;
   }
 
+  /// Resolves a [RuntimePath] to a [RuntimePointer] suitable for
+  /// directly setting the current execution position. Surfaces an
+  /// engine error if the path can't be resolved.
   RuntimePointer pointerAtPath(RuntimePath path) {
     if (path.length == 0) {
       return RuntimePointer.nullPointer;
@@ -684,6 +726,9 @@ class RuntimeStory extends RuntimeObject {
     choosePath(RuntimePath.fromComponentsString(path));
   }
 
+  /// Jumps story evaluation to the given [RuntimePath]. Prefer
+  /// [choosePathString] for human-readable path syntax, or
+  /// [chooseChoiceIndex] for picking from the current choices.
   void choosePath(RuntimePath p, {bool incrementingTurnIndex = true}) {
     state.setChosenPath(p, incrementingTurnIndex);
 
@@ -799,8 +844,9 @@ class RuntimeStory extends RuntimeObject {
     return returnTextOutput ? (result, textOutput) : result;
   }
 
-  // Evaluate a "hot compiled" piece of ink content, as used by the REPL-like
-  // CommandLinePlayer.
+  /// Evaluates a "hot-compiled" expression container against the
+  /// current story state and returns its top-of-stack value, or `null`
+  /// if it produced none. Used by REPL-like tooling.
   RuntimeObject? evaluateExpression(RuntimeContainer exprContainer) {
     int startCallStackHeight = state.callStack.elements.length;
 
@@ -846,6 +892,12 @@ class RuntimeStory extends RuntimeObject {
     }
   }
 
+  /// Invokes a bound external function by name with the given number
+  /// of arguments popped from the evaluation stack. Falls back to an
+  /// ink-defined function of the same name when
+  /// [allowExternalFunctionFallbacks] is true and no binding exists.
+  /// Engine-internal; consumers should use [bindExternalFunction] and
+  /// let the runtime call this for them.
   void callExternalFunction(String? funcName, int numberOfArguments) {
     if (funcName == null) {
       throw Exception("funcName is null");
@@ -991,6 +1043,10 @@ class RuntimeStory extends RuntimeObject {
     _externals[funcName] = ExternalFunctionDef(func, lookaheadSafe);
   }
 
+  /// Reserved hook for coercing an externally-supplied argument into
+  /// the type [T] expected by ink. Currently a no-op pass-through —
+  /// the Dart port relies on dynamic typing and does not perform
+  /// numeric/list coercion the way the C# version does.
   dynamic tryCoerce<T>(dynamic value) {
     // As in the typescript version, we're not doing the type coercion in this
     // implementation. Can add this later if there's a need for it and there
@@ -1172,6 +1228,9 @@ class RuntimeStory extends RuntimeObject {
     return sb.toString();
   }
 
+  /// Like [buildStringOfHierarchy], but rooted at an arbitrary
+  /// [container] rather than the whole story. Useful for debugging a
+  /// specific knot or stitch.
   String buildStringOfContainer(RuntimeContainer container) {
     var sb = StringBuffer();
 
@@ -1180,14 +1239,19 @@ class RuntimeStory extends RuntimeObject {
     return sb.toString();
   }
 
-  // Throw an exception that gets caught and causes AddError to be called,
-  // then exits the flow.
+  /// Raises a runtime error from inside an external function or other
+  /// callback. The thrown [RuntimeStoryException] is caught by the
+  /// engine, added to [currentErrors], and aborts the current flow.
+  /// Set [useEndLineNumber] when the error logically belongs at the
+  /// end of the originating source span rather than its start.
   void error(String message, {bool useEndLineNumber = false}) {
     var e = RuntimeStoryException(message);
     e.useEndLineNumber = useEndLineNumber;
     throw e;
   }
 
+  /// Records a non-fatal warning against the current story state.
+  /// Surfaces via [currentWarnings] and [hasWarning].
   void warning(String message) {
     _addError(message, isWarning: true);
   }

@@ -1,829 +1,35 @@
-
-/*
-
-    This is a simplified version of the pontoon game from Overboard! 
-
-    A deck of cards is properly simulated and dealt. The player can then bet on additional cards, before the AI characters (Carstairs, an English gentleman and card shark) will play.
-
-    In the real game (www.inklestudios.com/overboard) conversation options are added between hands, and there a few other more nefarious strategies for tilting the game in your favour!
-
-*/
-
-
--> play_game -> END 
-
-/* ---------------------------------------------
-
-    Functions and Definitions
-
---------------------------------------------- */
-
-VAR myCards = ()
-VAR hisCards = ()
-VAR faceUpCards = ()
-
-VAR money = 400 
-
-
-VAR CstrsBank = 1000
-
- LIST PackOfCards = 
-    A_Spades = 1, 2_Spades, 3_Spades, 4_Spades, 
-    5_Spades, 6_Spades, 7_Spades, 8_Spades,
-    9_Spades, 10_Spades, J_Spades, Q_Spades, K_Spades,
-    A_Diamonds = 101 , 2_Diamonds, 3_Diamonds, 4_Diamonds, 
-    5_Diamonds, 6_Diamonds, 7_Diamonds, 8_Diamonds,
-    9_Diamonds, 10_Diamonds, J_Diamonds, Q_Diamonds, K_Diamonds,
-    A_Hearts = 201, 2_Hearts, 3_Hearts, 4_Hearts, 
-    5_Hearts, 6_Hearts, 7_Hearts, 8_Hearts,
-    9_Hearts, 10_Hearts, J_Hearts, Q_Hearts, K_Hearts,
-    A_Clubs = 301, 2_Clubs, 3_Clubs, 4_Clubs, 
-    5_Clubs, 6_Clubs, 7_Clubs, 8_Clubs,
-    9_Clubs, 10_Clubs, J_Clubs, Q_Clubs, K_Clubs
-
-LIST Suits = Spades = 0, Diamonds, Hearts, Clubs
-
-LIST Values = Ace = 1, Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jack, Queen, King
-
-
-
-        
-=== function suit(x) 
-    ~ return Suits(INT(FLOOR(LIST_VALUE(x) / 100)))
+LIST Dice = 
+    MeA1 = 11, MeA2, MeA3, MeA4,
+    MeB1 = 21, MeB2, MeB3, MeB4,
+    MeC1 = 31, MeC2, MeC3, MeC4,
+    MeD1 = 41, MeD2, MeD3, MeD4,
+    MeE1 = 51, MeE2, MeE3, MeE4,
+    ThemA1 = 61, ThemA2, ThemA3, ThemA4,
+    ThemB1 = 71, ThemB2, ThemB3, ThemB4,
+    ThemC1 = 81, ThemC2, ThemC3, ThemC4,
+    ThemD1 = 91, ThemD2, ThemD3, ThemD4,
+    ThemE1 = 101, ThemE2, ThemE3, ThemE4
     
-=== function number(x) 
-    ~ return Values(LIST_VALUE(x) mod 100)
+LIST Players = Me = 10, Them  = 60    
+    
+VAR DiceCountMe = 5
+VAR DiceCountThem = 5
 
 
+CONST DEBUG_FIXED_RANDOM = false // true 
 
-=== function value(x) 
-    ~ return MIN(LIST_VALUE(x) mod 100, 10)
+CONST DEBUG_AI_DECISIONS = false // true 
 
-=== function shuffle()
-    ~ PackOfCards = LIST_ALL(PackOfCards)
+{DEBUG_FIXED_RANDOM:
+    ~ SEED_RANDOM(3)
+}
 
-=== function addSpecificCardOfValue(ref toHand, val, faceUp)
-    ~ temp x = pullCardOfValue(val)
-    ~ return addSpecificCard( toHand, x, faceUp)
-
-=== function addSpecificCard(ref toHand, x, faceUp) 
-    ~ toHand += x 
-    {faceUp:
-        ~ faceUpCards += x
-    }
-    ~ return x
-    
-=== function addCard(ref toHand, faceUp)
-    ~ temp x = pullCardOfValue(LIST_ALL(Values))
-    ~ temp retVal = addSpecificCard( toHand, x, faceUp)
-    ~ return retVal 
-    
-    
-=== function pullCardOfValue(valuesAllowed)
-    ~ temp card = pop_random(PackOfCards) 
-    { card: 
-        { valuesAllowed !? number(card):
-            ~ return pullCardOfValue(valuesAllowed)
-        }
-        ~ return card 
-    }
-    [ Error: couldn't find a card of value {valuesAllowed}! ]
-    ~ shuffle()
-    ~ return pullCardOfValue(valuesAllowed)
-    
-=== function nameCard(x) 
-    {_nameCard(x, true) }
-    
-=== function _nameCard(x, allowVariants)
-    ~ temp num = number(x)
-    {allowVariants:
-        { RANDOM(1, 3) == 1:
-            a{(Eight, Ace) ? num :<>n} {num} in {suit(x)}
-        - else:
-            the {num} of {suit(x)}
-        }
-    - else: 
-        {num} of {suit(x)}
-    }
-    
-=== function printHandDescriptively(x, mine) 
-    {printHand(faceUpCards ^ x)} face up
-    ~ temp faceDownCards = x - faceUpCards
-    {faceDownCards:
-        <>, and <>
-        { mine:
-            {printHand(faceDownCards)}
-        - else:
-            {print_number(LIST_COUNT(faceDownCards))} <> more
-        }
-        <> {~{mine:hidden|}|face down|blind}
-    }
-    
-=== function printHand(x)
-    ~ _printHand(x)
-=== function _printHand(x) 
-    ~ temp y = pop(x) 
-    {y:
-        {nameCard(y)}
-        {LIST_COUNT(x):
-        - 0:    
-            ~ return 
-        - 1:
-            <> and {_printHand(x)}
-        - else:
-            <>, {_printHand(x)}
-        }
-    }
-    
-== function listMyCards() 
-    ~ _listOfCards(myCards)
-== function _listOfCards(hand) 
-    ~ temp y = pop(hand) 
-    { y: 
-        <>{_nameCard(y, false)}
-        {hand:
-            <><br>
-            ~ _listOfCards(hand)
-        }
-    }
-     
-
-    
-=== function isPontoon(x) 
-    ~ return handContains(x, Ace) && ( handContains(x, King) || handContains(x, Queen) || handContains(x, Jack) ) && LIST_COUNT(x) == 2
-    
-=== function handContains(x, card) 
-    ~ temp y = pop(x) 
-    { y: 
-        { number(y) == card: 
-            ~ return true 
-        - else:
-            ~ return handContains(x, card)
-        }
-    }    
-    ~ return false
-    
-=== function minTotalOfHand(x)
-    ~ temp y = pop(x) 
-    {y:
-        ~ return minTotalOfHand(x) + value(y)
-    }
-    ~ return 0
-
-=== function maxTotalOfHand(x)
-    ~ temp minTot = minTotalOfHand(x)
-    {handContains(x, Ace) && minTot <= 11:
-        ~ return minTot + 10 
-    - else: 
-        ~ return minTot
-    }
-    
-=== function sayTotalOfHand(x) 
-    ~ temp minTot = minTotalOfHand(x)
-    { shuffle:
-    -   for a total of 
-    -   total of 
-    -   giving 
-    -   making 
-    }
-    <> {print_number(minTot)} 
-    { handContains(x, Ace)  && minTot <= 11:
-        ~ temp max = maxTotalOfHand(x)
-        <>, or {print_number(maxTotalOfHand(x))}
-    }
-=== function finalTotalOfHand(x) 
-    { isPontoon(x): 
-        pontoon
-    - else:
-        {print_number(maxTotalOfHand(x))} 
-    }
-
-
-=== function describeMyCards()
-    { shuffle:
-    -   V:      ... {printHandDescriptively(myCards, true)}. #thought
-    - { shuffle:
-        -   CARSTAIRS:  {~First {~card|out|up} {!for you} is|} 
-            
-        -   CARSTAIRS:  The lady {~has|gets} 
-            
-        }
-        <> {nameCard(faceUpCards ^ myCards)}
-        V:  ... and face down, {nameCard(myCards - faceUpCards)} ... #thought
-    }
-    V:      ... {sayTotalOfHand(myCards)} ... #thought
-
-
-
-
-== function describePot(bet)
-    { shuffle:
-    -   CARSTAIRS:  The {~bet|stake|pot} is {print_number(bet)} pounds.
-    -   CARSTAIRS:  {~That makes|{~There|That}'s} {print_number(bet)} pounds {~in the pot|on the table}. 
-    }
-    
-
-/*------------------------------------------
-
-    GAMEPLAY CONTENT LOOP
-
-------------------------------------------*/
-
-=== play_game
-
-- (top_of_game)
-    
-    ~ temp startingMoney = money
-    
-    ~ myCards = () 
-    
-    ~ hisCards = () 
-    ~ faceUpCards = ()
-
-    ~ temp bet = 20
-    
-    { once:
-    -   VO:     I throw two ten-pound notes onto the table. 
-    -   V:  Twenty pounds. 
-        CARSTAIRS:     The pot stands at twenty pounds.
-    -   VO:     I toss in my ante. 
-    
-      
-        
-    }
-    {
-    
-    - LIST_COUNT(PackOfCards) < 10:
-        ~ shuffle()
-        ~ temp plural = RANDOM(1,2)
-        
-        VO:         Carstairs {~collects together|gathers up} {plural:{~all|} the cards|the deck}, and {~riffles|shuffles} {plural:them|it} {~thoroughly|expertly|quickly|carelessly||} before dealing the first two cards.
-        
-    - else:
-        
-        VO:     Carstairs {~passes me|spins me|tosses over|deals out} {~{~an opening|a new} card|my first card} {~face up|} {~from the {~top of the|} deck|}.
-    }
-    ~ temp myNewCard = ()
-    
-    ~ myNewCard = addCard(myCards, true) 
-    
-    
-    { shuffle:
-    -   CARSTAIRS:  {~First {~card|out} is|} {nameCard(myNewCard)}. 
-            
-    -   CARSTAIRS:  The lady {~has|gets|receives} {nameCard(myNewCard)}.
-    }
-    
-    ~ temp hisNewCard =  addCard(hisCards, true) 
-    { stopping:
-    -   CARSTAIRS:  And the dealer... gets {nameCard(hisNewCard)}.
-        - 
-        { shuffle:
-        -   CARSTAIRS: And it's {nameCard(hisNewCard)} for me. 
-                
-        -   CARSTAIRS:  {~Dealer {~gets...|has}|And I have} {nameCard(hisNewCard)}.
-        }
-    }
-    
-    {once:
-    -   CARSTAIRS:      You can fold, or make a bet to stay in.
-    }
-
-    ~ temp incr = 0
-- (bet_opts)
-    +   [ Fold ]
-        
-        V:  {~Pass|Fold}. 
-        -> i_lost
-        
-    +   [ Bet 50  ]
-        ~ incr =  50
-    +   {money - bet < 200} [ Bet 100   ] 
-        ~ incr = 100
-    +   {money - bet >= 200} [ Bet higher... ] 
-        + + {CHOICE_COUNT() < 2 }  {money - bet <= 300} [   Bet 100   ]
-            ~ incr = 100
-        + + {CHOICE_COUNT() < 2 } {money - bet <= 250} [   Bet 150    ]
-            ~ incr =  150
-        + + {CHOICE_COUNT() < 2 } [   Bet 200   ]
-            ~ incr =  200
-        + + {CHOICE_COUNT() < 2 } {money - bet >= 300} [   Bet 300   ]
-            ~ incr = 300
-        + + [ Bet lower... ] 
-            -> bet_opts
-                
-                
--   
-    { shuffle:
-    -   V:  I put in {print_number(incr)} pounds {incr > 50: more}. 
-    -   V:  I raise {print_number(incr)} pounds.
-    }
-    { incr >= 200: 
-        
-        { shuffle once:
-        -   VO:     Carstairs raises an eyebrow. 
-        -   CARSTAIRS:  Crikey. 
-        -   CARSTAIRS:  Well, now. 
-        -   CARSTAIRS:  Someone's feeling lucky. 
-        }
-    
-    }
- -      ~ bet += incr
-        
-        { describePot(bet) }
-        
-        { shuffle:
-        -   VO:     He {~hands|deals} {~me|out} a second card, face-down. 
-        -   CARSTAIRS:  Here's your next card.
-            { RANDOM(1, 2):
-               VO:     He slides it across the table to me, face down. 
-            }
-        }
-        
-        {once:
-        -   CARSTAIRS:  Take a look, don't let me see.
-        }
-        
-        ~ myNewCard = addCard(myCards, false)  
-        
-        
-        V:  ... {nameCard(myNewCard)}: {sayTotalOfHand(myCards)} ... #thought
-        
-        ~ addCard(hisCards , false) 
-        
-        { shuffle:
-        -   VO:     He deals one more for himself, face down. 
-        -   CARSTAIRS:  One more blind for me, too. 
-        }
-  
-- (myplay) 
-
-    { minTotalOfHand(myCards) > 21:
-        { shuffle:
-        -   V:  I'm bust. 
-        -   V:  Damn.
-        -   VO:     I {~toss|throw} my cards down. 
-        }
-        { i_lost mod 3 == 2:
-            { shuffle: 
-            -   V:  You're rigging this. 
-            -   V:  How are you doing this? 
-            -   V:  This can't be fair. 
-            }
-            { shuffle:
-            -   CARSTAIRS:  I assure you I'm not! 
-            -   CARSTAIRS:  I play the odds, Ma'am, not the player. 
-            -   CARSTAIRS:  I promise you, I'm as square as they come!
-            }
-            
-        
-        }
-        -> i_lost
-    }
-    { LIST_COUNT(myCards) == 5: 
-        CARSTAIRS:  A five card trick! 
-        CARSTAIRS:  That beats the same value on fewer cards.
-    }
- 
- - (check_for_burn)  
-    { LIST_COUNT(myCards) == 2 && minTotalOfHand(myCards) == 13 && money - bet >= 20: 
-        +   {came_from(-> burny)} 
-            [ Burn again ] 
-            -> burny 
-        +   (burny) {not came_from(-> burny)} 
-            [ Burn for twenty more ] 
-            ~ bet += 20 
-            V:  Burn. 
-            >>> AUDIO CardCollectAndDealTwoCards
-            VO:     Carstairs collects in the cards and deals two more.
-            ~ faceUpCards -= myCards
-            ~ myCards = () 
-            ~ addCard(myCards, true)
-            ~ addCard(myCards, false)
-            V:      ... {printHandDescriptively(myCards, true)} ... #thought
-            V:      ... {sayTotalOfHand(myCards)} ... #thought
-
-            -> check_for_burn
-            
-        *   [ Keep them ] 
-            -> bid_loop
-    - else: 
-        -> bid_loop   
-    }
-    -> DONE 
-    
-- (bid_loop)  
-
-    { not seen_very_recently(->  describePot): 
-        { describePot(bet) }
-    }
-    ~ temp gotTwentyOne = (maxTotalOfHand(myCards) == 21)
-    {gotTwentyOne:
-        {isPontoon(myCards):
-            V:  ... It's a pontoon..!  #thought
-        - else: 
-            V:  ... Twenty-one!   #thought
-        }
-        
-    }
-    
-    +   [ Stick {not gotTwentyOne: on {finalTotalOfHand(myCards)}} ]
-        CARSTAIRS:  Final bet is {print_number(bet)} pounds. 
-        -> hisplay_begins
-        
-    *   (gloat) {gotTwentyOne} [ Gloat ] 
-        >>> AUDIO: V Chuckle 1
-        V:  You're in trouble now, Mr Carstairs...
-        CARSTAIRS:  Is that so?
-        -> hisplay_begins
-        
-    *   {gotTwentyOne} [ Give nothing away ] 
-        >>> AUDIO: V Clear Throat 1
-        V:          Your turn, then.
-        CARSTAIRS:  I take it you're sticking, then?
-        -> hisplay_begins
-        
-    +   {not gotTwentyOne} [ Twist ] 
-        { shuffle:
-        -   V:  Twist. 
-        -   V:  Another card. 
-        -   V:  Give me another.
-        -   V:  One more, face up.
-        }
-        ~ temp newUpCard = addCard(myCards, true)
-        
-        CARSTAIRS:  {nameCard(newUpCard)}.
-        
-        V:  ... {sayTotalOfHand(myCards)}. #thought
-        -> myplay
-        
-    +   { (money - bet) >= 50 }  {not gotTwentyOne}
-        [ Buy for fifty ]
-        ~ bet += 50 
-        ~ temp newDownCard = addCard(myCards, false)
-        {shuffle:
-        -   V:  Buy. 
-        -   V:  I'll buy one. 
-        -   V:  One more, face down.
-        }
-        {shuffle:
-        -   CARSTAIRS:  The stake is now {print_number(bet)}. 
-        -   CARSTAIRS:   {print_number(bet)} in the pot. 
-        }
-       
-        { shuffle:
-        -   VO:     Carstairs passes me another card, face-down. 
-        -   CARSTAIRS:   Here's your card.
-        }
-       
-        V:  ... {nameCard(newDownCard)}. #thought
-        V:  ... {sayTotalOfHand(myCards)}. #thought
-        -> myplay
-        
-- (hisplay_begins)  
-
-    ~ faceUpCards += hisCards 
-    { shuffle:
-    -   CARSTAIRS:  Let's see what I have...
-        CARSTAIRS:  {printHandDescriptively(hisCards, false)}.
-    -   CARSTAIRS:  Dealer has... {printHandDescriptively(hisCards, false)}.
-    }
-    
-    CARSTAIRS:  {sayTotalOfHand(hisCards)}.
- 
-- (hisplay_main)
-    // AI plays 
-    
-    ~ temp hes_scared = seen_more_recently_than(-> gloat, -> top_of_game)
-    
-    ~ temp hisTotal = minTotalOfHand(hisCards) 
-    
-    { hisTotal > 21:  
-        { shuffle:
-        -   CARSTAIRS:  I'm bust!
-        -   CARSTAIRS:  Too high! 
-        -   CARSTAIRS:  No luck there!
-        }
-        -> i_won 
-    }
-    
-    ~ temp hisMaxTotal = maxTotalOfHand(hisCards) 
-    
-    ~ temp yourVisibleTotal = maxTotalOfHand(myCards ^ faceUpCards)
-    ~ temp yourBestTotal = 21 
-    
-    // edge case. You have ? - 3 - 5 => your best is 19.
-    { LIST_COUNT(myCards - faceUpCards) == 1 && yourVisibleTotal < 10: 
-        ~ yourBestTotal = 11 + yourVisibleTotal
-    }
-    
-    +   {hisMaxTotal > yourBestTotal || (hisMaxTotal == yourBestTotal && LIST_COUNT(myCards) < 5)} ->
-        - - (he_sticks)
-            CARSTAIRS:  Dealer sticks on {finalTotalOfHand(hisCards)}.
-            -> hisplayover
-    +   { hisMaxTotal >= 18 && !handContains(hisCards, Ace)}   -> he_sticks
-    
-    +   { hisTotal == 10 || hisTotal == 11 } -> he_twists
-    
-    +   { hisMaxTotal <= 15 || (hisMaxTotal <= 17 && handContains(hisCards, Ace)) || (hisMaxTotal <= 18 && hes_scared) } -> 
-        - - (he_twists)
-            { shuffle:
-            -   CARSTAIRS: I'll take another. 
-            -    CARSTAIRS: Dealer twists. 
-            -    CARSTAIRS: One more...
-            }
-            
-            ~ temp newHisCard = addCard(hisCards, true)
-            CARSTAIRS:  {nameCard(newHisCard)}, {sayTotalOfHand(hisCards)}.
-            -> hisplay_main
-        
-    +   {RANDOM(1, 3) == 1} -> 
-        -> he_sticks 
-        
-    +   -> he_twists
-    
-- (hisplayover) 
-    
-    ~ temp facedownCards = myCards - faceUpCards
-    
-- (dealoutcards)
-    { pop(facedownCards):
-        -> dealoutcards
-    }
-    
-    
-    ~ temp scoreDiff = maxTotalOfHand(myCards) - maxTotalOfHand(hisCards)
-    { cycle:
-    -   VO:     I lay my cards down. 
-    -  VO:     I {~turn|flip} my cards {~face-up|over}. 
-      -  
-    }
-    
-    { cycle:
-    -   V:  I've got {scoreDiff < 0:only} {finalTotalOfHand(myCards)}{scoreDiff==0:<> too}.
-    -  V:      {finalTotalOfHand(myCards)}.
-    }
-    
-    { 
-    - scoreDiff > 0 && maxTotalOfHand(myCards) < 21: 
-        {stopping:
-        -   V:  I won? 
-        -   {cycle: 
-                - V:  I won. 
-                - 
-            }
-        }
-        -> i_won 
-    - scoreDiff < 0: 
-        CARSTAIRS:  Dealer wins! 
-        -> i_lost 
-    - scoreDiff == 0: 
-        { LIST_COUNT(myCards) >= 5 && LIST_COUNT(hisCards) < 5: 
-            CARSTAIRS:  Five card trick wins!
-            -> i_won 
-        }
-        CARSTAIRS:  It's a draw. Dealer wins, I'm afraid.
-        -> i_lost 
-    }
-    
-    
-- (i_won)
-    ~ money += bet 
-    ~ CstrsBank -= bet
-    
-    VO:     I collect up the money from the table. 
-    { 
-    - isPontoon(myCards): 
-        CARSTAIRS:  And pontoon earns double. 
-        ~ money += bet 
-        ~ CstrsBank -= bet
-        
-        VO:     He counts out another {print_number(bet)} pounds. 
-    - maxTotalOfHand(myCards) == 21 && LIST_COUNT(myCards) == 2:
-        { once:
-        -   CARSTAIRS:  But it's not a pontoon, I'm afraid. 
-            CARSTAIRS:  Need a face card for that.
-            
-        }
-    }
-    
-    { shuffle:
-    -   VO:     I've now got {print_number(money)} pounds. 
-    -   V:      ... I've now got {print_number(money)} pounds. 
-    }  
-    
-    -> done 
-
-- (i_lost)
-
-    ~ money -= bet
-    ~ CstrsBank += bet
-    VO:     Carstairs {~takes|{~collects|scoops} {~up|}} the {~pot|stake|money {~{~off|from} the table|}} and gathers up the cards. 
-    { money < 50: 
-        V:  You've cleaned me out! 
-        CARSTAIRS:  I'm sorry to hear that, Mrs V. 
-        CARSTAIRS:  Thanks for the game. 
-        
-        
-        VO:     He tucks his winnings into his waistcoat pocket and grins like an idiot.
-        -> finished
-    }
-    { money >= startingMoney:
-        { shuffle:
-        -   VO:     I've still got {print_number(money)} pounds. 
-        }
-    - else: 
-        { shuffle:
-        -   V:      ... I'm down to {print_number(money)} pounds ... #thought
-        -   V:     ... {print_number(money)} pounds left ...  #thought
-        }
-    }
-    -> done 
-    
-- (done)
-
-    ~ temp wasPontoon = isPontoon(myCards)
-    ~ myCards = ()
-    
-    { CstrsBank <= 50:
-        CARSTAIRS:  Well, you've cleaned me out of spending money, Mrs Villensey! 
-        CARSTAIRS:  I must say; a much better show than your husband achieved. 
-        -> finished
-    }
-    
-    {
-    - came_from(-> i_lost): 
-        {shuffle: 
-        -   CARSTAIRS:       Have you had enough? 
-        -   CARSTAIRS:       Keep going?  
-        -   CARSTAIRS:       Again?
-        }
-    - came_from(-> i_won): 
-        { shuffle:
-        -    CARSTAIRS:      Another round? 
-        -    CARSTAIRS:      Again? 
-        -    CARSTAIRS:      Another? 
-        }
-    - else:     
-        { cycle:
-        -   VO:     Carstairs {~has been squaring up|is fiddling with} the {~pack|deck}.
-        -   VO:     Carstairs is shuffling idly. 
-            ~ shuffle()
-        }
-        { shuffle: 
-         -    CARSTAIRS:      Are we still playing?
-         -    CARSTAIRS:      Another hand, Mrs Villensey?
-        }
-    }
-    
- - (replay_opts)  
-    
-    +   [ Play another round ] 
-        { 
-        - money >= 250:
-            { shuffle:
-            -   V:  Hit me. 
-                
-            -   V:  Deal.
-                
-            -   V:  Let's try again.
-                
-            -   V:  Another!
-                
-            }
-        - money >= 100:
-            { shuffle:
-            -   V:  I'll play another round.
-                
-            -   V:  I'll play a little more. 
-                
-            -   V:  I'm not finished yet.
-            }
-        -  money >= 70:
-            { shuffle:
-            -   V:  I can afford one more round.
-            -   V:  I'd better be lucky this time! 
-            }
-        }
-        -> top_of_game 
-    
-    
-       
-    +   [ Stop playing ] 
-        {shuffle:
-        -   V:  Perhaps later.  
-        -   V:  Another time, perhaps. 
-        }
-            
-    - (finished)
-        ~ myCards = ()
-        
-        ->->
-
-
-/*------------------------------------------
-
-    STOCK FUNCTIONS
-    
-    These functions are all available from the ink snippet menu in inky 0.12.0 and above
-
-------------------------------------------*/
-
-/*
-	Tests if the flow passes a particular gather on this turn.
-
-	Usage: 
-
-	- (welcome)
-		"Welcome!"
-	- (opts)
-		*	{came_from(->welcome)}
-			"Welcome to you!"
-		*	"Er, what?"
-			-> opts
-		*	"Can we get on with it?"
-		
-*/
-
-=== function came_from(-> x) 
-    ~ return TURNS_SINCE(x) == 0
-
-/*
-	Tests if the flow passes a particular gather "very recently" - that is, within the last 3 turns.
-
-	Usage: 
-
-	- (welcome)
-		"Welcome!"
-	- (opts)
-		*	{seen_very_recently(->welcome)}
-			"Sorry, hello, yes."
-		+	"Er, what?"
-			-> opts
-		*	"Can we get on with it?"
-		
-*/
-
-=== function seen_very_recently(-> x)
-    ~ return TURNS_SINCE(x) >= 0 && TURNS_SINCE(x) <= 3
-    
-/*
-	Tests if the flow has reached one divert more recently than another.
-
-	If we have never reached the first divert, we return false. 
-	If we have never reached the second divert, we return true. 
-
-	This is especially useful for testing "have we done X this scene".
-
-	Usage: 
-
-	- (start_of_scene)
-		"Welcome!"
-
-	- (opts)	
-		<- cough_politely(-> opts)
-
-		*	{ seen_more_recently_than(-> cough_politely.cough, -> start_of_scene) }
-			"Hello!"
-		
-		+	{ not seen_more_recently_than(-> cough_politely.cough, -> start_of_scene) }
-			["Hello!"]
-			I try to speak, but I can't get the words out!
-			-> opts
-
-
-		
-	=== cough_politely(-> go_to)
-		*	(cough) [Cough politely]
-			I clear my throat. 
-			-> go_to
-		
-*/
-
-=== function seen_more_recently_than(-> link, -> marker)
-	{ TURNS_SINCE(link) >= 0: 
-        { TURNS_SINCE(marker) == -1: 
-            ~ return true 
-        } 
-        ~ return TURNS_SINCE(link) < TURNS_SINCE(marker) 
-    }
-    ~ return false 
-
-   
+-> begin_game -> END 
 
 
 
 /*
-	Takes the bottom element from a list, and returns it, modifying the list.
-
-	Returns the empty list () if the source list is empty.
-
-	Usage: 
-
-	LIST fruitBowl = (apple), (banana), (melon)
-
-	I eat the {pop(fruitBowl)}. Now the bowl contains {fruitBowl}.
-
+    Aux
 */
 
 === function pop(ref _list) 
@@ -832,37 +38,14 @@ LIST Values = Ace = 1, Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jac
     ~ return el 
 
 
-/*
-	Takes a random element from a list, and returns it, modifying the list.
 
-	Returns the empty list () if the source list is empty.
-
-	Usage: 
-
-	LIST fruitBowl = (apple), (banana), (melon)
-
-	I eat the {pop_random(fruitBowl)}. Now the bowl contains {fruitBowl}.
-
-*/
-
-=== function pop_random(ref _list) 
-    ~ temp el = LIST_RANDOM(_list) 
-    ~ _list -= el
-    ~ return el 
-    
+=== function came_from(-> x) 
+    ~ return TURNS_SINCE(x) == 0
 
 
-
-/*
-    Converts an integer between -1,000,000,000 and 1,000,000,000 into its printed equivalent.
-
-    Usage: 
-
-    There are {print_number(RANDOM(100000,10000000))} stars in the sky.
-
-*/
 
 === function print_number(x) 
+~ x = INT(x) // cast to an int, since this function can only handle ints!
 {
     - x >= 1000000:
         ~ temp k = x mod 1000000
@@ -921,5 +104,500 @@ LIST Values = Ace = 1, Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jac
         }
 } 
 
+/*
+    Dice
+*/
 
+=== function faceValue(dice) 
+    ~ return LIST_VALUE(dice) mod 10
+
+
+/*
+    Printing
+*/
+
+=== function stateDiceFor(who) 
+    ~ temp dice = diceForPlayer(who) 
+    <b>{listDice(dice)}</b>
+
+=== function listDice(dice)
+    {_listDice(dice, 1)}
+=== function _listDice(dice, val)
+    ~ temp values = valuesIn(val, dice) 
+    ~ temp count = LIST_COUNT(values)
+    { count > 0:
+        {print_number(count)} {val}{count > 1:s}
+        ~ dice -= values
+    }
+    {dice:
+        { count > 0:
+            { countValuesIn(faceValue(LIST_MIN(dice)), dice) == LIST_COUNT(dice):
+                <> and 
+            - else:
+                <>, 
+            }
+        }
+        <> { _listDice(dice, val+1) } 
+    }
+
+/*
+    Queries
+*/
+
+=== function countValuesFor(value, who) 
+    ~ temp dice = diceForPlayer(who) 
+    ~ return LIST_COUNT(valuesIn(value, dice))
+    
+=== function countValuesIn(value, dice)
+    ~ return LIST_COUNT(valuesIn(value, dice))
+    
+=== function valuesIn(value, dice)
+    ~ temp lowestDice = pop(dice)
+    { lowestDice:
+        ~ temp retVal = ()
+        {faceValue(lowestDice) == value:
+            ~ retVal = lowestDice
+        }
+        ~ return retVal + valuesIn(value, dice)
+    }
+    ~ return ()
+
+
+    
+    
+
+    
+=== function diceCountForPlayer(who) 
+    { who :
+    -   Me:     ~ return DiceCountMe 
+    -   Them:   ~ return DiceCountThem 
+    }
+    
+=== function diceForPlayer(who) 
+    ~ return LIST_RANGE(Dice, LIST_VALUE(who), LIST_VALUE(who) + 10 * diceCountForPlayer(who))
+    
+/*
+    Rolling
+*/
+    
+=== function rollDice()
+    ~ Dice = () 
+    ~ rollDiceFor(Me, DiceCountMe)
+    ~ rollDiceFor(Them, DiceCountThem) 
+ //   [Me:     {diceForPlayer(Me) }  ]
+ //   [Them:   {diceForPlayer(Them) }]
+
+=== function rollDiceFor(who, diceNumber) 
+    { diceNumber > 0: 
+        ~ temp diceOffset = LIST_VALUE(who) + (diceNumber - 1) * 10 + RANDOM(1, 4)
+        ~ Dice += Dice(diceOffset)
+        ~ rollDiceFor(who, diceNumber - 1) 
+    }
+    
+/*
+    The current bet
+*/
+
+=== function stateBet(bet)
+    {print_number(betCount(bet))} {betNumber(bet)}{betCount(bet) > 1:s}
+
+=== function betNumber(bet)
+    ~ return LIST_VALUE(bet) mod 10
+
+=== function betCount(bet)
+    ~ return FLOOR(LIST_VALUE(bet) / 10) 
+
+
+=== function possibleBets() 
+    ~ return LIST_RANGE(LIST_ALL(Dice), LIST_VALUE(lastBet) + 1, (DiceCountMe + DiceCountThem) * 10 + 4)
+    
+=== function possibleBetCounts() 
+    ~ temp bets = possibleBets()
+    ~ return getCountsFromBets(bets)
+
+=== function getCountsFromBets(bets)
+    ~ temp bet = pop(bets) 
+    { bet: 
+        ~ bet = Dice(betCount(bet) * 10 + 1) 
+        ~ return bet + getCountsFromBets(bets)
+    }
+    ~ return () 
+
+=== function possibleBetsForCount(c) 
+    ~ return possibleBets() ^ LIST_RANGE(LIST_ALL(Dice), c * 10, c * 10 + 4)
+
+
+
+=== function countDiceAtValue(diceToConsider, value) 
+    ~ temp die = pop(diceToConsider) 
+    { die: 
+        ~ temp retValue = (faceValue(die) == value)
+        ~ return retValue + countDiceAtValue(diceToConsider, value) 
+    }
+    ~ return 0 
+
+
+/*
+    Game Loop
+*/
+
+VAR firstTurn = Me
+
+VAR lastBet = ()
+    
+== begin_game 
+    You pull up a seat at the table. The Half-Orc opposite picks his teeth with a dagger. 
+    'Ready?' he grumbles. He tosses you a stack of dice.
+- (opts)
+    * (whatis)   'What's the game?'[] you ask.
+        'Swindlestones,' the Half-Orc replies. 'A game of luck and brains.' He chuckles. 'And <i>looks.</i>' 
+        -> opts 
+    *   { whatis } 'Tell me the rules.' 
+        'You roll behind your hand. I roll behind mine. You say, "There are 2 ones on the table," or something like that. I call to say, no, I do not believe it - or I say something higher. Higher number, or more dice. When called, we see who is right. Loser loses dice. No dice, loser is loser.' 
+        * *     'I understand.' 
+                
+        * *     'So the bids keep going up?' 
+                The Half-Orc nods. 
+        - -     'Is simple. Now, play.' 
+                -> opts 
+    +   [ Roll the dice ]
+        -> main
+    
+=== main 
+
+    ~ rollDice() 
+    You {DiceCountMe == 1:roll the remaining dice|gather up your {print_number(DiceCountMe)} dice and throw them} behind your palm, getting { stateDiceFor(Me)  }.
+    The Half-Orc rolls his {DiceCountThem > 1:{print_number(DiceCountThem)}} dice and {~chuckles|snorts}. 
+    
+    ~ resetAI()
+
+    ~ lastBet = ()
+    ~ Players = firstTurn
+    
+    
+    
+    ->turnstart
+    
+= turnchange 
+    ~ Players = LIST_INVERT(Players) 
+    -> turnstart
+    
+= turnstart 
+    { Players: 
+    -   Me:     -> my_turn 
+    -   Them:   -> their_turn 
+    } 
+    
+
+
+= my_turn
+    { not came_from(-> their_turn):
+        'Your bet first,' the Half-Orc grumbles. 
+    }
+    
+    { not came_from(-> stateDiceFor):
+        [ You have {stateDiceFor(Me) } ]
+    }
+    
+- (top)
+    
+    { lastBet:
+        +   [ Call! ] 
+            'I call,' you declare. 
+            
+            -> call_last_bet(Me)
+    }
+
+    ~ temp bets = possibleBetCounts()
+    {bets:
+        -> bet_opts(bets, true) 
+    }
+    
+= bet_opts(bets, countsOnly)
+- (opts)
+    ~ temp bet = pop(bets)
+    {countsOnly:
+        +   [ Bet {print_number(betCount(bet))} ...  ]
+            ~ bets = possibleBetsForCount(betCount(bet)) 
+            -> bet_opts(bets, false) 
+    - else:
+        +   [ Bet {stateBet(bet)} ]
+            'I bet <b>{stateBet(bet)}</b>,' you declare.
+            -> makeBet(bet) 
+    }
+    { bets: 
+        -> opts 
+    }
+    { not countsOnly:
+        +   [ BACK ]
+            -> top
+    }
+    -> DONE 
+    
+
+        
+    
+= makeBet(bet) 
+    ~ lastBet = bet 
+    -> turnchange
+    
+
+= their_turn
+
+    'Let's see now,' the Half-Orc murmurs, scratching his chin with a hooked nail.
+
+       
+    ~ temp newBet = ()
+    
+    -> filter_and_obtain_bet(  newBet ) -> 
+    
+    
+    { not newBet: 
+        -> he_calls
+    
+    - else:
+        -> he_bets(newBet) 
+    } 
+    
+= he_bets(newBet) 
+    <> 'I bet <b>{stateBet(newBet)}</b>. <>
+    
+    { cycle:
+    -   {shuffle:
+        -   Now - you.
+        -   Well? 
+        -   You, now. 
+        -   Next, you. 
+        -   Your turn. 
+        -   Now you speak. 
+        }
+    -   {shuffle:
+        -   What say you? 
+        -   Give up now, I think. 
+        -   I have you, yes. 
+        -   Too big for you, I think. 
+        -
+        -
+        -
+        }
+    }
+    <>'
+    
+    -> makeBet(newBet) 
+
+    
+ = he_calls
+        <> 'I call.'
+        
+        -> call_last_bet(Them) 
+          
+  
+ 
+= call_last_bet(who)
+    // who is calling on who
+    The dice are revealed. Alongside my { stateDiceFor(Me)  }, he has { stateDiceFor(Them)  }.
+    
+    ~ temp valuesInSet = countValuesIn(betNumber(lastBet), Dice)
+    
+    ~ temp betWasOkay = ( valuesInSet >= betCount(lastBet) )
+    
+    <> That puts {not betWasOkay:only} <b>{print_number(valuesInSet)} {betNumber(lastBet)}{valuesInSet>1:s }</b> on the table.
+    
+    
+    
+    ~ temp winner = ()
+    
+    {not betWasOkay:
+        ~ winner = who
+    - else: 
+        ~ winner = LIST_INVERT(who)
+    }
+    
+    
+    -> resolve_round(winner)
+ 
+   
+ = resolve_round(winner) 
+    { winner:
+    - Me:   ~ DiceCountThem--
+    - Them: ~ DiceCountMe--
+    }
+    
+    {
+    - DiceCountThem <= 0:
+        -> end_game(Me)
+    - DiceCountMe <= 0:
+        -> end_game(Them)
+    }
+    
+    
+    
+    { winner:
+    - Me: 
+        The Half-Orc grumbles with irritation, and he tosses one of his dice away. 
+    - Them:
+        The Half-Orc nods in deep satisfaction, as you push one of your dice away. 
+    }
+    
+    +   [ Roll again ]
+        
+        ~ firstTurn = winner 
+        -> main
+    
+
+
+/*
+    AI
+*/
+
+=== end_game(winner) 
+    { winner: 
+    - Me:   -> you_win 
+    - Them:     -> he_wins  
+    } 
+    
+= you_win 
+    You beam with pleasure as you relieve the Half-Orc of his gold. Naturally, he reaches for his sword...
+    
+    ->-> 
+    
+= he_wins 
+    You toss your last dice, and the creature reaches across the table to scoop the pile of gold into his lap. 
+    'I say you loser from moment you sit on chair,' he grumbles with delight. 'Loser face.'
+    ->-> 
+
+
+/*
+    AI
+*/
+
+
+
+=== function findBetsUpTo(value, maxCount, bets)
+    ~ temp bet = pop(bets) 
+    { bet: 
+        ~ temp retVal = () 
+        { betNumber(bet) == value && betCount(bet) <= maxCount: 
+            ~ retVal = bet 
+        }
+        ~ return retVal + findBetsUpTo(value, maxCount, bets)
+    } 
+    ~ return () 
+
+VAR whatDiceDoWeThinkYouHave = ()
+
+=== function resetAI()
+    ~ whatDiceDoWeThinkYouHave = ()   
+ 
+===  filter_and_obtain_bet(  ref newBet )
+
+    {DEBUG_AI_DECISIONS:  [ he's got {stateDiceFor(Them) } ] } 
+
+    ~ temp countOfLastBet = betCount(lastBet) 
+    ~ temp valueOfLastBet = betNumber(lastBet) 
+
+    { lastBet: 
+        ~ temp iThinkYouHave = FLOOR(countOfLastBet / 2) + 1 
+        ~ iThinkYouHave -= countValuesIn(valueOfLastBet, whatDiceDoWeThinkYouHave) 
+        { iThinkYouHave: // we think you've got more than we thought. add 1 dice. 
+            ~ whatDiceDoWeThinkYouHave += LIST_RANDOM(valuesIn ( valueOfLastBet, LIST_ALL(Dice) - whatDiceDoWeThinkYouHave ) )
+        }
+    }
+    
+    
+    
+    
+    ~ temp aRandomValue = RANDOM(1, 4)
+
+    ~ temp bets = possibleBets()
+    
+    ~ temp cannotCall = countValuesFor(betNumber(lastBet), Them) >= betCount(lastBet)
+    
+    ~ temp valuesIHave = countValuesFor(valueOfLastBet, Them)
+    
+    ~ temp uncertaintyInYourDice = MAX(0, DiceCountMe - LIST_COUNT(whatDiceDoWeThinkYouHave) )
+    
+    {DEBUG_AI_DECISIONS: [ He thinks you have {listDice(whatDiceDoWeThinkYouHave)}, with uncertainty {uncertaintyInYourDice} ]  }
+    
+    +   { valuesIHave + DiceCountMe < countOfLastBet } ->
+        {DEBUG_AI_DECISIONS: [ you overbet; we know it ]  }
+        // you overbet and we know it for sure
+    
+    
+    +   {findBetsUpTo(4, countValuesFor(4, Them), bets) } {RANDOM(1, 5) >= 4 }  -> 
+        {DEBUG_AI_DECISIONS: [ safe high 4 bet ] }
+        ~ newBet = findBetsUpTo(4, countValuesFor(4, Them) , bets)
+    
+    +   { not lastBet }     -> 
+        { DEBUG_AI_DECISIONS:  [ picking a first bet randomly ] }
+        ~ temp myCount = countValuesFor(aRandomValue, Them) 
+        ~ newBet = findBetsUpTo(aRandomValue, myCount + 1,  bets ) 
+        
+    
+        
+    +   { LIST_COUNT(whatDiceDoWeThinkYouHave) > DiceCountMe * 1.5 } {not cannotCall} -> 
+        {DEBUG_AI_DECISIONS: [ we suspect you're overbetting ] }
+        // your bets are all over the place. Call. 
+    
+    +   { RANDOM(1, 3) == 1 } 
+        { DiceCountThem + countValuesIn(valueOfLastBet, whatDiceDoWeThinkYouHave) <= countOfLastBet + 1 }
+        -> 
+        {DEBUG_AI_DECISIONS: [ we're raising you ]  }
+        ~ newBet =  findBetsUpTo(valueOfLastBet, countOfLastBet + 1, bets )
+        
+      
+    +   { valuesIHave + countValuesIn(valueOfLastBet, whatDiceDoWeThinkYouHave) + FLOOR(uncertaintyInYourDice / 4) + 1 <  countOfLastBet }  {not cannotCall} ->  
+       {DEBUG_AI_DECISIONS:  [ we suspect you dont' have the dice to back this up ] }
+    
+    +   {findBetsUpTo(3, countValuesFor(3, Them), bets) }  
+        { countValuesIn(4 , whatDiceDoWeThinkYouHave )  == 0} 
+        -> 
+        {DEBUG_AI_DECISIONS:  [ we've got high 3s, and we don't think you have any 4s; pushing you ] }
+        ~ newBet = findBetsUpTo(3, countValuesFor(3, Them) , bets)
+       
+    +   {findBetsUpTo(1, countValuesFor(1, Them) + countValuesIn(1, whatDiceDoWeThinkYouHave) + uncertaintyInYourDice  / 2, bets) }     -> 
+        {DEBUG_AI_DECISIONS: [ default bet: sensible 1s ] } 
+        ~ newBet = findBetsUpTo(1, countValuesFor(1, Them) + countValuesIn(1, whatDiceDoWeThinkYouHave)  + uncertaintyInYourDice  / 2, bets)
+
+    +   {findBetsUpTo(3, countValuesFor(3, Them) + countValuesIn(3, whatDiceDoWeThinkYouHave)  + uncertaintyInYourDice  / 2, bets) }     -> 
+        {DEBUG_AI_DECISIONS: [ default bet: sensible 3s ] }
+        ~ newBet = findBetsUpTo(3, countValuesFor(3, Them) + countValuesIn(3, whatDiceDoWeThinkYouHave) + uncertaintyInYourDice  / 2, bets)
+        
+    +   {findBetsUpTo(2, countValuesFor(2, Them) + countValuesIn(2, whatDiceDoWeThinkYouHave)  + uncertaintyInYourDice  / 2, bets) }     -> 
+        {DEBUG_AI_DECISIONS: [ default bet: sensible 2s ] }
+        ~ newBet = findBetsUpTo(2, countValuesFor(2, Them) + countValuesIn(2, whatDiceDoWeThinkYouHave) + uncertaintyInYourDice  / 2, bets)
+        
+    +   {findBetsUpTo(4, countValuesFor(4, Them) + countValuesIn(4, whatDiceDoWeThinkYouHave)  + uncertaintyInYourDice  / 2, bets) }     -> 
+       {DEBUG_AI_DECISIONS:  [ default bet: sensible 4s ] }
+        ~ newBet = findBetsUpTo(4, countValuesFor(4, Them) + countValuesIn(4, whatDiceDoWeThinkYouHave) + uncertaintyInYourDice  / 2, bets)    
+    
+       
+    +   -> 
+        {DEBUG_AI_DECISIONS: [ look for a fallback bet ] }
+        - - (makebet)
+            ~ newBet = pop(bets)
+            {DEBUG_AI_DECISIONS:  [ {newBet}:  { betCount(newBet)} <= {countValuesFor(betNumber(newBet), Them)} + {countValuesIn(betNumber(newBet), whatDiceDoWeThinkYouHave)} + {uncertaintyInYourDice} ] } 
+            
+        + + { betCount(newBet) <= countValuesFor(betNumber(newBet), Them) + countValuesIn(betNumber(newBet), whatDiceDoWeThinkYouHave) + uncertaintyInYourDice  } 
+            {RANDOM(1, 5) >= 3 || cannotCall }  -> 
+            { DEBUG_AI_DECISIONS: [ Try a risky higher bet ]  }
+            ->-> 
+            
+            
+        + + -> 
+            { not bets: 
+                { DEBUG_AI_DECISIONS: [ We're trapped. Call. ]  }
+                ~ newBet = ()
+                ->-> 
+            }
+            -> makebet 
+            
+        
+        
+    
+    -   // ensure we only have a single bet
+        ~ newBet = LIST_RANDOM(newBet)
+        
+        
+        ->->
 
