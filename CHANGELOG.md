@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0] - 2026-05-26
+
+### Added
+
+- `CompilerDiagnostic` class and parallel `Compiler.errorDiagnostics`,
+  `Compiler.warningDiagnostics`, and `Compiler.authorDiagnostics`
+  getters, exposing structured access to compiler messages (source
+  file and 1-based line number parsed from the message prefix where
+  available). The legacy string-list getters
+  (`Compiler.errors`/`warnings`/`authorMessages`) are unchanged, so
+  existing callers need no updates.
+- `InkErrorType` enum re-exported from `package:inkdart/ink_compiler.dart`,
+  carried by each `CompilerDiagnostic` to identify error / warning /
+  author messages.
+- `RuntimeStory.stringValueResolver` hook (`String Function(String)?`).
+  When set, every string-valued operand handed to a native function
+  call (`?`, `!?`, `==`, `+`, …) is first passed through the resolver,
+  letting consumers route authored text through the runtime as opaque
+  placeholders and substitute the real string at evaluation time so
+  substring / equality / concat operations observe the same semantics
+  as on the raw text.
+
 ## [0.2.0] - 2026-05-21
 
 ### Added
