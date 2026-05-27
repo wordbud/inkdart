@@ -3,6 +3,7 @@ import '../runtime_engine/error.dart';
 import '../runtime_engine/story.dart';
 import '../runtime_engine/value.dart';
 import '../misc_helpers.dart';
+import 'compiler_diagnostic.dart';
 import 'compiler_options.dart';
 import 'debug_source_range.dart';
 import 'parser/error_type.dart';
@@ -35,6 +36,9 @@ class Compiler {
   final List<String> _errors = [];
   final List<String> _warnings = [];
   final List<String> _authorMessages = [];
+  final List<CompilerDiagnostic> _errorDiagnostics = [];
+  final List<CompilerDiagnostic> _warningDiagnostics = [];
+  final List<CompilerDiagnostic> _authorDiagnostics = [];
   final String _inputString;
   final CompilerOptions _options;
   ParsedStory? _parsedStory;
@@ -57,6 +61,18 @@ class Compiler {
   /// Author "TODO"-style notes embedded in the Ink source, surfaced
   /// during the most recent [compile] call.
   List<String> get authorMessages => _authorMessages;
+
+  /// Structured form of [errors]. Each entry carries the original
+  /// message string plus any line / file information that could be
+  /// parsed from it. Populated in parallel with [errors] — callers
+  /// that don't need structured info can keep using [errors].
+  List<CompilerDiagnostic> get errorDiagnostics => _errorDiagnostics;
+
+  /// Structured form of [warnings]. See [errorDiagnostics].
+  List<CompilerDiagnostic> get warningDiagnostics => _warningDiagnostics;
+
+  /// Structured form of [authorMessages]. See [errorDiagnostics].
+  List<CompilerDiagnostic> get authorDiagnostics => _authorDiagnostics;
 
   /// The Ink source string this compiler was constructed with.
   String get inputString => _inputString;
@@ -230,14 +246,23 @@ class Compiler {
     switch (errorType) {
       case CompilerErrorType.author:
         _authorMessages.add(message);
+        _authorDiagnostics.add(
+          CompilerDiagnostic.fromMessage(message, InkErrorType.author),
+        );
         break;
 
       case CompilerErrorType.warning:
         _warnings.add(message);
+        _warningDiagnostics.add(
+          CompilerDiagnostic.fromMessage(message, InkErrorType.warning),
+        );
         break;
 
       case CompilerErrorType.error:
         _errors.add(message);
+        _errorDiagnostics.add(
+          CompilerDiagnostic.fromMessage(message, InkErrorType.error),
+        );
         break;
     }
 

@@ -91,6 +91,21 @@ class RuntimeStory extends RuntimeObject {
   /// Callback for when a path string is chosen
   void Function(String, List<Object>)? onChoosePathString;
 
+  /// Optional hook applied to every string operand before it is
+  /// handed to a native function call (e.g. `?`, `!?`, `==`, `+`).
+  /// Consumers that route authored text through the runtime in a
+  /// placeholder form — e.g. opaque references resolved to the real
+  /// string at evaluation time — can use this to substitute the real
+  /// value so that operations which inspect the string's bytes
+  /// (substring tests, equality, concatenation, etc.) observe the
+  /// same semantics they would on the raw text.
+  ///
+  /// The hook is invoked on the [RuntimeStringValue.value] string
+  /// of each parameter that is a string value; non-string
+  /// parameters pass through untouched. Returning the input
+  /// unchanged is fine when no substitution is needed.
+  String Function(String)? stringValueResolver;
+
   final List<RuntimeContainer> _prevContainers = <RuntimeContainer>[];
 
   /// An ink file can provide a fallback functions for when when an EXTERNAL has
@@ -2560,6 +2575,21 @@ class RuntimeStory extends RuntimeObject {
       var funcParams = state.popEvaluationStackWithObjectCount(
         func.numberOfParameters,
       );
+      // If a stringValueResolver is registered, run each string
+      // operand through it so downstream ops which inspect the
+      // value's bytes (substring tests, equality, concat) see the
+      // resolved form rather than the placeholder.
+      if (stringValueResolver != null) {
+        for (var i = 0; i < funcParams.length; i++) {
+          final p = funcParams[i];
+          if (p is RuntimeStringValue) {
+            final resolved = stringValueResolver!(p.value);
+            if (!identical(resolved, p.value) && resolved != p.value) {
+              funcParams[i] = RuntimeStringValue(resolved);
+            }
+          }
+        }
+      }
       var result = func.call(funcParams);
       state.pushEvaluationStack(result);
       return true;
