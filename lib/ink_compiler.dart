@@ -9,4 +9,6 @@
 library;
 
 export 'src/compiler/compiler.dart' show Compiler;
+export 'src/compiler/compiler_diagnostic.dart' show CompilerDiagnostic;
 export 'src/compiler/compiler_options.dart' show CompilerOptions;
+export 'src/runtime_engine/error.dart' show InkErrorType;
