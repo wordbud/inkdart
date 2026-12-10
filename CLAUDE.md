@@ -8,14 +8,16 @@ Inkdart is a Dart port of Inkle's Ink scripting language, providing both a **com
 
 ## Architecture
 
-### Two-Library Design
+### Two-Package Design
 
-The package exposes two public libraries:
+The repo is a pub workspace (root `pubspec.yaml`) holding two published packages:
 
-- **`lib/ink_compiler.dart`**
-- **`lib/ink_runtime_engine.dart`**
+- **`packages/inkdart_runtime`** — public libraries `inkdart_runtime.dart` (load and play stories) and `object_model.dart` (the runtime object model the compiler builds). Its `example/` is a Flutter app that plays the bundled compiled stories (`assets/compiled_ink_json/`).
+- **`packages/inkdart_compiler`** — public library `inkdart_compiler.dart`; depends on `inkdart_runtime` and imports only its public libraries. Its `example/` is a Flutter app that compiles the same stories from `.ink` (`assets/ink/`) and has an editor; `test/local/example_stories_test.dart` keeps the runtime example's JSON in step with those sources.
 
-### Compiler (`lib/src/compiler/`)
+Both example apps are workspace members.
+
+### Compiler (`packages/inkdart_compiler/lib/src/`)
 
 1. **`CompilerInkParser`** (`parser/ink_parser.dart`) tokenizes and parses `.ink` source into a parsed AST hierarchy (`parser/parsed_hierarchy/` — `ParsedStory`, `ParsedKnot`, `ParsedStitch`, `ParsedChoice`, `ParsedDivert`, expressions, conditionals, etc.)
 2. The AST's `exportRuntime()` method generates runtime objects → `RuntimeStory`
@@ -23,7 +25,7 @@ The package exposes two public libraries:
 
 File I/O is abstracted via `CompilerIFileHandler` (interface) with `PosixFileHandler` and `JsonFileHandler` implementations.
 
-### Runtime Engine (`lib/src/runtime_engine/`)
+### Runtime Engine (`packages/inkdart_runtime/lib/src/`)
 
 Core classes and their roles:
 
@@ -55,13 +57,13 @@ Original Ink C# reference documentation is in `doc/original_ink_documentation/`.
 
 ## Testing
 
-Tests live in `test/` and can be run with `dart test`.
+Each package has its own `test/`; run `dart test` inside the package's folder. Tests that compile Ink live in `inkdart_compiler`; tests that only load compiled JSON live in `inkdart_runtime`.
 
-The subdirectories `test/from_inkjs/`, `test/from_ink/`, and `test/from_blade-ink-rs/` contain tests ported from other Ink implementations (inkjs, C# reference, blade-ink-rs). **Do not add new tests to these directories** — they are reserved for ported tests. New tests written for inkdart specifically should be placed in `test/local/`. Static test data (input files, expected outputs) goes under `test/fixtures/`.
+The `from_inkjs/`, `from_ink/`, and `from_blade-ink-rs/` subdirectories of a package's `test/` contain tests ported from other Ink implementations (inkjs, C# reference, blade-ink-rs). **Do not add new tests to these directories** — they are reserved for ported tests. New tests written for inkdart specifically should be placed in the package's `test/local/`. Static test data (input files, expected outputs) goes under the package's `test/fixtures/`.
 
 ## Conventions
 
-- Use **relative imports** within the package (enforced by `prefer_relative_imports` lint rule)
+- Use **relative imports** within a package (enforced by `prefer_relative_imports` lint rule)
 - Runtime classes are prefixed with `Runtime` (e.g., `RuntimeStory`, `RuntimeContainer`)
 - Compiler/parser classes are prefixed with `Compiler` or `Parsed` (e.g., `CompilerInkParser`, `ParsedKnot`)
 - The `continue_()` method has a trailing underscore to avoid Dart keyword conflict

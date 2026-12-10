@@ -1,0 +1,24 @@
+name: inkdart_example
+description: Example app for the inkdart_compiler and inkdart_runtime packages — run preset Ink stories, or write and compile your own.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  inkdart_compiler:
+  inkdart_runtime:
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/ink/
