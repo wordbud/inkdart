@@ -91,16 +91,21 @@ git push origin "refs/tags/$tag"
 echo "Pushed tag $tag."
 
 workflow="publish-$package.yml"
-gh workflow run "$workflow" --ref "$tag"
+not_started="No $workflow run started on $tag. Start it by hand with \`gh workflow run $workflow --ref $tag\`; this workflow skips $tag from now on."
+commit="$(git rev-parse HEAD)"
+dispatched_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+gh workflow run "$workflow" --ref "$tag" || error "$not_started"
 
+# The dispatched run is the one on this commit created since the dispatch.
 run_id=""
 for _ in $(seq 1 20); do
   run_id="$(gh run list --workflow "$workflow" --event workflow_dispatch \
-    --branch "$tag" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+    --commit "$commit" --created ">=$dispatched_at" --limit 1 \
+    --json databaseId --jq '.[0].databaseId // empty' || true)"
   [[ -n "$run_id" ]] && break
   sleep "$poll_seconds"
 done
-[[ -n "$run_id" ]] || error "No $workflow run started on $tag."
+[[ -n "$run_id" ]] || error "$not_started"
 
 echo "Waiting for $workflow run $run_id."
 gh run watch "$run_id" --exit-status --compact --interval "$poll_seconds" ||

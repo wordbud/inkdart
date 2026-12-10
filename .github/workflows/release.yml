@@ -1,8 +1,9 @@
 name: Release to pub.dev
 
-# On each push to main, releases each package whose pubspec version pub.dev
-# doesn't have yet: inkdart_runtime first, then inkdart_compiler, which
-# depends on it and is released only once pub.dev has the runtime's version.
+# On each push to main, releases each package whose pubspec version is new,
+# neither tagged <package>-v<version> nor on pub.dev: inkdart_runtime first,
+# then inkdart_compiler, which depends on it and is released only once pub.dev
+# has the runtime's version.
 # .github/scripts/release_package.sh says what a release does.
 on:
   push:

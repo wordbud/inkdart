@@ -13,11 +13,14 @@ trap '[ -n "$work" ] && rm -rf "$work"' EXIT
 #   EXISTING_TAGS     tags origin has, space-separated
 #   PUB_DEV_VERSIONS  <package>/<version> pairs pub.dev has, space-separated
 #   PUB_DEV_STATUS    an HTTP status every pub.dev request gets instead
+#   DISPATCH_RC       exit code of `gh workflow run`
+#   NO_RUN            when set, `gh run list` finds no run
 #   WATCH_RC          exit code of `gh run watch`
 mkdir -p "$work/bin"
 cat >"$work/bin/git" <<'EOF'
 #!/usr/bin/env bash
 echo "git $*" >>"$CALLS"
+if [[ "$1" == rev-parse ]]; then echo c0ffee; exit 0; fi
 if [[ "$1" == ls-remote ]]; then
   tag="${!#}"
   tag="${tag#refs/tags/}"
@@ -38,7 +41,13 @@ cat >"$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 echo "gh $*" >>"$CALLS"
 case "$1 $2" in
-  "run list") echo 42 ;;
+  "workflow run") exit "${DISPATCH_RC:-0}" ;;
+  "run list")
+    # Finds the run only when listed by its commit and dispatch time.
+    [[ -z "${NO_RUN:-}" && "$*" == *"--commit c0ffee"* && "$*" == *"--created >=20"* ]] &&
+      echo 42
+    exit 0
+    ;;
   "run watch") exit "${WATCH_RC:-0}" ;;
 esac
 EOF
@@ -67,6 +76,7 @@ check() {
   [[ "$status" == "$expected_status" ]] || ok=false
   for expectation in "$@"; do
     case "$expectation" in
+      out:*) grep -qF -- "${expectation#out:}" "$work/out" || ok=false ;;
       !*) ! grep -qF -- "${expectation#!}" "$CALLS" || ok=false ;;
       *) grep -qF -- "$expectation" "$CALLS" || ok=false ;;
     esac
@@ -94,8 +104,18 @@ check "tags, dispatches on the tag and waits for a new version" 0 \
   "git tag inkdart_runtime-v0.4.0 HEAD" \
   "git push origin refs/tags/inkdart_runtime-v0.4.0" \
   "gh workflow run publish-inkdart_runtime.yml --ref inkdart_runtime-v0.4.0" \
-  "--branch inkdart_runtime-v0.4.0" \
+  "--commit c0ffee --created >=20" \
   "gh run watch 42 --exit-status"
+
+EXISTING_TAGS="" PUB_DEV_VERSIONS="" DISPATCH_RC=1 run inkdart_runtime
+check "names the manual start when the dispatch fails" 1 \
+  "!gh run watch" \
+  "out:Start it by hand with \`gh workflow run publish-inkdart_runtime.yml --ref inkdart_runtime-v0.4.0\`"
+
+EXISTING_TAGS="" PUB_DEV_VERSIONS="" NO_RUN=1 run inkdart_runtime
+check "names the manual start when no dispatched run appears" 1 \
+  "!gh run watch" \
+  "out:Start it by hand with \`gh workflow run publish-inkdart_runtime.yml --ref inkdart_runtime-v0.4.0\`"
 
 EXISTING_TAGS="" PUB_DEV_VERSIONS="" WATCH_RC=1 run inkdart_runtime
 check "fails when the publish run fails" 1 "gh run watch 42"
