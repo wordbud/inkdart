@@ -11,6 +11,3 @@ build/
 
 # Claude internal files
 .claude/
-
-# Artifact files by running tests or examples
-example/assets/compiler_example_generated_output.json

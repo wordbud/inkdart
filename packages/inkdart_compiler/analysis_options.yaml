@@ -1,0 +1,23 @@
+# This enables the 'recommended' set of lints from `package:lints`.
+# For more information about the core and recommended set of lints, see
+# https://dart.dev/go/core-lints
+
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    prefer_relative_imports: true
+    camel_case_types: true
+    # The compiler builds inkdart_runtime's internal object model, which
+    # inkdart_runtime keeps under lib/src/, and pins inkdart_runtime to an
+    # exact version so those imports stay in step.
+    implementation_imports: false
+
+analyzer:
+  exclude:
+    # The example app is a Flutter project with its own
+    # analysis_options.yaml.
+    - example/**
+
+# For additional information about configuring this file, see
+# https://dart.dev/guides/language/analysis-options

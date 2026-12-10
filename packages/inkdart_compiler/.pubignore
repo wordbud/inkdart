@@ -1,0 +1,22 @@
+# Files and directories created by pub.
+.dart_tool/
+.packages
+pubspec.lock
+
+# Conventional directory for build output.
+build/
+
+# Example app: ship lib/, pubspec.yaml, assets/, README.md.
+# Exclude generated platform folders and build artifacts.
+example/.dart_tool/
+example/.flutter-plugins
+example/.flutter-plugins-dependencies
+example/.metadata
+example/build/
+example/pubspec.lock
+example/android/
+example/ios/
+example/linux/
+example/macos/
+example/windows/
+example/web/

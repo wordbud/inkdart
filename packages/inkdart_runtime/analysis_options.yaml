@@ -1,0 +1,13 @@
+# This enables the 'recommended' set of lints from `package:lints`.
+# For more information about the core and recommended set of lints, see
+# https://dart.dev/go/core-lints
+
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    - prefer_relative_imports
+    - camel_case_types
+
+# For additional information about configuring this file, see
+# https://dart.dev/guides/language/analysis-options

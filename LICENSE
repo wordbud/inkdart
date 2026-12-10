@@ -23,8 +23,9 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Inkdart is a port of ink (https://github.com/inkle/ink), and includes ink's
-documentation, example stories and tests (under test/from_ink/), distributed
-under the following license:
+documentation (under doc/original_ink_documentation/), example stories and
+tests (under packages/inkdart_compiler/test/from_ink/), distributed under the
+following license:
 
 MIT License
 
@@ -57,13 +58,15 @@ under the MIT License above.
 
 --------------------------------------------------------------------------------
 
-The tests under test/from_blade-ink-rs/ come from blade-ink-rs
-(https://github.com/bladecoder/blade-ink-rs), distributed under the Apache
-License 2.0; see test/from_blade-ink-rs/LICENSE.
+The tests under packages/inkdart_runtime/test/from_blade-ink-rs/ come from
+blade-ink-rs (https://github.com/bladecoder/blade-ink-rs), distributed under
+the Apache License 2.0; see
+packages/inkdart_runtime/test/from_blade-ink-rs/LICENSE.
 
 --------------------------------------------------------------------------------
 
-The tests under test/from_inkjs/ come from inkjs
+The tests under packages/inkdart_runtime/test/from_inkjs/ and
+packages/inkdart_compiler/test/from_inkjs/ come from inkjs
 (https://github.com/y-lohse/inkjs), distributed under the following license:
 
 MIT License
