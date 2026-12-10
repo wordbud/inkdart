@@ -1,18 +1,11 @@
-name: inkdart
-description: A Dart port of Inkle's Ink scripting language, with a compiler and a runtime engine for interactive branching stories.
-version: 0.3.1
-repository: https://github.com/wordbud/inkdart
-issue_tracker: https://github.com/wordbud/inkdart/issues
+name: inkdart_workspace
+publish_to: none
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
 
-dependencies:
-  equatable: ^2.0.7
-  characters: ^1.4.0
-  collection: ^1.19.1
-  path: ^1.9.1
-
-dev_dependencies:
-  lints: ^6.0.0
-  test: ^1.24.0
+workspace:
+  - packages/inkdart_runtime
+  - packages/inkdart_compiler
+  - packages/inkdart_runtime/example
+  - packages/inkdart_compiler/example

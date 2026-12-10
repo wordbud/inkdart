@@ -1,0 +1,19 @@
+name: inkdart_runtime
+description: A Dart port of the runtime engine of Inkle's Ink scripting language. Loads compiled Ink stories (JSON) and plays them as interactive branching stories.
+version: 0.3.1
+repository: https://github.com/wordbud/inkdart/tree/main/packages/inkdart_runtime
+issue_tracker: https://github.com/wordbud/inkdart/issues
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+resolution: workspace
+
+dependencies:
+  characters: ^1.4.0
+  collection: ^1.19.1
+  equatable: ^2.0.7
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.24.0

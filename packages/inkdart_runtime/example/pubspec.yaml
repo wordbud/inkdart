@@ -1,0 +1,23 @@
+name: inkdart_runtime_example
+description: Example app for the inkdart_runtime package — pick a compiled Ink story and play it.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  inkdart_runtime:
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/compiled_ink_json/
