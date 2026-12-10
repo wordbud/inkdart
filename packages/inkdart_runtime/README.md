@@ -10,7 +10,14 @@ interactively.
 
 On pub.dev: [pub.dev/packages/inkdart_runtime](https://pub.dev/packages/inkdart_runtime)
 
-To compile `.ink` source to JSON from Dart, use its sibling package
+This package will let you run pre-compiled Ink stories (see 
+https://github.com/inkle/ink/blob/master/Documentation/ink_JSON_runtime_format.md
+for technical details). For the vast majority of use cases, this is all
+you need - you author and compile your Ink stories elsewhere, such as Inkle's
+own Inky tool (https://github.com/inkle/inky) and then you can use this package 
+(inkdart_runtime) to integrate the interactive story functionality into your 
+Dart/Flutter app. If you ALSO want to build apps that let you create or edit Ink source files,
+and compile `.ink` source to JSON, use its sibling package
 [`inkdart_compiler`](https://pub.dev/packages/inkdart_compiler).
 
 ### What is Ink?
