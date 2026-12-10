@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Supports `equatable` 3.x as well as 2.x: the constraint is now
+  `>=2.0.7 <4.0.0`.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

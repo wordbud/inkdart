@@ -12,7 +12,7 @@ resolution: workspace
 dependencies:
   characters: ^1.4.0
   collection: ^1.19.1
-  equatable: ^2.0.7
+  equatable: ">=2.0.7 <4.0.0"
 
 dev_dependencies:
   lints: ^6.0.0
