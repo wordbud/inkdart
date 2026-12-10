@@ -36,9 +36,16 @@ An app that compiles Ink source at runtime needs both.
 ### Status & compatibility
 
 Inkdart targets behavioral parity with the reference C# implementation,
+which, as of this release, is as follows:
+
 [ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1) plus commit
 [4011b8c](https://github.com/inkle/ink/commit/4011b8c0a01828c61dd2331613c1038a3a5f294b)
 ("Fix shared empty list origins being corrupted during assignment").
+
+This will attempt to follow the latest official Ink versions/changes as quickly as
+possible. Backwards compatibility with older Ink versions (i.e. stories compiled 
+with an earlier version of the Ink compiler) is currently not officially supported.
+
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 
