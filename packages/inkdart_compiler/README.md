@@ -9,9 +9,18 @@ It compiles `.ink` source to the JSON runtime format.
 
 On pub.dev: [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
 
+This package lets you build Dart/Flutter apps where you can create/edit
+Ink story source files, and compile them to their JSON runtime format. 
+
 The compiled story plays in its sibling package
 [`inkdart_runtime`](https://pub.dev/packages/inkdart_runtime), which this
 package depends on.
+
+In the vast majority of cases, what you probably want is the lighter-weight
+`inkdart_runtime` package, instead of this one. You only need this compiler
+package if you not only want to have playable stories in your app, but want
+to build your own Ink editor functionality in your app.
+Note that Ink already has an official Ink editor, Inky (https://github.com/inkle/inky).
 
 ### What is Ink?
 
