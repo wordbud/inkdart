@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- A link to the package's pub.dev page near the top of the README.
+
+### Changed
+
+- The README's "Status & compatibility" section names the reference
+  version inkdart targets: ink v1.2.1 plus upstream commit 4011b8c.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

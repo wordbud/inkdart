@@ -7,6 +7,8 @@
 The compiler of Inkdart, a Dart port of Inkle's Ink scripting language.
 It compiles `.ink` source to the JSON runtime format.
 
+On pub.dev: [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
+
 The compiled story plays in its sibling package
 [`inkdart_runtime`](https://pub.dev/packages/inkdart_runtime), which this
 package depends on.
@@ -25,7 +27,10 @@ Ink stories in pure Dart or Flutter apps.
 
 ### Status & compatibility
 
-Inkdart targets behavioral parity with the reference C# implementation.
+Inkdart targets behavioral parity with the reference C# implementation,
+[ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1) plus commit
+[4011b8c](https://github.com/inkle/ink/commit/4011b8c0a01828c61dd2331613c1038a3a5f294b)
+("Fix shared empty list origins being corrupted during assignment").
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 The test suite also checks that the compiler's JSON output matches the

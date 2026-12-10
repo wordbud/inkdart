@@ -6,6 +6,9 @@
 
 A Dart port of Inkle's Ink scripting language (compiler & runtime engine).
 
+On pub.dev: [pub.dev/packages/inkdart_runtime](https://pub.dev/packages/inkdart_runtime)
+and [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
+
 ### What is Ink?
 
 [Ink](https://www.inklestudios.com/ink/) is a narrative scripting
@@ -32,7 +35,10 @@ An app that compiles Ink source at runtime needs both.
 
 ### Status & compatibility
 
-Inkdart targets behavioral parity with the reference C# implementation.
+Inkdart targets behavioral parity with the reference C# implementation,
+[ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1) plus commit
+[4011b8c](https://github.com/inkle/ink/commit/4011b8c0a01828c61dd2331613c1038a3a5f294b)
+("Fix shared empty list origins being corrupted during assignment").
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 
