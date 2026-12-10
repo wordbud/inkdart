@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="doc/images/inkdart-logo.png" alt="Inkdart logo: a fountain-pen nib on a dart, above the word inkdart" width="400">
+</p>
+
 ## Inkdart
 
 A Dart port of Inkle's Ink scripting language (compiler & runtime engine).

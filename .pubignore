@@ -8,6 +8,9 @@ pubspec.lock
 # Conventional directory for build output.
 build/
 
+# README images: pub.dev loads them from the GitHub repository.
+doc/images/
+
 # AI AGENTS ETC
 .mcp.json
 .cursor/
