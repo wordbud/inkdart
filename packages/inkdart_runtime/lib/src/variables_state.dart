@@ -349,7 +349,7 @@ class RuntimeVariablesState extends Iterable<String> {
       oldValue ??= _globalVariables[variableName];
     }
 
-    RuntimeListValue.retainListOriginsForAssignment(oldValue, value);
+    value = RuntimeListValue.prepareValueForAssignment(oldValue, value);
 
     if (patch != null) {
       patch!.setGlobal(variableName, value);

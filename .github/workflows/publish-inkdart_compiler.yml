@@ -1,0 +1,19 @@
+name: Publish inkdart_compiler to pub.dev
+
+# pub.dev's tag pattern for inkdart_compiler is 'inkdart_compiler-v{{version}}'.
+# release.yml starts this workflow on a new tag; pushing a tag by hand starts
+# it too.
+on:
+  push:
+    tags:
+      - 'inkdart_compiler-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/inkdart_compiler-v')
+    permissions:
+      id-token: write # Required for authentication using OIDC
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/inkdart_compiler

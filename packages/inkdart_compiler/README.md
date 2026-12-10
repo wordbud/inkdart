@@ -7,9 +7,20 @@
 The compiler of Inkdart, a Dart port of Inkle's Ink scripting language.
 It compiles `.ink` source to the JSON runtime format.
 
+On pub.dev: [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
+
+This package lets you build Dart/Flutter apps where you can create/edit
+Ink story source files, and compile them to their JSON runtime format. 
+
 The compiled story plays in its sibling package
 [`inkdart_runtime`](https://pub.dev/packages/inkdart_runtime), which this
 package depends on.
+
+In the vast majority of cases, what you probably want is the lighter-weight
+`inkdart_runtime` package, instead of this one. You only need this compiler
+package if you not only want to have playable stories in your app, but want
+to build your own Ink editor functionality in your app.
+Note that Ink already has an official Ink editor, Inky (https://github.com/inkle/inky).
 
 ### What is Ink?
 
@@ -25,7 +36,17 @@ Ink stories in pure Dart or Flutter apps.
 
 ### Status & compatibility
 
-Inkdart targets behavioral parity with the reference C# implementation.
+Inkdart targets behavioral parity with the reference C# implementation,
+which, as of this release, is as follows:
+
+[ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1) plus commit
+[4011b8c](https://github.com/inkle/ink/commit/4011b8c0a01828c61dd2331613c1038a3a5f294b)
+("Fix shared empty list origins being corrupted during assignment").
+
+This will attempt to follow the latest official Ink versions/changes as quickly as
+possible. Backwards compatibility with older Ink versions (i.e. stories compiled 
+with an earlier version of the Ink compiler) is currently not officially supported.
+
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 The test suite also checks that the compiler's JSON output matches the
