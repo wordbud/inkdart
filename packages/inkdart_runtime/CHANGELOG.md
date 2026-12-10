@@ -8,6 +8,8 @@
   the runtime's object model (containers, values, diverts, control
   commands and the rest) that `inkdart_compiler` builds. Apps that only
   load and play stories need just `inkdart_runtime.dart`.
+- `inkdart_runtime.dart` exports `InkErrorType` and `InkErrorHandler`,
+  the types its `RuntimeStory.onError` callback uses.
 - Flutter example app under `example/` that lists the bundled compiled
   stories (`assets/compiled_ink_json/`, compiled from the `.ink` stories
   `inkdart_compiler`'s example bundles) and plays the one you pick.
