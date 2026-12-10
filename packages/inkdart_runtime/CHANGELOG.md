@@ -10,8 +10,16 @@
 
 - Supports `equatable` 3.x as well as 2.x: the constraint is now
   `>=2.0.7 <4.0.0`.
-- The README's "Status & compatibility" section names ink v1.2.1 as the
-  reference version inkdart targets.
+- The README's "Status & compatibility" section names the reference
+  version inkdart targets: ink v1.2.1 plus upstream commit 4011b8c.
+
+### Fixed
+
+- Assigning an empty list to a variable no longer changes the origins
+  of the list it was assigned from, so `LIST_ALL` of an emptied list
+  still names its own LIST's items after that list is assigned to
+  another variable. Matches upstream ink commit 4011b8c ("Fix shared
+  empty list origins being corrupted during assignment").
 
 ## [0.3.1] - 2026-12-09
 

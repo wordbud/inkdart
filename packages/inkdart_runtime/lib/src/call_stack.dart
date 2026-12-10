@@ -410,7 +410,7 @@ class RuntimeCallStack {
 
     var oldValue = contextElement.temporaryVariables[name];
     if (oldValue != null) {
-      RuntimeListValue.retainListOriginsForAssignment(oldValue, value);
+      value = RuntimeListValue.prepareValueForAssignment(oldValue, value);
     }
 
     contextElement.temporaryVariables[name] = value;

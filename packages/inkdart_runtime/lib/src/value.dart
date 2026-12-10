@@ -317,17 +317,29 @@ class RuntimeListValue extends RuntimeValue<RuntimeInkList> {
         RuntimeInkList.fromSingleElement(MapEntry(singleItem, singleValue)),
       );
 
-  static void retainListOriginsForAssignment(
+  /// Returns the value to store when [newValue] is assigned over [oldValue].
+  ///
+  /// When an empty list is assigned over a list, the stored value is a copy
+  /// of the empty list carrying the old list's origins, so that `LIST_ALL`
+  /// still knows which LIST(s) the emptied variable refers to. The copy is
+  /// needed because a value popped off the evaluation stack can be a list
+  /// shared with another variable, whose origins must not change. Copying
+  /// here rather than on every read avoids garbage for reads. Any other
+  /// [newValue] is returned unchanged.
+  static RuntimeObject prepareValueForAssignment(
     RuntimeObject? oldValue,
     RuntimeObject newValue,
   ) {
     final oldList = oldValue is RuntimeListValue ? oldValue : null;
     final newList = newValue is RuntimeListValue ? newValue : null;
 
-    // When assigning the emtpy list, try to retain any initial origin names
     if (oldList != null && newList != null && newList.value.isEmpty) {
-      newList.value.setInitialOriginNames(oldList.value.originNames);
+      final copy = RuntimeListValue.fromInkList(newList.value);
+      copy.value.setInitialOriginNames(oldList.value.originNames);
+      return copy;
     }
+
+    return newValue;
   }
 
   @override
