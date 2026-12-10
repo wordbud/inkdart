@@ -1,4 +1,4 @@
-import 'package:inkdart_runtime/src/debug_metadata.dart';
+import 'package:inkdart_runtime/object_model.dart';
 
 class ParsedIdentifier {
   //----------------------------

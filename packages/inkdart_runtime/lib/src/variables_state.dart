@@ -183,8 +183,8 @@ class RuntimeVariablesState extends Iterable<String> {
     if (obj1.runtimeType != obj2.runtimeType) return false;
 
     // Perform equality on int/float/bool manually to avoid boxing
-    if (obj1 is RunimteBoolValue) {
-      return obj1.value == (obj2 as RunimteBoolValue).value;
+    if (obj1 is RuntimeBoolValue) {
+      return obj1.value == (obj2 as RuntimeBoolValue).value;
     }
 
     if (obj1 is RuntimeIntValue) {

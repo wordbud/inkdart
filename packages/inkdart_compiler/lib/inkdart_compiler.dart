@@ -11,4 +11,4 @@ library;
 export 'src/compiler.dart' show Compiler;
 export 'src/compiler_diagnostic.dart' show CompilerDiagnostic;
 export 'src/compiler_options.dart' show CompilerOptions;
-export 'package:inkdart_runtime/src/error.dart' show InkErrorType;
+export 'package:inkdart_runtime/object_model.dart' show InkErrorType;

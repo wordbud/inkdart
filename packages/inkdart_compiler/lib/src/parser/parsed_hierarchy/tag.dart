@@ -1,6 +1,4 @@
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/tag.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'object.dart';
 import 'wrap.dart';
 

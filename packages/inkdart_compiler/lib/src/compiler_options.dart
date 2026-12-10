@@ -1,4 +1,4 @@
-import 'package:inkdart_runtime/src/error.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'i_file_handler.dart';
 
 /// Options that tune a [Compiler] run.

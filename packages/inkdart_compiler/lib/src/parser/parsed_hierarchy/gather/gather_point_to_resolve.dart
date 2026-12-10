@@ -1,5 +1,4 @@
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/object.dart';
+import 'package:inkdart_runtime/object_model.dart';
 
 class ParsedGatherPointToResolve {
   final RuntimeDivert divert;

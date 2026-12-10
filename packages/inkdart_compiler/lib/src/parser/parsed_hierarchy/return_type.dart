@@ -1,7 +1,4 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/void.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'expression/expression.dart';
 import 'object.dart';
 

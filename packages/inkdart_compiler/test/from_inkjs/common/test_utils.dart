@@ -3,8 +3,7 @@ import 'package:path/path.dart' as path;
 import 'package:test/test.dart';
 import 'package:inkdart_compiler/src/parser/ink_parser.dart';
 import 'package:inkdart_compiler/src/file_handler/posix_file_handler.dart';
-import 'package:inkdart_runtime/src/error.dart';
-import 'package:inkdart_runtime/src/story.dart';
+import 'package:inkdart_runtime/object_model.dart';
 
 // Base paths for test files
 final String _baselinePath = path.join(

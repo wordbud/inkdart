@@ -1,8 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/debug_metadata.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
-import 'package:inkdart_runtime/src/path.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../misc_helpers.dart';
 import 'find_query_func.dart';
 import 'story.dart';
 

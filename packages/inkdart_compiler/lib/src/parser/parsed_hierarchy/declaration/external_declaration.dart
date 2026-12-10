@@ -1,5 +1,4 @@
-import 'package:inkdart_runtime/src/i_named_content.dart';
-import 'package:inkdart_runtime/src/object.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../identifier.dart';
 import '../object.dart';
 

@@ -1,6 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/value.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../../misc_helpers.dart';
 import '../object.dart';
 import 'expression.dart';
 
@@ -44,7 +43,7 @@ class ParsedNumberExpression extends ParsedExpression {
     } else if (isFloat()) {
       container.addContentObj(RuntimeFloatValue(value as double));
     } else if (isBool()) {
-      container.addContentObj(RunimteBoolValue(value as bool));
+      container.addContentObj(RuntimeBoolValue(value as bool));
     }
   }
 

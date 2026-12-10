@@ -1,6 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
-import 'package:inkdart_runtime/src/variable_reference.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../../misc_helpers.dart';
 import '../content_list.dart';
 import '../expression/expression.dart';
 import '../flow/flow_base.dart';

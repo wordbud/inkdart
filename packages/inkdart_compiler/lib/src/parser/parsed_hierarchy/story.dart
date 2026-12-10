@@ -1,10 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/error.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
-import 'package:inkdart_runtime/src/list_definition.dart';
-import 'package:inkdart_runtime/src/story.dart';
-import 'package:inkdart_runtime/src/variable_assignment.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../misc_helpers.dart';
 import '../error_type.dart';
 import 'flow/closest_flow_base.dart';
 import 'flow/flow_base.dart';

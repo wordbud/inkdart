@@ -1,7 +1,4 @@
-import 'package:inkdart_runtime/src/ink_list.dart';
-import 'package:inkdart_runtime/src/list_definition.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/value.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../identifier.dart';
 import '../object.dart';
 import '../story.dart';

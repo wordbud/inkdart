@@ -1,4 +1,4 @@
-import 'package:inkdart_runtime/src/object.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'object.dart';
 
 class ParsedWrap<T extends RuntimeObject> extends ParsedObject {

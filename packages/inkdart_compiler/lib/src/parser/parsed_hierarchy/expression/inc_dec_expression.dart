@@ -1,8 +1,4 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/native_function_call.dart';
-import 'package:inkdart_runtime/src/value.dart';
-import 'package:inkdart_runtime/src/variable_assignment.dart';
-import 'package:inkdart_runtime/src/variable_reference.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../content_list.dart';
 import '../flow/flow_base.dart';
 import '../identifier.dart';

@@ -1,7 +1,5 @@
-import 'package:inkdart_runtime/src/misc_helpers.dart';
-import 'package:inkdart_runtime/src/debug_metadata.dart';
-import 'package:inkdart_runtime/src/error.dart';
-import 'package:inkdart_runtime/src/glue.dart';
+import '../misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../i_file_handler.dart';
 import '../file_handler/default_file_handler.dart';
 import 'flow_decl.dart';

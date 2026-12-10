@@ -1,10 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/ink_list.dart';
-import 'package:inkdart_runtime/src/native_function_call.dart';
-import 'package:inkdart_runtime/src/value.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../misc_helpers.dart';
 import 'divert/divert.dart';
 import 'divert/divert_target.dart';
 import 'expression/expression.dart';

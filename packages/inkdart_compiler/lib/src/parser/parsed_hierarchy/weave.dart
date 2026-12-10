@@ -1,7 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../misc_helpers.dart';
 import 'author_warning.dart';
 import 'choice.dart';
 import 'conditional/conditional.dart';

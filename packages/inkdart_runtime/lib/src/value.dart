@@ -20,7 +20,7 @@ abstract class RuntimeAbstractValue extends RuntimeObject {
 
   static RuntimeValue? create(Object val) {
     if (val is bool) {
-      return RunimteBoolValue(val);
+      return RuntimeBoolValue(val);
     } else if (val is int) {
       return RuntimeIntValue(val);
     } else if (val is double) {
@@ -57,13 +57,13 @@ abstract class RuntimeValue<T extends Object> extends RuntimeAbstractValue {
   }
 }
 
-class RunimteBoolValue extends RuntimeValue<bool> {
+class RuntimeBoolValue extends RuntimeValue<bool> {
   @override
   RuntimeValueType get valueType => RuntimeValueType.boolType;
   @override
   bool get isTruthy => value;
 
-  RunimteBoolValue([super.boolVal = false]);
+  RuntimeBoolValue([super.boolVal = false]);
 
   @override
   RuntimeValue cast(RuntimeValueType newType) {
@@ -108,7 +108,7 @@ class RuntimeIntValue extends RuntimeValue<int> {
     }
 
     if (newType == RuntimeValueType.boolType) {
-      return RunimteBoolValue(value == 0 ? false : true);
+      return RuntimeBoolValue(value == 0 ? false : true);
     }
 
     if (newType == RuntimeValueType.floatType) {
@@ -138,7 +138,7 @@ class RuntimeFloatValue extends RuntimeValue<double> {
     }
 
     if (newType == RuntimeValueType.boolType) {
-      return RunimteBoolValue(value == 0.0 ? false : true);
+      return RuntimeBoolValue(value == 0.0 ? false : true);
     }
 
     if (newType == RuntimeValueType.intType) {

@@ -1,9 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/i_named_content.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/variable_assignment.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../../misc_helpers.dart';
 import '../argument.dart';
 import '../choice.dart';
 import '../divert/divert.dart';

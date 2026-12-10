@@ -1,4 +1,4 @@
-import 'package:inkdart_runtime/src/object.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../expression/expression.dart';
 import '../identifier.dart';
 import '../object.dart';

@@ -1,5 +1,4 @@
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/value.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'object.dart';
 
 class ParsedText extends ParsedObject {

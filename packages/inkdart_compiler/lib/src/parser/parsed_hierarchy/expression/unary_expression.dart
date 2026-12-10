@@ -1,6 +1,5 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/native_function_call.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import '../../../misc_helpers.dart';
 import 'expression.dart';
 import 'number_expression.dart';
 

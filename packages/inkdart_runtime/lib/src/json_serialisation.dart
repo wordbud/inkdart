@@ -164,7 +164,7 @@ class RuntimeJson {
       return;
     }
 
-    if (obj is RunimteBoolValue) {
+    if (obj is RuntimeBoolValue) {
       writer.writeBool(obj.value);
       return;
     }

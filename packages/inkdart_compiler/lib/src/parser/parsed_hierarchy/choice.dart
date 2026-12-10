@@ -1,12 +1,4 @@
-import 'package:inkdart_runtime/src/choice_point.dart';
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/i_named_content.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/path.dart';
-import 'package:inkdart_runtime/src/value.dart';
-import 'package:inkdart_runtime/src/variable_assignment.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import 'content_list.dart';
 import 'expression/expression.dart';
 import 'i_weave_point.dart';

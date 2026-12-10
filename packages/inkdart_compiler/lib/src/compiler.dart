@@ -1,8 +1,5 @@
-import 'package:inkdart_runtime/src/debug_metadata.dart';
-import 'package:inkdart_runtime/src/error.dart';
-import 'package:inkdart_runtime/src/story.dart';
-import 'package:inkdart_runtime/src/value.dart';
-import 'package:inkdart_runtime/src/misc_helpers.dart';
+import 'package:inkdart_runtime/object_model.dart';
+import 'misc_helpers.dart';
 import 'compiler_diagnostic.dart';
 import 'compiler_options.dart';
 import 'debug_source_range.dart';

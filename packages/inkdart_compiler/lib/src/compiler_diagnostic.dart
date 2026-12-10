@@ -1,4 +1,4 @@
-import 'package:inkdart_runtime/src/error.dart';
+import 'package:inkdart_runtime/object_model.dart';
 
 /// Structured form of a single error / warning / author-note from
 /// the Ink compiler. Carries the original [message] string alongside

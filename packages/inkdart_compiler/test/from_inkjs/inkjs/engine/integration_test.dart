@@ -1,6 +1,5 @@
 import 'package:test/test.dart';
-import 'package:inkdart_runtime/src/path.dart';
-import 'package:inkdart_runtime/src/object.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../../common/test_utils.dart';
 
 class BadParameter extends RuntimeObject {}

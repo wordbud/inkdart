@@ -10,9 +10,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  # The compiler builds the runtime's internal object model, which is not
-  # part of inkdart_runtime's public API, so it depends on the exact version.
-  inkdart_runtime: 0.3.1
+  inkdart_runtime: ^0.3.1
   path: ^1.9.1
 
 dev_dependencies:

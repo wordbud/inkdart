@@ -1,6 +1,6 @@
 import 'package:test/test.dart';
 import 'package:inkdart_compiler/src/parser/comment_eliminator.dart';
-import 'package:inkdart_runtime/src/path.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../common/test_utils.dart';
 
 void main() {

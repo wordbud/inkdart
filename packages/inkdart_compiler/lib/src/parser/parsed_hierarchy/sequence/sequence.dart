@@ -1,9 +1,4 @@
-import 'package:inkdart_runtime/src/container.dart';
-import 'package:inkdart_runtime/src/control_command.dart';
-import 'package:inkdart_runtime/src/divert.dart';
-import 'package:inkdart_runtime/src/native_function_call.dart';
-import 'package:inkdart_runtime/src/object.dart';
-import 'package:inkdart_runtime/src/value.dart';
+import 'package:inkdart_runtime/object_model.dart';
 import '../content_list.dart';
 import '../object.dart';
 import '../story.dart';

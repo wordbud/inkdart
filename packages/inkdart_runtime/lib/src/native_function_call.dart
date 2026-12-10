@@ -423,7 +423,7 @@ class RuntimeNativeFunctionCall extends RuntimeObject {
             v2.valueType != RuntimeValueType.listType)) {
       var op = _operationFuncs![RuntimeValueType.intType] as BinaryOp<int>;
       var result = op(v1.isTruthy ? 1 : 0, v2.isTruthy ? 1 : 0) as bool;
-      return RunimteBoolValue(result);
+      return RuntimeBoolValue(result);
     }
 
     // Normal (list • list) operation
