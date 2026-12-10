@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A link to the package's pub.dev page near the top of the README.
+
 ### Changed
 
 - The README's "Status & compatibility" section names ink v1.2.1 as the

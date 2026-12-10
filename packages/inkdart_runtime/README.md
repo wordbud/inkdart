@@ -8,6 +8,8 @@ The runtime engine of Inkdart, a Dart port of Inkle's Ink scripting
 language. It loads compiled Ink stories (JSON) and drives them
 interactively.
 
+On pub.dev: [pub.dev/packages/inkdart_runtime](https://pub.dev/packages/inkdart_runtime)
+
 To compile `.ink` source to JSON from Dart, use its sibling package
 [`inkdart_compiler`](https://pub.dev/packages/inkdart_compiler).
 

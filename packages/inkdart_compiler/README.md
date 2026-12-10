@@ -7,6 +7,8 @@
 The compiler of Inkdart, a Dart port of Inkle's Ink scripting language.
 It compiles `.ink` source to the JSON runtime format.
 
+On pub.dev: [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
+
 The compiled story plays in its sibling package
 [`inkdart_runtime`](https://pub.dev/packages/inkdart_runtime), which this
 package depends on.

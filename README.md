@@ -6,6 +6,9 @@
 
 A Dart port of Inkle's Ink scripting language (compiler & runtime engine).
 
+On pub.dev: [pub.dev/packages/inkdart_runtime](https://pub.dev/packages/inkdart_runtime)
+and [pub.dev/packages/inkdart_compiler](https://pub.dev/packages/inkdart_compiler)
+
 ### What is Ink?
 
 [Ink](https://www.inklestudios.com/ink/) is a narrative scripting

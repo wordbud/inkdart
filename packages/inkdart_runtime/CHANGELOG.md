@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A link to the package's pub.dev page near the top of the README.
+
 ### Changed
 
 - Supports `equatable` 3.x as well as 2.x: the constraint is now
