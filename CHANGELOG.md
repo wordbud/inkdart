@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.1] - 2026-12-09
+
+### Added
+
+- Third-party licence notices: `LICENSE` now carries ink's and inkjs's
+  MIT notices, a note covering the stories from inkle's the-intercept
+  and inky repos, and a pointer to blade-ink-rs's Apache-2.0 licence,
+  which ships as `test/from_blade-ink-rs/LICENSE`.
+- The inkdart logo at the top of the README.
+
+### Changed
+
+- First release on pub.dev; earlier versions were published only to a
+  private registry.
+
 ## [0.3.0] - 2026-05-26
 
 ### Added
