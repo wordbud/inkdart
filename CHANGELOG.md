@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.1] - 2026-12-09
+
+### Added
+
+- Third-party licence notices: `LICENSE` now carries ink's and inkjs's
+  MIT notices, a note covering the stories from inkle's the-intercept
+  and inky repos, and a pointer to blade-ink-rs's Apache-2.0 licence,
+  which ships as `test/from_blade-ink-rs/LICENSE`.
+- The inkdart logo at the top of the README.
+
+### Changed
+
+- The package now publishes to pub.dev instead of Wordbud's private
+  OnePub registry (`publish_to` removed from `pubspec.yaml`).
+- `pubspec.lock` is no longer tracked in git.
+- `CLAUDE.md` points at `doc/original_ink_documentation/` for the
+  reference docs.
+
 ## [0.3.0] - 2026-05-26
 
 ### Added
