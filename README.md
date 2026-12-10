@@ -32,7 +32,8 @@ An app that compiles Ink source at runtime needs both.
 
 ### Status & compatibility
 
-Inkdart targets behavioral parity with the reference C# implementation.
+Inkdart targets behavioral parity with the reference C# implementation,
+[ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1).
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 

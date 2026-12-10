@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The README's "Status & compatibility" section names ink v1.2.1 as the
+  reference version inkdart targets.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

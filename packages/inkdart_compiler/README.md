@@ -25,7 +25,8 @@ Ink stories in pure Dart or Flutter apps.
 
 ### Status & compatibility
 
-Inkdart targets behavioral parity with the reference C# implementation.
+Inkdart targets behavioral parity with the reference C# implementation,
+[ink v1.2.1](https://github.com/inkle/ink/releases/tag/v1.2.1).
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 The test suite also checks that the compiler's JSON output matches the

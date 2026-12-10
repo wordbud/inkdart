@@ -6,6 +6,8 @@
 
 - Supports `equatable` 3.x as well as 2.x: the constraint is now
   `>=2.0.7 <4.0.0`.
+- The README's "Status & compatibility" section names ink v1.2.1 as the
+  reference version inkdart targets.
 
 ## [0.3.1] - 2026-12-09
 
