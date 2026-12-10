@@ -1,12 +1,5 @@
 # Changelog
 
-## [0.3.2] - 2026-12-09
-
-### Changed
-
-- The example app's `analysis_options.yaml` excludes its `build/`
-  folder, so analyzing the example skips Flutter's build output.
-
 ## [0.3.1] - 2026-12-09
 
 ### Added
@@ -21,6 +14,8 @@
 
 - First release on pub.dev; earlier versions were published only to a
   private registry.
+- The example app's `analysis_options.yaml` excludes its `build/`
+  folder, so analyzing the example skips Flutter's build output.
 
 ## [0.3.0] - 2026-05-26
 
