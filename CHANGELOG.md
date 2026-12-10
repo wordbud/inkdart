@@ -12,11 +12,8 @@
 
 ### Changed
 
-- The package now publishes to pub.dev instead of Wordbud's private
-  OnePub registry (`publish_to` removed from `pubspec.yaml`).
-- `pubspec.lock` is no longer tracked in git.
-- `CLAUDE.md` points at `doc/original_ink_documentation/` for the
-  reference docs.
+- First release on pub.dev; earlier versions were published only to a
+  private registry.
 
 ## [0.3.0] - 2026-05-26
 
