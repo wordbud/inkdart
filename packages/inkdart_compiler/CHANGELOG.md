@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.2] - 2026-12-10
 
 ### Added
 
@@ -8,8 +8,24 @@
 
 ### Changed
 
+- Depends on `inkdart_runtime` `^0.3.2`, which supports `equatable` 3.x
+  and keeps a shared empty list's origins on assignment (upstream ink
+  commit 4011b8c).
 - The README's "Status & compatibility" section names the reference
-  version inkdart targets: ink v1.2.1 plus upstream commit 4011b8c.
+  version inkdart targets: ink v1.2.1 plus upstream commit 4011b8c. It
+  also says inkdart follows the latest ink releases, and that stories
+  compiled by earlier versions of the ink compiler are not officially
+  supported.
+- The README says that most apps need only `inkdart_runtime`, and that
+  this package is for apps that create or edit Ink source and compile
+  it.
+
+### Fixed
+
+- The package's tests run after a full `dart pub downgrade`: the `test`
+  dev dependency is now `^1.27.0`, and `frontend_server_client: ^4.0.0`
+  is a new dev dependency. Packages that depend on `inkdart_compiler`
+  see no change.
 
 ## [0.3.1] - 2026-12-09
 
