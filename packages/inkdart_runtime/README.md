@@ -16,7 +16,9 @@ for technical details). For the vast majority of use cases, this is all
 you need - you author and compile your Ink stories elsewhere, such as Inkle's
 own Inky tool (https://github.com/inkle/inky) and then you can use this package 
 (inkdart_runtime) to integrate the interactive story functionality into your 
-Dart/Flutter app. If you ALSO want to build apps that let you create or edit Ink source files,
+Dart/Flutter app.
+
+If you ALSO want to build apps that let you create or edit Ink source files,
 and compile `.ink` source to JSON, use its sibling package
 [`inkdart_compiler`](https://pub.dev/packages/inkdart_compiler).
 
