@@ -46,7 +46,7 @@ RuntimeStory.fromJson(json) → story.continue_() / story.chooseChoiceIndex() �
 
 ## Reference Documentation
 
-Original Ink C# reference documentation is in `docs/original_ink_documentation/`. Consult these when you need to understand how Ink language features, the JSON runtime format, or the runtime engine are supposed to work:
+Original Ink C# reference documentation is in `doc/original_ink_documentation/`. Consult these when you need to understand how Ink language features, the JSON runtime format, or the runtime engine are supposed to work:
 
 - `WritingWithInk.md` — Ink language syntax and features
 - `ink_JSON_runtime_format.md` — JSON runtime format specification
