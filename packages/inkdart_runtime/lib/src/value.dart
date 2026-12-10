@@ -323,9 +323,9 @@ class RuntimeListValue extends RuntimeValue<RuntimeInkList> {
   /// of the empty list carrying the old list's origins, so that `LIST_ALL`
   /// still knows which LIST(s) the emptied variable refers to. The copy is
   /// needed because a value popped off the evaluation stack can be a list
-  /// shared with another variable, whose origins must not change. Copying
-  /// here rather than on every read avoids garbage for reads. Any other
-  /// [newValue] is returned unchanged.
+  /// shared with another variable, whose origins must not change. Reads of a
+  /// list never copy it, so they make no garbage. Any other [newValue] is
+  /// returned unchanged.
   static RuntimeObject prepareValueForAssignment(
     RuntimeObject? oldValue,
     RuntimeObject newValue,
