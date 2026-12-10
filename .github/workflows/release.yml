@@ -1,0 +1,32 @@
+name: Release to pub.dev
+
+# On each push to main, releases each package whose pubspec version pub.dev
+# doesn't have yet: inkdart_runtime first, then inkdart_compiler, which
+# depends on it and is released only once pub.dev has the runtime's version.
+# .github/scripts/release_package.sh says what a release does.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # push the release tag
+  actions: write # start the publish workflow on that tag
+
+concurrency:
+  group: release-to-pub-dev
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Release inkdart_runtime
+        run: bash .github/scripts/release_package.sh inkdart_runtime
+
+      - name: Release inkdart_compiler
+        run: bash .github/scripts/release_package.sh inkdart_compiler inkdart_runtime
