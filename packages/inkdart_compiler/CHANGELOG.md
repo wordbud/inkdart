@@ -5,17 +5,24 @@
 ### Added
 
 - Third-party licence notices: `LICENSE` now carries ink's and inkjs's
-  MIT notices, a note covering the stories from inkle's the-intercept
-  and inky repos, and a pointer to blade-ink-rs's Apache-2.0 licence,
-  which ships as `test/from_blade-ink-rs/LICENSE`.
+  MIT notices, and a note covering the stories from inkle's the-intercept
+  and inky repos.
 - The inkdart logo at the top of the README.
 
 ### Changed
 
-- First release on pub.dev; earlier versions were published only to a
-  private registry.
-- The example app's `analysis_options.yaml` excludes its `build/`
-  folder, so analyzing the example skips Flutter's build output.
+- First release on pub.dev, as `inkdart_compiler`. The compiler was split
+  out of the `inkdart` package, whose earlier versions were published
+  only to a private registry; the runtime engine is now the separate
+  `inkdart_runtime` package, which this package depends on. Import
+  `package:inkdart_compiler/inkdart_compiler.dart` in place of
+  `package:inkdart/ink_compiler.dart`, and
+  `package:inkdart_runtime/inkdart_runtime.dart` to name `RuntimeStory`
+  or load compiled JSON. Versions below list the compiler's changes as
+  released in `inkdart`.
+- The example app is this package's example, and its
+  `analysis_options.yaml` excludes its `build/` folder, so analyzing the
+  example skips Flutter's build output.
 
 ## [0.3.0] - 2026-05-26
 
@@ -28,16 +35,9 @@
   available). The legacy string-list getters
   (`Compiler.errors`/`warnings`/`authorMessages`) are unchanged, so
   existing callers need no updates.
-- `InkErrorType` enum re-exported from `package:inkdart/ink_compiler.dart`,
-  carried by each `CompilerDiagnostic` to identify error / warning /
-  author messages.
-- `RuntimeStory.stringValueResolver` hook (`String Function(String)?`).
-  When set, every string-valued operand handed to a native function
-  call (`?`, `!?`, `==`, `+`, …) is first passed through the resolver,
-  letting consumers route authored text through the runtime as opaque
-  placeholders and substitute the real string at evaluation time so
-  substring / equality / concat operations observe the same semantics
-  as on the raw text.
+- `InkErrorType` enum re-exported from the compiler library, carried by
+  each `CompilerDiagnostic` to identify error / warning / author
+  messages.
 
 ## [0.2.0] - 2026-05-21
 
@@ -50,40 +50,33 @@
 - Official Flutter example app under `example/` with two modes: a preset
   story runner (compiles bundled `.ink` files on the fly) and an editor
   that compiles user-entered Ink source with inline error reporting.
-- README compile/run snippets so plain-Dart consumers can see how to use
-  both libraries at a glance.
+- README compile snippet so plain-Dart consumers can see how to use the
+  compiler at a glance.
 - README "What is Ink?" intro and "Status & compatibility" section
   pointing at the ported upstream test suites.
-- Dartdoc on the full public API surface: library-level docs on
-  `ink_compiler.dart` and `ink_runtime_engine.dart`, and class/member
-  docs on `Compiler`, `CompilerOptions`, `RuntimeStory`,
-  `RuntimeChoice`, and `RuntimeStoryException`.
+- Dartdoc on the full public API surface: the library-level doc on
+  `ink_compiler.dart`, and class/member docs on `Compiler` and
+  `CompilerOptions`.
 - `issue_tracker` URL in `pubspec.yaml`.
 - Canonical compiler-output test suite that compiles four reference Ink
   stories (`crime_scene`, `pontoon_game`, `swindlestones`, `the_intercept`)
   and asserts byte-for-byte equivalence with the C# reference compiler's
   JSON output.
-- Regression tests for the ink v1.2.1 sync covering the
-  `listWithSubRange` semantics fix and the new CJK identifier ranges.
+- Regression tests for the ink v1.2.1 sync covering the new CJK
+  identifier ranges.
 
 ### Changed
 
-- `RuntimeInkList.listWithSubRange(minBound, maxBound)` now treats
-  integer bounds as item *values* rather than indices into the sorted
-  list, matching upstream ink v1.2.1 (TR-49). Callers passing
-  `RuntimeInkList` bounds are unaffected. Callers passing `int` bounds
-  intended as positional indices will need to switch to value bounds or
-  pre-slice the list themselves.
 - Expanded `pubspec.yaml` description so consumers see what the package
-  offers (compiler + runtime) at a glance.
+  offers at a glance.
 - Reworked the package-level export structure: `CompilerOptions` is now
-  exported directly from `lib/ink_compiler.dart` rather than chained
+  exported directly from the compiler library rather than chained
   through `compiler.dart`. The four internal re-exports inside
   `lib/src/compiler/compiler.dart` (parser, statement-level, file
   handler, runtime story) have been removed; in-package callers (notably
   the test suite) now import those modules directly.
-- Moved the four inkdart-local test files into `test/local/` to mirror
-  the `test/from_<source>/` layout used for ported tests.
+- Moved the inkdart-local test files into `test/local/` to mirror the
+  `test/from_<source>/` layout used for ported tests.
 
 ### Removed
 
@@ -91,8 +84,8 @@
   as a public CLI executable. Anyone running `dart run inkdart` for its
   output (no one should be — it printed `Hello world!`) will see the
   command fail.
-- Ad-hoc CLI scripts `example/compiler_example.dart` and
-  `example/runtime_example.dart` (superseded by the Flutter example).
+- Ad-hoc CLI script `example/compiler_example.dart` (superseded by the
+  Flutter example).
 - Pre-compiled `example/assets/compiled_ink_json/` JSON files (the
   example now compiles `.ink` sources at runtime).
 
