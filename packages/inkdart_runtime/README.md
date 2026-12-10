@@ -66,8 +66,6 @@ void main() {
 
 ### Example app
 
-This package's example is the
-[Inkdart example app](https://github.com/wordbud/inkdart/tree/main/packages/inkdart_compiler/example),
-a Flutter app shared with `inkdart_compiler`: it compiles bundled preset
-stories, or Ink you write in its editor, and plays them with
-`RuntimeStory`.
+See [`example/`](https://github.com/wordbud/inkdart/tree/main/packages/inkdart_runtime/example)
+for a Flutter app that lets you pick one of the bundled compiled stories
+and play it.

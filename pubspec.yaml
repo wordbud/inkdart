@@ -7,4 +7,5 @@ environment:
 workspace:
   - packages/inkdart_runtime
   - packages/inkdart_compiler
+  - packages/inkdart_runtime/example
   - packages/inkdart_compiler/example

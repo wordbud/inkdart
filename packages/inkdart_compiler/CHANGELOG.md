@@ -20,8 +20,7 @@
   `package:inkdart_runtime/inkdart_runtime.dart` to name `RuntimeStory`
   or load compiled JSON. Versions below list the compiler's changes as
   released in `inkdart`.
-- The example app is this package's example, and `inkdart_runtime`'s
-  example points to it.
+- The example app is this package's example.
 - The example app's `analysis_options.yaml` excludes its `build/`
   folder, so analyzing the example skips Flutter's build output.
 

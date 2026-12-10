@@ -36,16 +36,19 @@ Inkdart targets behavioral parity with the reference C# implementation.
 The test suite is largely ported from upstream test suites of the C#
 implementation, as well as inkjs and rust implementation test suites.
 
-### Example app
+### Example apps
 
-See
-[`packages/inkdart_compiler/example/`](packages/inkdart_compiler/example)
-for a full Flutter app that lets you run bundled preset stories or
-write and compile your own Ink in an editor.
+Each package has a Flutter example app in its `example/` folder:
+
+- [`packages/inkdart_runtime/example/`](packages/inkdart_runtime/example)
+  picks one of the bundled compiled stories and plays it.
+- [`packages/inkdart_compiler/example/`](packages/inkdart_compiler/example)
+  compiles the same stories from their `.ink` source and plays them, or
+  compiles and plays Ink you write in its editor.
 
 ### Development
 
 The repository is a [pub workspace](https://dart.dev/tools/pub/workspaces):
 run `flutter pub get` once at the root to resolve every package (the
-example app needs the Flutter SDK), then `dart test` inside
+example apps need the Flutter SDK), then `dart test` inside
 `packages/inkdart_runtime` or `packages/inkdart_compiler`.

@@ -8,9 +8,9 @@
   the runtime's object model (containers, values, diverts, control
   commands and the rest) that `inkdart_compiler` builds. Apps that only
   load and play stories need just `inkdart_runtime.dart`.
-- `example/README.md`, pointing to the Inkdart example app, which this
-  package shares with `inkdart_compiler`, and showing the app's play
-  loop.
+- Flutter example app under `example/` that lists the bundled compiled
+  stories (`assets/compiled_ink_json/`, compiled from the `.ink` stories
+  `inkdart_compiler`'s example bundles) and plays the one you pick.
 - Third-party licence notices: `LICENSE` now carries ink's and inkjs's
   MIT notices and a pointer to blade-ink-rs's Apache-2.0 licence, which
   ships as `test/from_blade-ink-rs/LICENSE`.
