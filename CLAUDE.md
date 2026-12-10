@@ -12,8 +12,10 @@ Inkdart is a Dart port of Inkle's Ink scripting language, providing both a **com
 
 The repo is a pub workspace (root `pubspec.yaml`) holding two published packages:
 
-- **`packages/inkdart_runtime`** — public libraries `inkdart_runtime.dart` (load and play stories) and `object_model.dart` (the runtime object model the compiler builds)
-- **`packages/inkdart_compiler`** — public library `inkdart_compiler.dart`; depends on `inkdart_runtime` and imports only its public libraries. Its `example/` is the Flutter example app, also a workspace member.
+- **`packages/inkdart_runtime`** — public libraries `inkdart_runtime.dart` (load and play stories) and `object_model.dart` (the runtime object model the compiler builds). Its `example/` is a Flutter app that plays the bundled compiled stories (`assets/compiled_ink_json/`).
+- **`packages/inkdart_compiler`** — public library `inkdart_compiler.dart`; depends on `inkdart_runtime` and imports only its public libraries. Its `example/` is a Flutter app that compiles the same stories from `.ink` (`assets/ink/`) and has an editor; `test/local/example_stories_test.dart` keeps the runtime example's JSON in step with those sources.
+
+Both example apps are workspace members.
 
 ### Compiler (`packages/inkdart_compiler/lib/src/`)
 
