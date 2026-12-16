@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.3] - 2026-12-15
+
+### Fixed
+
+- `RuntimeStory.contentAtPath` no longer throws a `LateInitializationError`
+  for a path that doesn't resolve. As in the C# runtime, the result is then
+  approximate: `approximate` is true, `correctObj` is null, and `obj` is the
+  deepest content found along the path. So a state saved in one version of
+  a story loads into an edited version whose saved location no longer
+  exists, approximating that location with a warning, instead of throwing.
+
 ## [0.3.2] - 2026-12-10
 
 ### Added
