@@ -55,6 +55,10 @@ Original Ink C# reference documentation is in `doc/original_ink_documentation/`.
 - `RunningYourInk.md` — How the runtime engine executes stories
 - `ArchitectureAndDevOverview.md` — Architecture of the original C# implementation
 
+## Matching the C# Reference
+
+Every fix makes inkdart behave as the C# ink reference (`inkle/ink`) does. A fix may differ from the reference only where the reference's own behavior is also a bug, with the evidence for that. When different behavior from the reference is wanted, don't make it as a fix to the port: raise it with the user, who decides another way to get it.
+
 ## Testing
 
 Each package has its own `test/`; run `dart test` inside the package's folder. Tests that compile Ink live in `inkdart_compiler`; tests that only load compiled JSON live in `inkdart_runtime`.
