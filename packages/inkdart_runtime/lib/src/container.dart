@@ -204,8 +204,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
       partialPathLength = path.length;
     }
 
-    final result = RuntimeSearchResult();
-    result.approximate = false;
+    var approximate = false;
 
     RuntimeContainer? currentContainer = this;
     RuntimeObject currentObj = this;
@@ -215,7 +214,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
 
       // Path component was wrong type
       if (currentContainer == null) {
-        result.approximate = true;
+        approximate = true;
         break;
       }
 
@@ -223,7 +222,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
 
       // Couldn't resolve entire path?
       if (foundObj == null) {
-        result.approximate = true;
+        approximate = true;
         break;
       }
 
@@ -233,7 +232,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
       // was originally a container no longer is.
       var nextContainer = castOrNull<RuntimeContainer>(foundObj);
       if (i < partialPathLength - 1 && nextContainer == null) {
-        result.approximate = true;
+        approximate = true;
         break;
       }
 
@@ -241,9 +240,7 @@ class RuntimeContainer extends RuntimeObject implements RuntimeINamedContent {
       currentContainer = nextContainer;
     }
 
-    result.obj = currentObj;
-
-    return result;
+    return RuntimeSearchResult(obj: currentObj, approximate: approximate);
   }
 
   void buildStringOfHierarchy(

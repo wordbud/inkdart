@@ -11,8 +11,15 @@ import 'object.dart';
 /// crashing horribly, we might see some slight oddness in the content, but
 /// hopefully it recovers!
 class RuntimeSearchResult extends Equatable {
-  late final RuntimeObject? obj;
-  late final bool approximate;
+  /// The object the path resolved to, or, when [approximate], the deepest
+  /// object along the path that still exists.
+  final RuntimeObject? obj;
+
+  /// Whether the path failed to resolve in full, so that [obj] is only the
+  /// closest content found.
+  final bool approximate;
+
+  const RuntimeSearchResult({this.obj, this.approximate = false});
 
   RuntimeObject? get correctObj => approximate ? null : obj;
   RuntimeContainer? get container =>
