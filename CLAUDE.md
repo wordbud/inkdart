@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Inkdart is a Dart port of Inkle's Ink scripting language, providing both a **compiler** (`.ink` source to JSON runtime format) and a **runtime engine** (executes compiled stories with interactive choices and branching narratives).
 
+Inkdart is an open-source Dart package. Wordbud uses it, but nothing in inkdart's code, code comments, issues or pull requests names Wordbud or any affiliated project, or any of their specifics; this paragraph is the only exception.
+
 ## Architecture
 
 ### Two-Package Design
@@ -54,6 +56,10 @@ Original Ink C# reference documentation is in `doc/original_ink_documentation/`.
 - `ink_JSON_runtime_format.md` — JSON runtime format specification
 - `RunningYourInk.md` — How the runtime engine executes stories
 - `ArchitectureAndDevOverview.md` — Architecture of the original C# implementation
+
+## Matching the C# Reference
+
+Every fix makes inkdart behave as the C# ink reference (`inkle/ink`) does. A fix may differ from the reference only where the reference's own behavior is also a bug, with the evidence for that. When different behavior from the reference is wanted, don't make it as a fix to the port: raise it with the user, who decides another way to get it.
 
 ## Testing
 
